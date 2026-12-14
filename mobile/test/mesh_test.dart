@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sehir_asistan/core/location/location_service.dart';
@@ -412,6 +414,53 @@ void main() {
       m.dispose();
     });
   });
+  group('Kartın ERR cevabı doğru komuta gider', () {
+    test('SEND\'in ERR\'i sohbet mesajını düşürür, sonra gelen arama sonucu bozulmaz', () async {
+      SharedPreferences.setMockInitialValues({});
+      final link = _ScriptLink();
+      final mesh = MeshController(
+        createReal: () => link,
+        createFake: () => link,
+        autoConnect: false,
+        replyTimeout: const Duration(seconds: 2),
+      );
+      addTearDown(mesh.dispose);
+      expect(await mesh.connect(), isTrue);
+
+      // Önce SEND (SENT bekliyor), sonra ARA (SONUC bekliyor).
+      await mesh.sendChat('22222222', text: 'merhaba');
+      const tc = '10000000146';
+      expect(isValidTc(tc), isTrue);
+      final search = mesh.search(tc);
+      await Future<void>.delayed(Duration.zero);
+
+      // Kart sırayla cevaplar: SEND reddedildi, ARA cevaplandı.
+      link.push('ERR mesaj hakkin doldu, 240 sn sonra yeni hak');
+      link.push('SONUC ${tcCode(tc)} HABER_YOK -');
+
+      final r = await search;
+      expect(r.error, isNull);
+      expect(r.result?.result, SearchResult.haberYok);
+      expect(mesh.messages('22222222').single.state, MsgState.failed);
+    });
+
+    test('Bekleyen SEND yokken ERR, bekleyen isteğe gider', () async {
+      SharedPreferences.setMockInitialValues({});
+      final link = _ScriptLink();
+      final mesh = MeshController(
+        createReal: () => link,
+        createFake: () => link,
+        autoConnect: false,
+        replyTimeout: const Duration(seconds: 2),
+      );
+      addTearDown(mesh.dispose);
+      expect(await mesh.connect(), isTrue);
+      final login = mesh.adminLogin('1111');
+      await Future<void>.delayed(Duration.zero);
+      link.push('ERR PIN yanlis (4 deneme kaldi)');
+      expect(await login, 'PIN yanlış. 4 deneme hakkın kaldı.');
+    });
+  });
 }
 
 class _NoCardLink extends FakeMeshLink {
@@ -439,4 +488,41 @@ class _FixedLocation implements LocationProvider {
 
   @override
   Future<void> openSettings() async {}
+}
+
+/// Cevapları testin elle verdiği kart. Sadece HELLO'ya kendiliğinden ID döner.
+class _ScriptLink implements MeshLink {
+  final _lines = StreamController<String>.broadcast();
+  final _connected = ValueNotifier<bool>(false);
+  final sent = <String>[];
+
+  void push(String line) => _lines.add(line);
+
+  @override
+  Stream<String> get lines => _lines.stream;
+  @override
+  ValueListenable<bool> get connected => _connected;
+  @override
+  bool get isFake => true;
+  @override
+  Future<MeshPermission> ensureReady() async => MeshPermission.granted;
+  @override
+  Future<List<CardAd>> scan({Duration timeout = const Duration(seconds: 4)}) async =>
+      [FakeMeshLink.cards.first];
+  @override
+  Future<void> connect(CardAd card) async => _connected.value = true;
+  @override
+  Future<void> disconnect() async => _connected.value = false;
+  @override
+  Future<void> sendLine(String line) async {
+    sent.add(line);
+    if (line.startsWith('HELLO ')) {
+      final person = line.split(' ')[1];
+      scheduleMicrotask(() => push('ID F0DE00000001 39.74700,39.49100 $person BINA NORMAL'));
+    }
+  }
+  @override
+  Future<void> openSettings() async {}
+  @override
+  void dispose() => _lines.close();
 }
