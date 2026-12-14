@@ -40,6 +40,7 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 - 12:08 — Yol durumu (hava kuralıyla zincir uyarısı), kesintiler, nöbetçi eczaneler (e-Devlet linki), haberler (Google Haberler RSS)
 - 12:14 — Duyuru bandı, namaz vakitleri (Aladhan/Diyanet), etkinlikler ve semt pazarları, asistan araçları (`tools.dart`), 35 test
 - 12:18 — Toplu taşıma kartı (hatlar + sonraki seferler), 37 test
+- 17:18 — İnternetsiz acil durum ağı (LoRa mesh) mobil entegrasyonu, `mesh/MOBIL_ENTEGRASYON_PROMPT.md`'ye göre (`mobile/lib/features/emergency/`): BLE katmanı + sahte kart, `MeshController` (HELLO, kopunca yeniden bağlanma, sohbet ✓/✓✓, jeton, SOS + Kurtarıldım, kurtarıcı listesi + Aldım, yakınını ara, yetkili girişi/mod/kart kurulumu), Acil sekmesi `EmergencyPage` (yer tutucunun yerine), QR ile kişi ekleme. Kriz modu birleşmesi `main.dart`'ta: kart ya da sunucu ACİL derse kriz. Düzeltmeler: AndroidManifest'e Bluetooth izinleri, tarama eski sonuçları almıyor, yarım bağlantı kartta yer tutmuyor, bozuk QR ipucu `-` sayılıyor, konum izni kontrolü. 21 yeni test (toplam 91). `permission_handler` için `compileSdk = 37` yapıldı; debug APK telefonda (Samsung A24, Android 16) açılıyor. Gerçek kartla henüz denenmedi (kartlar Musa'da).
 
 **Diğerlerine hazır olanlar:**
 - **YENİ — Konum:** `LocationService.current()` (`app/lib/core/location_service.dart`). İzin ister, olmazsa `null` döner, çökmez. İzzet ve Musa doğrudan kullanabilir.

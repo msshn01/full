@@ -120,7 +120,7 @@ _TODO_
 - **Triyaj eğitim verisi** — sentetik; Gemini ve Claude ile üretildi. Üslup için Şikayetvar'daki herkese açık şikayetler incelendi, metinleri eğitimde kullanılmadı. Ayrıntı: `triage/data/README.md`
 - **Triyaj dil modeli** — `intfloat/multilingual-e5-base` (Hugging Face, MIT lisansı). Cümle vektörleri için hazır kullanıldı, üstündeki sınıflandırıcıyı biz eğittik. Kütüphaneler: scikit-learn, sentence-transformers, FastAPI
 - **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
-- **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, http_parser, url_launcher, xml, flutter_localizations, geolocator: telefon konumu, flutter_map ve latlong2: Erzincan ulaşım haritası), Material Icons
+- **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, http_parser, url_launcher, xml, flutter_localizations, geolocator: telefon konumu, flutter_map ve latlong2: Erzincan ulaşım haritası; internetsiz acil durum ağı için flutter_blue_plus: LoRa kartlarına Bluetooth LE bağlantısı, crypto: TC kodu ve kapatma sırrı için SHA-256, qr_flutter ve mobile_scanner: kişi kodu QR'ı gösterme/okutma, permission_handler: Bluetooth ve kamera izinleri), Material Icons
 - **Open-Meteo Air Quality** — hava kalitesi
 - **AFAD Deprem API** (deprem.afad.gov.tr) — son depremler
 - **Aladhan API** — namaz vakitleri (Diyanet hesaplama yöntemi)
