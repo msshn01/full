@@ -178,7 +178,7 @@ class PanelTheme {
         overlayColor: Pt.accentSoft,
         trackHeight: 4,
       ),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         backgroundColor: const Color(0xF5FFFFFF),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(

@@ -17,7 +17,7 @@ class AppTheme {
       colorScheme: scheme,
       useMaterial3: true,
       appBarTheme: AppBarTheme(backgroundColor: seed, foregroundColor: Colors.white),
-      cardTheme: const CardTheme(margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
+      cardTheme: const CardThemeData(margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
     );
   }
 }
