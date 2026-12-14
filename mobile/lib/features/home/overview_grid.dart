@@ -16,6 +16,7 @@ import '../../utils/tr_format.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/ui.dart';
 import 'erzincan_hero.dart';
+import 'news_carousel.dart';
 
 /// Ana sayfa "Özet" görünümü: kalabalık metinler yerine her kategori için
 /// tek bakışta okunan sade özet kartları.
@@ -111,6 +112,14 @@ class HomeOverviewGrid extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const SectionHeader(
+              title: "Erzincan'dan Haberler",
+              subtitle: 'Kendiliğinden kayar · okumak için habere dokunun',
+              icon: Icons.newspaper_rounded,
+              accent: AppColors.copper,
+            ),
+            NewsCarousel(future: newsFuture, onSeeAll: () => _open(HomeCategory.city)),
+            const SizedBox(height: AppSpacing.lg),
             const SectionHeader(
               title: 'Önemli Şehir Durumu',
               subtitle: 'Detay görmek için herhangi bir karta dokunun',
@@ -585,7 +594,7 @@ class _PharmaciesSummaryTile extends StatelessWidget {
       future: future,
       builder: (context, snap) {
         final items = snap.data?.items ?? const <Pharmacy>[];
-        final headline = items.isEmpty ? 'Nöbetçi liste' : '${items.length} nöbetçi eczane';
+        final headline = items.isEmpty ? 'Nöbetçi liste' : '${items.length} eczane açık';
         final caption = items.isEmpty ? 'e-Devlet resmî liste' : '${items.first.name} ve diğerleri';
         return _SummaryTile(
           icon: Icons.local_pharmacy_rounded,

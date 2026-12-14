@@ -35,7 +35,7 @@ flutter test                # kural ve veri testleri (internet gerekmez)
 | Hava kalitesi | Open-Meteo Air Quality | örnek veri |
 | Son depremler | AFAD Deprem API | örnek veri |
 | Namaz vakitleri | Aladhan API (Diyanet yöntemi) | örnek veri |
-| Haberler | Google Haberler RSS | örnek veri |
+| Haberler | Haberler.com Erzincan RSS (fotoğraflı) → Google Haberler RSS | örnek veri |
 | Kesintiler, yol durumu, nöbetçi eczaneler, etkinlikler, toplu taşıma, duyurular | açık kaynak yok → örnek veri (yol durumu hava kuralıyla canlı güncellenir) | — |
 
 - Her kart bağımsız yüklenir. Biri hata verse diğerleri çalışmaya devam eder, demo çökmez. Örnek veri kullanılan kartlarda "Örnek veri" yazar.
@@ -90,7 +90,8 @@ Hackathon kuralı gereği kullanılan tüm dış kaynaklar burada listelenir.
 - [Open-Meteo](https://open-meteo.com) — hava durumu ve [hava kalitesi](https://open-meteo.com/en/docs/air-quality-api) (anahtarsız, CC BY 4.0)
 - [AFAD Deprem API](https://deprem.afad.gov.tr) — son depremler
 - [Aladhan API](https://aladhan.com/prayer-times-api) — namaz vakitleri (Diyanet hesaplama yöntemi)
-- [Google Haberler RSS](https://news.google.com) — Erzincan haber başlıkları (yalnızca başlık ve link)
+- [Haberler.com Erzincan RSS](https://rss.haberler.com/rss.asp?kategori=erzincan) — ana sayfadaki kayan haber şeridi: başlık, link, özet ve haber fotoğrafı
+- [Google Haberler RSS](https://news.google.com) — Erzincan haber başlıkları, ilk kaynak yanıt vermezse yedek (yalnızca başlık ve link)
 - [e-Devlet TİTCK nöbetçi eczane sorgulama](https://www.turkiye.gov.tr/saglik-titck-nobetci-eczane-sorgulama) — resmî güncel liste bağlantısı
 - [OpenStreetMap](https://www.openstreetmap.org) — haritada gösterme bağlantısı
 

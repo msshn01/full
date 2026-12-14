@@ -4,19 +4,31 @@ import 'package:xml/xml.dart';
 import 'cache.dart';
 import 'http_json.dart';
 
-/// Erzincan haberleri. Kaynak: Google Haberler RSS (anahtarsız).
-/// Yalnızca başlık, kaynak ve link gösterilir; haberin kendisi tarayıcıda açılır.
+/// Erzincan haberleri.
+/// 1. kaynak: Haberler.com Erzincan RSS (fotoğraflı, anahtarsız).
+/// 2. kaynak: Google Haberler RSS (fotoğrafsız). İkisi de olmazsa örnek veri.
+/// Başlık, kısa özet, fotoğraf ve link gösterilir; haberin kendisi tarayıcıda açılır.
 class NewsItem {
-  NewsItem({required this.title, required this.source, required this.link, required this.published});
+  NewsItem({
+    required this.title,
+    required this.source,
+    required this.link,
+    required this.published,
+    this.imageUrl,
+    this.summary,
+  });
 
   final String title;
   final String source;
   final String link;
   final DateTime published;
+  final String? imageUrl;
+  final String? summary;
 
   Map<String, dynamic> toJson() => {
         'baslik': title,
         'kaynak': source,
+        if (summary != null) 'ozet': summary,
         'link': link,
         'zaman': published.toIso8601String(),
       };
@@ -29,8 +41,10 @@ class NewsData {
   final DateTime updatedAt;
   final bool isSample;
 
+  /// Fotoğrafı olan haberler (kayan haber şeridi için).
+  List<NewsItem> get withImages => items.where((n) => n.imageUrl != null).toList();
+
   Map<String, dynamic> toJson() => {
-        'kaynak': 'Google Haberler',
         'ornekVeri': isSample,
         'haberler': items.map((n) => n.toJson()).toList(),
       };
@@ -39,48 +53,84 @@ class NewsData {
 final _cache = TimedCache<NewsData>(const Duration(minutes: 20));
 
 /// Asistan aracı: `getNews`. Önbellekli (20 dk).
-Future<NewsData> getNews({bool forceRefresh = false, int limit = 6}) {
+Future<NewsData> getNews({bool forceRefresh = false, int limit = 10}) {
   return _cache.get(() => _fetch(limit), forceRefresh: forceRefresh);
 }
 
 Future<NewsData> _fetch(int limit) async {
-  final uri = Uri.https('news.google.com', '/rss/search', {
-    'q': 'Erzincan',
-    'hl': 'tr',
-    'gl': 'TR',
-    'ceid': 'TR:tr',
-  });
-  try {
-    final body = await getText(uri);
-    final items = parseRss(body)..sort((a, b) => b.published.compareTo(a.published));
-    if (items.isEmpty) throw Exception('boş RSS');
-    return NewsData(items: items.take(limit).toList(), updatedAt: DateTime.now());
-  } catch (e) {
-    debugPrint('getNews: ağ hatası, örnek veri kullanılıyor ($e)');
-    return sampleNews();
+  final sources = <(Uri, String?)>[
+    (Uri.https('rss.haberler.com', '/rss.asp', {'kategori': 'erzincan'}), 'Haberler.com'),
+    (
+      Uri.https('news.google.com', '/rss/search', {'q': 'Erzincan', 'hl': 'tr', 'gl': 'TR', 'ceid': 'TR:tr'}),
+      null, // Google kaynağı başlığın sonunda verir
+    ),
+  ];
+  for (final (uri, source) in sources) {
+    try {
+      final body = await getText(uri);
+      final items = parseRss(body, source: source)..sort((a, b) => b.published.compareTo(a.published));
+      if (items.isEmpty) throw Exception('boş RSS');
+      return NewsData(items: items.take(limit).toList(), updatedAt: DateTime.now());
+    } catch (e) {
+      debugPrint('getNews: ${uri.host} alınamadı ($e)');
+    }
   }
+  debugPrint('getNews: örnek veri kullanılıyor');
+  return sampleNews();
 }
 
-/// RSS 2.0 → haber listesi. Google başlığın sonuna " - Kaynak" ekler, onu ayırırız.
+/// RSS 2.0 → haber listesi.
+/// [source] verilmezse (Google) başlığın sonundaki " - Kaynak" ayrılır.
+/// Fotoğraf: `enclosure` (resim türü) ya da `media:thumbnail` / resim `media:content`.
 @visibleForTesting
-List<NewsItem> parseRss(String xml) {
+List<NewsItem> parseRss(String xml, {String? source}) {
   final doc = XmlDocument.parse(xml);
   final out = <NewsItem>[];
   for (final item in doc.findAllElements('item')) {
     final rawTitle = item.getElement('title')?.innerText.trim() ?? '';
     final link = item.getElement('link')?.innerText.trim() ?? '';
     final date = _parseRfc822(item.getElement('pubDate')?.innerText.trim() ?? '');
-    var source = item.getElement('source')?.innerText.trim() ?? '';
+    var itemSource = source ?? item.getElement('source')?.innerText.trim() ?? '';
     var title = rawTitle;
     final dash = rawTitle.lastIndexOf(' - ');
-    if (dash > 0) {
-      if (source.isEmpty) source = rawTitle.substring(dash + 3);
+    if (source == null && dash > 0) {
+      if (itemSource.isEmpty) itemSource = rawTitle.substring(dash + 3);
       title = rawTitle.substring(0, dash);
     }
     if (title.isEmpty || link.isEmpty || date == null) continue;
-    out.add(NewsItem(title: title, source: source, link: link, published: date));
+    out.add(NewsItem(
+      title: title,
+      source: itemSource,
+      link: link,
+      published: date,
+      imageUrl: _imageOf(item),
+      summary: source == null ? null : _plain(item.getElement('description')?.innerText),
+    ));
   }
   return out;
+}
+
+String? _imageOf(XmlElement item) {
+  bool isImage(String url, String? type) =>
+      url.startsWith('https://') &&
+      ((type?.startsWith('image') ?? false) || RegExp(r'\.(jpe?g|png|webp)(\?|$)', caseSensitive: false).hasMatch(url));
+  for (final e in item.childElements) {
+    final name = e.name.qualified;
+    final url = e.getAttribute('url') ?? '';
+    if (name == 'enclosure' && isImage(url, e.getAttribute('type'))) return url;
+    if (name == 'media:thumbnail' && url.startsWith('https://')) return url;
+    if (name == 'media:content' && isImage(url, e.getAttribute('medium') == 'image' ? 'image' : e.getAttribute('type'))) {
+      return url;
+    }
+  }
+  return null;
+}
+
+/// HTML etiketlerini atar, boşlukları sadeleştirir.
+String? _plain(String? html) {
+  if (html == null) return null;
+  final t = html.replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  return t.isEmpty ? null : t;
 }
 
 const _months = {
@@ -88,7 +138,8 @@ const _months = {
   'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12,
 };
 
-/// "Mon, 14 Dec 2026 04:06:00 GMT" → yerel saat. (dart:io HttpDate web'de yok.)
+/// "Mon, 14 Dec 2026 04:06:00 GMT" ya da "... 12:46:38 +0300" → yerel saat.
+/// (dart:io HttpDate web'de yok ve saat dilimi farkını okumaz.)
 DateTime? _parseRfc822(String s) {
   final p = s.split(RegExp(r'\s+'));
   if (p.length < 5) return null;
@@ -97,7 +148,12 @@ DateTime? _parseRfc822(String s) {
   final year = int.tryParse(p[3]);
   final hms = p[4].split(':').map(int.tryParse).toList();
   if (day == null || month == null || year == null || hms.length < 2 || hms.contains(null)) return null;
-  return DateTime.utc(year, month, day, hms[0]!, hms[1]!, hms.length > 2 ? hms[2]! : 0).toLocal();
+  final utc = DateTime.utc(year, month, day, hms[0]!, hms[1]!, hms.length > 2 ? hms[2]! : 0);
+  // "+0300" gibi fark: yazılan saat o bölgenin saatidir, UTC'ye çevirmek için çıkarılır.
+  final zone = p.length > 5 ? RegExp(r'^([+-])(\d{2})(\d{2})$').firstMatch(p[5]) : null;
+  if (zone == null) return utc.toLocal();
+  final offset = Duration(hours: int.parse(zone.group(2)!), minutes: int.parse(zone.group(3)!));
+  return (zone.group(1) == '+' ? utc.subtract(offset) : utc.add(offset)).toLocal();
 }
 
 NewsData sampleNews() {

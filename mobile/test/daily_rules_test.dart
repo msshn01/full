@@ -68,4 +68,31 @@ void main() {
     expect(items.first.source, 'Örnek Gazete');
     expect(items.first.published.toUtc(), DateTime.utc(2026, 12, 14, 4, 6));
   });
+
+  test('RSS: fotoğraflı haber (Haberler.com biçimi)', () {
+    const xml = '''<rss xmlns:media="http://search.yahoo.com/mrss/"><channel>
+    <item>
+      <title><![CDATA[Ergan'da kayak sezonu - açıldı]]></title>
+      <link>https://example.com/a</link>
+      <pubDate>Mon, 14 Dec 2026 12:46:38 +0300</pubDate>
+      <media:content url="https://example.com/v.mp4" medium="video"/>
+      <media:thumbnail url="https://example.com/a_amp.jpg"/>
+      <enclosure url="https://example.com/a.jpg" type="image/jpeg"/>
+      <description><![CDATA[<p>Kayakseverler  piste akın etti.</p>]]></description>
+    </item>
+    <item>
+      <title>Videolu haber</title>
+      <link>https://example.com/b</link>
+      <pubDate>Mon, 14 Dec 2026 10:00:00 +0300</pubDate>
+      <media:content url="https://example.com/b.mp4" medium="video"/>
+    </item></channel></rss>''';
+    final items = parseRss(xml, source: 'Haberler.com');
+    expect(items, hasLength(2));
+    expect(items.first.title, "Ergan'da kayak sezonu - açıldı"); // kaynak verilince başlık bölünmez
+    expect(items.first.source, 'Haberler.com');
+    expect(items.first.imageUrl, 'https://example.com/a_amp.jpg');
+    expect(items.first.summary, 'Kayakseverler piste akın etti.');
+    expect(items.last.imageUrl, isNull); // video adresi fotoğraf sayılmaz
+    expect(items.first.published.toUtc(), DateTime.utc(2026, 12, 14, 9, 46, 38)); // +0300 → UTC
+  });
 }
