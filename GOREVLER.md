@@ -55,14 +55,18 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 ## 1. Emircan — Günlük kısım + uygulama arayüzü
 
 **Flutter arayüzü**
-- [ ] P0 — Uygulama kabuğu, alt menü: Ana Sayfa · Asistan · Bildir · Acil
-- [ ] P0 — Tema ve tasarım sistemi: renkler, kart bileşeni, tipografi
+- [x] P0 — Uygulama kabuğu, alt menü: Ana Sayfa · Asistan · Bildir · Acil — `mobile/` içinde hazır
+- [x] P0 — Tema ve tasarım sistemi: renkler, kart bileşeni, tipografi — `mobile/` içinde hazır
   - Kriz modunda kırmızı tema
   - Kriz modunda menü değişir (Musa ile birlikte)
-- [ ] P0 — Ana sayfa kartları: hava, buzlanma uyarısı, son depremler
-- [ ] P1 — Ana sayfa kartları: kesintiler, eczaneler, haberler, yol durumu
-- [ ] P1 — Duyuru banner'ı (`GET /api/announcements`)
-- [ ] P1 — "Günaydın" brifing kartı (`GET /api/daily/briefing`, Temel sağlar)
+- [x] P0 — Ana sayfa kartları: hava, buzlanma uyarısı, son depremler — `mobile/` içinde hazır
+- [x] P1 — Ana sayfa kartları: kesintiler, eczaneler, haberler, yol durumu — `mobile/` içinde hazır
+- [x] P1 — Duyuru banner'ı (`GET /api/announcements`) — `mobile/`, 20 sn'de bir yenilenir, fotoğraflı duyuru destekli
+- [x] P1 — "Günaydın" brifing kartı (`GET /api/daily/briefing`, Temel sağlar) — `mobile/` "Günün özeti"
+
+- [x] Ek: kayan fotoğraflı haberler, hava kalitesi, namaz vakitleri, etkinlikler, toplu taşıma, kayıt ekranı, ayarlar — `mobile/`
+- [x] `mobile/` Spring API'ye bağlandı: kriz modu (5 sn yoklama), duyurular, günün özeti, asistan sohbeti, cihaz kaydı
+- [ ] `mobile/` için kalan: İhbar ve Acil (SOS) ekranları — İzzet'in ve Musa'nın sunucu uçları hazır olunca
 
 **Spring servisleri (`daily/`)**
 - [ ] P0 — `WeatherService`: Open-Meteo, anlık + saatlik + 7 günlük tahmin, buzlanma ve kar uyarısı kuralı
@@ -152,7 +156,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [x] P1 — `GET /api/daily/briefing`: Günaydın özeti
 - [x] P1 — Sohbetten ihbar: `createReportDraft` aracı + onay butonu (`actions[]`)
 - [ ] P2 — Yerel model (Ollama + Gemma), KVKK seçeneği olarak
-- [ ] P2 — Streaming cevap (SSE), sesli soru
+- [x] P2 — Streaming cevap (SSE) _(sesli soru yapılmadı)_
 
 **Web paneli (Flutter web, `main_panel.dart` + `features/panel/`)**
 - [x] P0 — İhbar haritası + liste: aciliyete göre sıralı, filtreler

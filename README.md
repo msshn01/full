@@ -59,6 +59,45 @@ cd app; flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 cd app; flutter run -d chrome -t lib/main_panel.dart --dart-define=API_BASE_URL=http://localhost:8080 --dart-define=ADMIN_KEY=dev-admin-key
 ```
 
+## Emircan'ın mobil uygulaması (Flutter) — `mobile/`
+
+Günlük kısım ve uygulama arayüzü bu klasörde hazırlandı.
+
+**Sunucuya bağlanma:** Uygulama Spring sunucusundan kriz modunu (5 saniyede bir), duyuruları, "Günün özeti"ni ve asistan cevaplarını alır. Sunucuya ulaşamazsa yerel/örnek veriyle çalışmaya devam eder.
+- Telefon laptopla aynı ağdaysa: Uygulama → Ayarlar → **Sunucu Bağlantısı** → laptopun IP'si (`ipconfig` → IPv4), örnek `192.168.43.10:8080` → "Kaydet ve bağlantıyı dene".
+- Ya da derlerken: `flutter run --dart-define=API_BASE_URL=http://<laptop-IP>:8080`
+- Telefon USB ile bağlıysa ağ gerekmez: `adb reverse tcp:8080 tcp:8080` (varsayılan adres `http://127.0.0.1:8080`).
+- Asistanın yapay zekâ ile cevap vermesi için `server/.env` içinde `GEMINI_API_KEY` ve `AI_CHAT=google-genai` olmalı (`.env` repoya girmez).
+
+Vatandaş uygulamasının Android sürümü Flutter ile yazıldı. Gerekenler: Flutter 3.47+ ve Android SDK.
+
+```bash
+cd mobile
+flutter pub get
+flutter run                 # bağlı telefonda / emülatörde çalıştırır
+flutter build apk --debug   # → mobile/build/app/outputs/flutter-apk/app-debug.apk
+flutter test                # kural ve veri testleri (internet gerekmez)
+```
+
+**Ana sayfa kartları ve veri kaynakları** (`mobile/lib/data/`):
+
+| Kart | Kaynak | İnternet yoksa |
+|---|---|---|
+| Hava durumu + buzlanma/kar uyarısı | Open-Meteo | örnek veri |
+| Hava kalitesi | Open-Meteo Air Quality | örnek veri |
+| Son depremler | AFAD Deprem API | örnek veri |
+| Namaz vakitleri | Aladhan API (Diyanet yöntemi) | örnek veri |
+| Haberler | Haberler.com Erzincan RSS (fotoğraflı) → Google Haberler RSS | örnek veri |
+| Kesintiler, yol durumu, nöbetçi eczaneler, etkinlikler, toplu taşıma, duyurular | açık kaynak yok → örnek veri (yol durumu hava kuralıyla canlı güncellenir) | — |
+
+- Her kart bağımsız yüklenir. Biri hata verse diğerleri çalışmaya devam eder, demo çökmez. Örnek veri kullanılan kartlarda "Örnek veri" yazar.
+- Asistan (Gemini function calling) için şehir araçları `mobile/lib/data/tools.dart` dosyasındadır: `getWeather`, `getAirQuality`, `getEarthquakes`, `getOutages`, `getPharmacies`, `getRoads`, `getNews`, `getEvents`, `getAnnouncements`, `getTransit`, `getPrayerTimes`. Hepsi parametresiz çalışır, JSON döndürür ve hata fırlatmaz.
+- Erişilebilirlik:
+  - Uygulama içinden yazı boyutu seçilebilir (Normal / Büyük / Çok büyük). Bu seçim telefonun kendi yazı boyutuyla çarpılır.
+  - Dokunma alanları en az 56 px.
+  - Durumlar yalnızca renkle değil, simge ve yazıyla da gösterilir.
+- Kriz modunda tema kırmızıya döner ve uygulama Acil sekmesine geçer. Firebase bağlanana kadar bu mod "Tт" menüsündeki önizleme anahtarıyla açılıp kapanır.
+
 ## Çalışma mantığı ve özgün yönler
 
 _TODO_
@@ -73,4 +112,12 @@ _TODO_
 - **Open-Meteo** — hava durumu / hava kalitesi
 - **OpenStreetMap** — harita
 - **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
-- _TODO: AFAD/Kandilli, RSS kaynakları, eğitim verisi kaynağı…_
+- **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, url_launcher, xml, flutter_localizations), Material Icons
+- **Open-Meteo Air Quality** — hava kalitesi
+- **AFAD Deprem API** (deprem.afad.gov.tr) — son depremler
+- **Aladhan API** — namaz vakitleri (Diyanet hesaplama yöntemi)
+- **Haberler.com Erzincan RSS** — ana sayfadaki fotoğraflı, kayan haber şeridi
+- **Google Haberler RSS** — Erzincan haber başlıkları (yedek kaynak)
+- **e-Devlet TİTCK nöbetçi eczane sorgulama** — resmî liste bağlantısı
+- _TODO: Kandilli, eğitim verisi kaynağı…_
+- _(eski TODO) AFAD/Kandilli, RSS kaynakları, eğitim verisi kaynağı…_

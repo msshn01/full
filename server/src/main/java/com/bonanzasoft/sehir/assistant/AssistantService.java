@@ -13,9 +13,11 @@ import com.bonanzasoft.sehir.assistant.tools.NavigationTools;
 import com.bonanzasoft.sehir.common.citymode.CityMode;
 import com.bonanzasoft.sehir.common.citymode.CityModeService;
 import com.bonanzasoft.sehir.common.citymode.CityModeService.CityStateDto;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -37,6 +39,8 @@ import org.springframework.stereotype.Service;
 public class AssistantService {
 
     private static final Logger log = LoggerFactory.getLogger(AssistantService.class);
+    /** Akışlı cevabın tamamı için üst sınır (araç çağrıları dahil). */
+    static final Duration STREAM_TIMEOUT = Duration.ofSeconds(60);
 
     /** LLM'e gönderilecek en fazla geçmiş mesaj sayısı (kota ve hız için). */
     static final int MAX_HISTORY = 10;
@@ -61,7 +65,8 @@ public class AssistantService {
                             PromptLibrary prompts,
                             AssistantDataRepository dataRepository,
                             KnowledgeBase knowledgeBase,
-                            @Value("${app.ai.fallback-models:}") List<String> fallbackModels) {
+                            @Value("${app.ai.fallback-models:}") List<String> fallbackModels,
+                            @Value("${spring.ai.model.chat:none}") String provider) {
         // AI_CHAT=none iken ChatModel bean'i yoktur: asistan yedek modda çalışır.
         ChatModel model = chatModel.getIfAvailable();
         this.chatClient = model == null ? null : ChatClient.create(model);
@@ -71,15 +76,31 @@ public class AssistantService {
         this.prompts = prompts;
         this.dataRepository = dataRepository;
         this.knowledgeBase = knowledgeBase;
-        this.fallbackModels = fallbackModels.stream().map(String::strip).filter(m -> !m.isEmpty()).toList();
+        // Yedek model adları Gemini'ye ait; yerel modelde (ollama) kullanılmaz.
+        this.fallbackModels = "google-genai".equals(provider)
+                ? fallbackModels.stream().map(String::strip).filter(m -> !m.isEmpty()).toList()
+                : List.of();
         if (chatClient == null) {
             log.warn("LLM kapalı (AI_CHAT=none veya GEMINI_API_KEY yok): asistan yedek cevaplarla çalışacak.");
         } else {
-            log.info("LLM açık: ana model={}, yedekler={}", primaryModel, this.fallbackModels);
+            log.info("LLM açık: sağlayıcı={}, ana model={}, yedekler={}", provider, primaryModel, this.fallbackModels);
         }
     }
 
     public ChatResponse chat(ChatRequest request) {
+        return answer(request, null);
+    }
+
+    /**
+     * Akışlı cevap: metin parçaları geldikçe {@code onDelta}'ya verilir; dönüş değeri tam cevaptır
+     * (kaynaklar ve butonlar ancak cevap bitince belli olur). Hata durumları {@link #chat} ile aynıdır.
+     * Bir model cevaba başlamadan hata verirse sıradaki modele geçilir; cevap yarıda kesilirse eldeki kısım döner.
+     */
+    public ChatResponse chatStream(ChatRequest request, Consumer<String> onDelta) {
+        return answer(request, onDelta);
+    }
+
+    private ChatResponse answer(ChatRequest request, Consumer<String> onDelta) {
         CityStateDto city = cityModeService.current();
         boolean crisis = city.mode() == CityMode.CRISIS;
         List<Action> actions = crisis ? crisisActions() : List.of();
@@ -111,15 +132,21 @@ public class AssistantService {
                     ChatOptions.Builder<?> options = defaultOptions.mutate().model(model);
                     spec = spec.options(options);
                 }
-                org.springframework.ai.chat.model.ChatResponse response = spec.call().chatResponse();
-                String reply = response == null || response.getResult() == null
-                        ? null : response.getResult().getOutput().getText();
+                String reply;
+                if (onDelta == null) {
+                    org.springframework.ai.chat.model.ChatResponse response = spec.call().chatResponse();
+                    reply = response == null || response.getResult() == null
+                            ? null : response.getResult().getOutput().getText();
+                    String usedModel = response == null || response.getMetadata() == null
+                            ? null : response.getMetadata().getModel();
+                    log.info("Asistan cevabı: model={}", usedModel != null ? usedModel : model);
+                } else {
+                    reply = streamReply(spec, model, onDelta);
+                }
                 if (reply == null || reply.isBlank()) {
                     log.warn("LLM boş cevap döndü (model: {})", model == null ? "ana" : model);
                     continue;
                 }
-                String usedModel = response.getMetadata() == null ? null : response.getMetadata().getModel();
-                log.info("Asistan cevabı: model={}", usedModel != null ? usedModel : model);
                 List<Source> sources = new ArrayList<>(cityData.sources());
                 sources.addAll(knowledge.sources());
                 return new ChatResponse(reply.strip(), sources,
@@ -130,6 +157,34 @@ public class AssistantService {
             }
         }
         return fallback(crisis, actions, "Asistana şu an ulaşılamıyor.");
+    }
+
+    /**
+     * Cevabı parça parça alır. İlk parçadan önceki hata çağırana fırlatılır (yedek modele geçilsin diye);
+     * cevap başladıktan sonraki hatada eldeki metin kısa bir notla döner: kullanıcının gördüğü metin geri alınamaz.
+     */
+    private String streamReply(ChatClient.ChatClientRequestSpec spec, String model, Consumer<String> onDelta) {
+        StringBuilder reply = new StringBuilder();
+        try {
+            spec.stream().content()
+                    .filter(chunk -> chunk != null && !chunk.isEmpty())
+                    .doOnNext(chunk -> {
+                        reply.append(chunk);
+                        onDelta.accept(chunk);
+                    })
+                    .blockLast(STREAM_TIMEOUT);
+            log.info("Asistan cevabı (akışlı): model={}", model);
+            return reply.toString();
+        } catch (RuntimeException e) {
+            if (reply.isEmpty()) {
+                throw e;
+            }
+            log.warn("Akışlı cevap yarıda kesildi (model: {}): {}", model,
+                    NestedExceptionUtils.getMostSpecificCause(e).toString());
+            String note = "\n\n(Cevap yarıda kesildi. Lütfen tekrar sorun.)";
+            onDelta.accept(note);
+            return reply.append(note).toString();
+        }
     }
 
     private ChatResponse fallback(boolean crisis, List<Action> actions, String reason) {

@@ -88,6 +88,38 @@ class AssistantGeminiLiveTest {
         assertThat(b.summary()).isNotBlank();
     }
 
+    @Test
+    void streamingWithTools() {
+        setMode("NORMAL", null);
+        streamAsk("S1 Akışlı + bilgi tabanı", "Deprem çantasına neler koymalıyım?");
+        streamAsk("S2 Akışlı + ihbar butonu", "Sokağımızdaki lamba 3 gündür yanmıyor");
+    }
+
+    private void streamAsk(String id, String question) {
+        List<String> chunks = new java.util.ArrayList<>();
+        long start = System.currentTimeMillis();
+        long[] firstChunkMs = {-1};
+        ChatResponse r = assistant.chatStream(new ChatRequest(List.of(new ChatMessage("user", question)), USER_LAT,
+                USER_LNG), c -> {
+                    if (firstChunkMs[0] < 0) {
+                        firstChunkMs[0] = System.currentTimeMillis() - start;
+                    }
+                    chunks.add(c);
+                });
+        long ms = System.currentTimeMillis() - start;
+        report.append("## ").append(id).append(" (").append(chunks.size()).append(" parça, ilk parça ")
+                .append(firstChunkMs[0]).append(" ms, toplam ").append(ms).append(" ms")
+                .append(r.fallback() ? ", YEDEK CEVAP" : "").append(")\n\n")
+                .append("**Soru:** ").append(question).append("\n\n")
+                .append("**Cevap:**\n\n").append(r.reply()).append("\n\n")
+                .append("**Kaynaklar:** ").append(r.sources().stream().map(Source::title).collect(Collectors.joining(", ")))
+                .append("\n\n**Butonlar:** ").append(r.actions().stream().map(AssistantGeminiLiveTest::describe)
+                        .collect(Collectors.joining(" | ")))
+                .append("\n\n---\n\n");
+        assertThat(r.fallback()).as(id + " yedek cevaba düştü").isFalse();
+        assertThat(String.join("", chunks)).isEqualTo(r.reply());
+    }
+
     private void ask(String id, String question) {
         long start = System.currentTimeMillis();
         ChatResponse r = assistant.chat(new ChatRequest(
