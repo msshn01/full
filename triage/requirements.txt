@@ -3,3 +3,6 @@ uvicorn[standard]>=0.30
 pydantic>=2.7
 scikit-learn>=1.5
 joblib>=1.4
+# Sentetik veri üretimi için (model/veri_uret.py)
+google-genai>=1.0
+python-dotenv>=1.0

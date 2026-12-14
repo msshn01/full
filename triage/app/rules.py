@@ -5,32 +5,15 @@ Kategori değerleri CLAUDE.md'deki sabit listeyle AYNI olmalı.
 
 from __future__ import annotations
 
-# Kategori -> birim
-DEPARTMENTS: dict[str, str] = {
-    "ALTYAPI_YOL": "Fen İşleri",
-    "AYDINLATMA": "Elektrik İşleri",
-    "SU_KANALIZASYON": "Su ve Kanalizasyon",
-    "COP_CEVRE": "Temizlik İşleri",
-    "TRAFIK": "Ulaşım / Trafik",
-    "PARK_BAHCE": "Park ve Bahçeler",
-    "GURULTU": "Zabıta",
-    "GUVENLIK": "Zabıta / Emniyet",
-    "KAR_BUZLANMA": "Fen İşleri (Karla Mücadele)",
-    "SOSYAL_YARDIM": "Sosyal Yardım İşleri",
-    "DIGER": "Bilgi İşlem / Yönlendirme",
-    "ENKAZ": "AFAD Arama Kurtarma",
-    "YARALI": "112 Acil / AFAD",
-    "SU_GIDA": "AFAD Lojistik",
-    "BARINMA": "AFAD Barınma",
-    "ILAC_SAGLIK": "Sağlık Müdürlüğü",
-    "YANGIN": "İtfaiye",
-    "GAZ_KACAGI": "İtfaiye / Doğalgaz Acil",
-}
+# Kategori -> birim (tek kaynak: model/kategoriler.py)
+from model.kategoriler import DEPARTMENTS, moda_uygun  # noqa: E402
 
 # Kategori -> anahtar kelimeler (küçük harf, Türkçe)
 KEYWORDS: dict[str, list[str]] = {
     "ALTYAPI_YOL": ["çukur", "asfalt", "yol", "kaldırım", "rögar", "bozuk"],
-    "AYDINLATMA": ["lamba", "aydınlatma", "karanlık", "direk", "ışık"],
+    "AYDINLATMA": ["lamba", "aydınlatma", "karanlık", "ışık", "yanmıyor"],
+    "ELEKTRIK_TEHLIKE": ["kablo", "sarkı", "kıvılcım", "elektrik", "pano", "çarp", "trafo", "direk"],
+    "YAPI_TEHLIKE": ["çatlak", "balkon", "cephe", "metruk", "duvar", "sıva", "istinat"],
     "SU_KANALIZASYON": ["su", "boru", "kanalizasyon", "patla", "taşkın", "tıkan"],
     "COP_CEVRE": ["çöp", "konteyner", "pis", "koku", "atık"],
     "TRAFIK": ["trafik", "kaza", "sinyal", "park", "araç", "otobüs"],
@@ -49,21 +32,23 @@ KEYWORDS: dict[str, list[str]] = {
 }
 
 CRISIS_CATEGORIES = {"ENKAZ", "YARALI", "SU_GIDA", "BARINMA", "ILAC_SAGLIK", "YANGIN", "GAZ_KACAGI"}
+# Not: YANGIN ve GAZ_KACAGI her iki modda da seçilebilir (bkz. model/kategoriler.py -> moda_uygun)
 
 # Aciliyeti yükselten risk kelimeleri
-RISK_WORDS = ["çocuk", "bebek", "yaşlı", "kan", "mahsur", "gaz kokusu", "yangın", "nefes", "bilinç", "acil"]
+RISK_WORDS = ["çocuk", "bebek", "yaşlı", "kan", "mahsur", "gaz kokusu", "yangın", "nefes", "bilinç", "acil",
+              "kıvılcım", "sarkıyor", "yağmur", "çarptı", "düşmek üzere", "okul"]
 
 BASE_URGENCY = {
     "ENKAZ": 5, "YARALI": 5, "YANGIN": 5, "GAZ_KACAGI": 5,
     "ILAC_SAGLIK": 4, "SU_GIDA": 4, "BARINMA": 4,
     "SU_KANALIZASYON": 3, "KAR_BUZLANMA": 3, "GUVENLIK": 3, "ALTYAPI_YOL": 3, "TRAFIK": 3,
-    "SOSYAL_YARDIM": 3, "AYDINLATMA": 2, "COP_CEVRE": 2, "PARK_BAHCE": 1, "GURULTU": 1, "DIGER": 2,
+    "SOSYAL_YARDIM": 3, "AYDINLATMA": 2, "ELEKTRIK_TEHLIKE": 5, "YAPI_TEHLIKE": 4, "COP_CEVRE": 2, "PARK_BAHCE": 1, "GURULTU": 1, "DIGER": 2,
 }
 
 
 def rule_category(text: str, mode: str) -> tuple[str, float, list[str]]:
     t = text.lower()
-    allowed = CRISIS_CATEGORIES if mode == "CRISIS" else set(KEYWORDS) - CRISIS_CATEGORIES
+    allowed = {cat for cat in KEYWORDS if moda_uygun(cat, mode)}
     scores = {cat: sum(1 for kw in KEYWORDS[cat] if kw in t) for cat in allowed}
     best = max(scores, key=scores.get) if scores else "DIGER"
     if scores.get(best, 0) == 0:
