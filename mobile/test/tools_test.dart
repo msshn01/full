@@ -8,9 +8,9 @@ void main() {
   // Böylece "internet yokken" durumunu test ederiz: her araç örnek veriyle JSON dönmeli.
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Asistan için 10 araç tanımlı, Gemini biçiminde', () {
+  test('Asistan için 11 araç tanımlı, Gemini biçiminde', () {
     final decl = geminiFunctionDeclarations()['functionDeclarations'] as List;
-    expect(decl, hasLength(10));
+    expect(decl, hasLength(11));
     expect(decl.map((d) => d['name']), containsAll(['getWeather', 'getEarthquakes', 'getEvents']));
   });
 

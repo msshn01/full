@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sehir_asistan/data/announcements.dart';
 import 'package:sehir_asistan/data/events.dart';
 import 'package:sehir_asistan/data/prayer_times.dart';
+import 'package:sehir_asistan/data/transit.dart';
 
 void main() {
   group('Namaz vakitleri', () {
@@ -35,6 +36,17 @@ void main() {
 
     final d = await getAnnouncements();
     expect(d.items.first.level.index >= d.items.last.level.index, isTrue);
+  });
+
+  test('Otobüs: sonraki seferler aralığa göre, son seferden sonra boş', () {
+    const line = BusLine(
+      code: 'T', name: 'Test', route: '-',
+      first: Duration(hours: 7), last: Duration(hours: 8), everyMinutes: 20,
+    );
+    final day = DateTime(2026, 12, 14);
+    expect(line.nextDepartures(day.add(const Duration(hours: 7, minutes: 5))),
+        [day.add(const Duration(hours: 7, minutes: 20)), day.add(const Duration(hours: 7, minutes: 40))]);
+    expect(line.nextDepartures(day.add(const Duration(hours: 8, minutes: 1))), isEmpty);
   });
 
   test('Pazarlar haftanın gününe göre seçilir', () {

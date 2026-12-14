@@ -7,6 +7,7 @@ import 'outages.dart';
 import 'pharmacies.dart';
 import 'prayer_times.dart';
 import 'roads.dart';
+import 'transit.dart';
 import 'weather.dart';
 
 /// LLM asistanın (Gemini function calling — Temel) kullanacağı şehir araçları.
@@ -72,6 +73,11 @@ final List<CityTool> cityTools = [
     'getAnnouncements',
     'Belediye ve AFAD\'ın yayınladığı güncel duyurular (bilgi, uyarı, acil).',
     () async => (await getAnnouncements()).toJson(),
+  ),
+  CityTool(
+    'getTransit',
+    'Belediye otobüs hatları, güzergâhları, ilk/son sefer ve her hattın sonraki sefer saatleri.',
+    () async => (await getTransit()).toJson(),
   ),
   CityTool(
     'getPrayerTimes',

@@ -10,6 +10,7 @@ import '../../data/outages.dart';
 import '../../data/pharmacies.dart';
 import '../../data/prayer_times.dart';
 import '../../data/roads.dart';
+import '../../data/transit.dart';
 import '../../data/weather.dart';
 import '../../utils/tr_format.dart';
 import 'air_quality_card.dart';
@@ -21,6 +22,7 @@ import 'outages_card.dart';
 import 'pharmacies_card.dart';
 import 'prayer_card.dart';
 import 'roads_card.dart';
+import 'transit_card.dart';
 import 'weather_card.dart';
 
 /// Ana sayfa (Emircan): günlük şehir bilgileri kartları.
@@ -44,6 +46,7 @@ class _HomePageState extends State<HomePage> {
   late Future<AnnouncementsData> _announcements;
   late Future<PrayerTimesData> _prayer;
   late Future<EventsData> _events;
+  late Future<TransitData> _transit;
 
   @override
   void initState() {
@@ -62,13 +65,14 @@ class _HomePageState extends State<HomePage> {
     _announcements = getAnnouncements(forceRefresh: force);
     _prayer = getPrayerTimes(forceRefresh: force);
     _events = getEvents(forceRefresh: force);
+    _transit = getTransit(forceRefresh: force);
   }
 
   void _reload() => setState(() => _load(force: true));
 
   Future<void> _refresh() async {
     _reload();
-    await Future.wait<Object>([_weather, _outages, _roads, _air, _quakes, _pharmacies, _news, _announcements, _prayer, _events]);
+    await Future.wait<Object>([_weather, _outages, _roads, _air, _quakes, _pharmacies, _news, _announcements, _prayer, _events, _transit]);
   }
 
   @override
@@ -96,6 +100,8 @@ class _HomePageState extends State<HomePage> {
           OutagesCard(future: _outages),
           gap,
           RoadsCard(future: _roads, onRetry: _reload),
+          gap,
+          TransitCard(future: _transit),
           gap,
           AirQualityCard(future: _air, onRetry: _reload),
           gap,
