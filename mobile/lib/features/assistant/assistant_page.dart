@@ -38,7 +38,11 @@ class _AssistantPageState extends State<AssistantPage> {
     // Bir kez kurulur; didChangeDependencies birçok kez çağrılabilir.
     if (_controller == null) {
       _controller = AssistantController(
-        widget.repository ?? ServerAssistantRepository(ServicesScope.of(context).api),
+        widget.repository ??
+            ServerAssistantRepository(
+              ServicesScope.of(context).api,
+              location: ServicesScope.of(context).location,
+            ),
       );
       _controller!.addListener(_onChanged);
     }
@@ -89,7 +93,15 @@ class _AssistantPageState extends State<AssistantPage> {
       case 'NAVIGATE':
         final nav = ServicesScope.of(context).navigator;
         switch ('${p['screen'] ?? ''}'.toUpperCase()) {
-          case 'REPORT_FORM' || 'MY_REPORTS':
+          case 'REPORT_FORM':
+            final prefill = p['prefill'];
+            nav.open(
+              AppTab.report,
+              prefill: prefill is Map
+                  ? Map<String, dynamic>.from(prefill)
+                  : const <String, dynamic>{},
+            );
+          case 'MY_REPORTS':
             nav.open(AppTab.report);
           case 'EMERGENCY' || 'ASSEMBLY_POINTS':
             nav.open(AppTab.emergency);
@@ -236,8 +248,8 @@ class _MessageBubble extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SelectableText(
-            message.text,
+          SelectableText.rich(
+            TextSpan(children: replySpans(message.text)),
             style: text.bodyLarge?.copyWith(color: mine ? Colors.white : null),
           ),
           if (message.sources.isNotEmpty) ...[
@@ -406,4 +418,27 @@ class _InputBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Yapay zekâ cevabındaki basit Markdown'ı gösterir: `**kalın**` kalın yazılır,
+/// satır başındaki `- ` / `* ` madde işaretine (•) çevrilir. Diğer her şey düz metindir.
+List<TextSpan> replySpans(String raw) {
+  final text = raw.replaceAllMapped(
+    RegExp(r'^(\s*)[-*] ', multiLine: true),
+    (m) => '${m[1]}• ',
+  );
+  final spans = <TextSpan>[];
+  var bold = false;
+  for (final part in text.split('**')) {
+    if (part.isNotEmpty) {
+      spans.add(
+        TextSpan(
+          text: part,
+          style: bold ? const TextStyle(fontWeight: FontWeight.w700) : null,
+        ),
+      );
+    }
+    bold = !bold;
+  }
+  return spans;
 }

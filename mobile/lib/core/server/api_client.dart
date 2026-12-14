@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import 'server_config.dart';
 
@@ -50,6 +51,30 @@ class ApiClient {
     ),
     timeout,
   );
+
+  /// `multipart/form-data` isteği (ör. ihbar: `data` JSON + isteğe bağlı `photo`).
+  /// Her [jsonParts] parçası `application/json` olarak gider; Spring `@RequestPart`
+  /// bunu nesneye çevirir.
+  Future<dynamic> postMultipart(
+    String path, {
+    Map<String, Object> jsonParts = const {},
+    List<http.MultipartFile> files = const [],
+    Duration? timeout,
+  }) => _send(() async {
+    final req = http.MultipartRequest('POST', config.resolve(path))
+      ..headers.addAll(_headers);
+    jsonParts.forEach(
+      (name, value) => req.files.add(
+        http.MultipartFile.fromString(
+          name,
+          jsonEncode(value),
+          contentType: MediaType('application', 'json', {'charset': 'utf-8'}),
+        ),
+      ),
+    );
+    req.files.addAll(files);
+    return http.Response.fromStream(await _client.send(req));
+  }, timeout);
 
   Future<dynamic> _send(
     Future<http.Response> Function() request,

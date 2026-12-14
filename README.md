@@ -68,6 +68,8 @@ Günlük kısım ve uygulama arayüzü bu klasörde hazırlandı.
 - Ya da derlerken: `flutter run --dart-define=API_BASE_URL=http://<laptop-IP>:8080`
 - Telefon USB ile bağlıysa ağ gerekmez: `adb reverse tcp:8080 tcp:8080` (varsayılan adres `http://127.0.0.1:8080`).
 - Asistanın yapay zekâ ile cevap vermesi için `server/.env` içinde `GEMINI_API_KEY` ve `AI_CHAT=google-genai` olmalı (`.env` repoya girmez).
+- Uygulama açılışta konum izni ister. Konum asistana (en yakın toplanma alanı, eczane) ve ihbar formuna eklenir; izin verilmezse ikisi de konumsuz çalışır.
+- Bildir sekmesi ihbarı `POST /api/reports` ile gönderir. Asistanın "İhbar formunu aç" butonu formu önceden doldurur, kullanıcı kontrol edip kendisi gönderir.
 
 Vatandaş uygulamasının Android sürümü Flutter ile yazıldı. Gerekenler: Flutter 3.47+ ve Android SDK.
 
@@ -112,7 +114,7 @@ _TODO_
 - **Open-Meteo** — hava durumu / hava kalitesi
 - **OpenStreetMap** — harita
 - **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
-- **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, url_launcher, xml, flutter_localizations), Material Icons
+- **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, http_parser, url_launcher, xml, flutter_localizations, geolocator: telefon konumu), Material Icons
 - **Open-Meteo Air Quality** — hava kalitesi
 - **AFAD Deprem API** (deprem.afad.gov.tr) — son depremler
 - **Aladhan API** — namaz vakitleri (Diyanet hesaplama yöntemi)
