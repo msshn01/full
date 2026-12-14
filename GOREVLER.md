@@ -43,10 +43,10 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [x] P1 — Yol durumu: Sakaltutan, Kızıldağ, Kemah yolu (seed)
 - [x] P2 — Etkinlikler, pazar günleri
 - [x] P2 — Namaz vakitleri
-- [ ] P2 — Toplu taşıma saatleri
+- [x] P2 — Toplu taşıma saatleri (seed, sonraki sefer hesaplanır)
 
 **Asistan için veri fonksiyonları**
-- [x] P0 — `src/lib/data/` altındaki fonksiyonlar saf olacak, JSON döndürecek; asistan bunları araç olarak kullanacak (Flutter'da: `mobile/lib/data/tools.dart`, + `getAnnouncements`, `getPrayerTimes`):
+- [x] P0 — `src/lib/data/` altındaki fonksiyonlar saf olacak, JSON döndürecek; asistan bunları araç olarak kullanacak (Flutter'da: `mobile/lib/data/tools.dart`, + `getAnnouncements`, `getTransit`, `getPrayerTimes`):
   - `getWeather`
   - `getAirQuality`
   - `getEarthquakes`

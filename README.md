@@ -36,10 +36,10 @@ flutter test                # kural ve veri testleri (internet gerekmez)
 | Son depremler | AFAD Deprem API | örnek veri |
 | Namaz vakitleri | Aladhan API (Diyanet yöntemi) | örnek veri |
 | Haberler | Google Haberler RSS | örnek veri |
-| Kesintiler, yol durumu, nöbetçi eczaneler, etkinlikler, duyurular | açık kaynak yok → örnek veri (yol durumu hava kuralıyla canlı güncellenir) | — |
+| Kesintiler, yol durumu, nöbetçi eczaneler, etkinlikler, toplu taşıma, duyurular | açık kaynak yok → örnek veri (yol durumu hava kuralıyla canlı güncellenir) | — |
 
 - Her kart bağımsız yüklenir. Biri hata verse diğerleri çalışmaya devam eder, demo çökmez. Örnek veri kullanılan kartlarda "Örnek veri" yazar.
-- Asistan (Gemini function calling) için şehir araçları `mobile/lib/data/tools.dart` dosyasındadır: `getWeather`, `getAirQuality`, `getEarthquakes`, `getOutages`, `getPharmacies`, `getRoads`, `getNews`, `getEvents`, `getAnnouncements`, `getPrayerTimes`. Hepsi parametresiz çalışır, JSON döndürür ve hata fırlatmaz.
+- Asistan (Gemini function calling) için şehir araçları `mobile/lib/data/tools.dart` dosyasındadır: `getWeather`, `getAirQuality`, `getEarthquakes`, `getOutages`, `getPharmacies`, `getRoads`, `getNews`, `getEvents`, `getAnnouncements`, `getTransit`, `getPrayerTimes`. Hepsi parametresiz çalışır, JSON döndürür ve hata fırlatmaz.
 - Erişilebilirlik:
   - Uygulama içinden yazı boyutu seçilebilir (Normal / Büyük / Çok büyük). Bu seçim telefonun kendi yazı boyutuyla çarpılır.
   - Dokunma alanları en az 56 px.
