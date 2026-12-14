@@ -167,6 +167,10 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
   - Acil talep kuyruğu
 - [x] P1 — Duyuru yayınlama (`POST /api/announcements`)
 - [x] P1 — İstatistikler: kategori dağılımı, mahalle bazlı yoğunluk
+- [x] P1 — Dijital ikiz A: yol durumu (buz / kar / ıslak), tahmini trafik, mahalle riski haritası (`GET /api/panel/twin`, `GET /api/map/layers`)
+- [ ] P1 — Dijital ikiz B: deprem simülasyonu (ör. 1992 Erzincan M6.8 senaryosu)
+- [ ] P2 — Dijital ikiz C: geçmişi oynatma (`?at=` zaman çubuğu)
+- [ ] P2 — Dijital ikiz D: panelden elle yol işaretleme (kapalı / buzlu) + asistan aracı `getRoadConditions`
 
 ---
 

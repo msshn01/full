@@ -110,7 +110,9 @@ _TODO_
 - **Spring Initializr** — sunucu proje iskeleti
 - **Google Gemini API** — LLM asistan, yedek sınıflandırma
 - **Open-Meteo** — hava durumu / hava kalitesi
-- **OpenStreetMap** — harita
+- **OpenStreetMap** — harita karoları; dijital ikizdeki yol ve mahalle verisi Overpass API ile OSM'den indirildi (© OpenStreetMap katkıcıları, ODbL). Mahalle sınırları OSM merkez noktalarından yaklaşık olarak üretildi, nüfuslar tahminidir (`server/tools/twin/README.md`).
+- **Open-Meteo** — dijital ikizde yol durumu için zemin sıcaklığı, yağış ve kar
+- **H2 Database** — testler ve Supabase'siz yerel demo sunucusu
 - **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
 - **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, url_launcher, xml, flutter_localizations), Material Icons
 - **Open-Meteo Air Quality** — hava kalitesi
