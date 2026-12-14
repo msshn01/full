@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../features/home/home_page.dart';
 import '../features/placeholders.dart';
+import '../widgets/motion.dart';
 import 'app.dart';
 import 'settings_sheet.dart';
 import 'theme.dart';
 
-/// Uygulama kabuğu: üst başlık + 4 sekmeli alt menü.
+/// Uygulama kabuğu: Erzincan temalı üst çubuk + yumuşak geçişli 4 sekme + özel alt navigasyon.
 /// Sekmeler: Ana Sayfa (Emircan) · Asistan (Temel) · Bildir (İzzet) · Acil (Musa)
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -42,79 +44,370 @@ class _AppShellState extends State<AppShell> {
     _wasCrisis = isCrisis;
   }
 
+  void _selectTab(int next) {
+    if (_index == next) return;
+    HapticFeedback.selectionClick();
+    setState(() => _index = next);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final user = state.user;
+    final initial = (user != null && user.firstName.characters.isNotEmpty)
+        ? user.firstName.characters.first.toUpperCase()
+        : null;
 
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 68,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        toolbarHeight: 70,
+        flexibleSpace: AnimatedContainer(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: state.isCrisis
+                  ? const [AppColors.crisisDeep, AppColors.crisis]
+                  : const [AppColors.brandDeep, AppColors.brand],
+            ),
+          ),
+        ),
+        title: Row(
           children: [
-            const Text('CanMobil'),
-            Text(
-              state.isCrisis ? 'Erzincan · KRİZ MODU' : 'Erzincan',
-              style: text.bodySmall?.copyWith(
-                color: state.isCrisis ? Colors.white : scheme.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withValues(alpha: 0.45), width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  AppColors.erzincanArtwork,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Container(
+                    color: AppColors.alpineTeal,
+                    child: const Icon(Icons.location_city_rounded, color: Colors.white, size: 22),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('CanMobil'),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (state.isCrisis) ...[
+                        const PulseDot(color: Color(0xFFFFD54F), size: 6),
+                        const SizedBox(width: 4),
+                      ],
+                      Flexible(
+                        child: Text(
+                          state.isCrisis ? 'Erzincan · KRİZ MODU' : 'Erzincan Akıllı Şehir',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodySmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.88),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Hesabım',
-            iconSize: 30,
-            constraints: const BoxConstraints(minWidth: AppSpacing.minTouch, minHeight: AppSpacing.minTouch),
-            icon: const Icon(Icons.account_circle_rounded),
-            onPressed: () => showSettingsSheet(context),
+          _HeaderActionButton(
+            tooltip: 'Ayarlar ve profil',
+            onTap: () => showSettingsSheet(context),
+            highlighted: initial != null,
+            child: initial != null
+                ? Text(
+                    initial,
+                    style: text.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                  )
+                : const Icon(Icons.settings_rounded, color: Colors.white, size: 22),
           ),
-          IconButton(
-            tooltip: 'Yazı boyutu ve ayarlar',
-            iconSize: 28,
-            constraints: const BoxConstraints(minWidth: AppSpacing.minTouch, minHeight: AppSpacing.minTouch),
-            icon: const Icon(Icons.text_fields_rounded),
-            onPressed: () => showSettingsSheet(context),
-          ),
-          const SizedBox(width: AppSpacing.xs),
+          const SizedBox(width: 12),
         ],
       ),
       body: Column(
         children: [
-          if (state.isCrisis) _CrisisBanner(message: state.crisisMessage),
-          Expanded(child: IndexedStack(index: _index, children: _pages)),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            child: state.isCrisis
+                ? _CrisisBanner(message: state.crisisMessage)
+                : const SizedBox.shrink(),
+          ),
+          Expanded(
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(_index),
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              builder: (context, t, child) => Opacity(
+                opacity: 0.65 + 0.35 * t,
+                child: Transform.translate(
+                  offset: Offset(0, (1 - t) * 8),
+                  child: child,
+                ),
+              ),
+              child: IndexedStack(index: _index, children: _pages),
+            ),
+          ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _CanMobilNavBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Ana Sayfa',
+        isCrisis: state.isCrisis,
+        onSelect: _selectTab,
+      ),
+    );
+  }
+}
+
+class _HeaderActionButton extends StatelessWidget {
+  const _HeaderActionButton({
+    required this.tooltip,
+    required this.onTap,
+    required this.child,
+    this.highlighted = false,
+  });
+
+  final String tooltip;
+  final VoidCallback onTap;
+  final Widget child;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: highlighted ? AppColors.copper.withValues(alpha: 0.92) : Colors.white.withValues(alpha: 0.14),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(child: child),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.chat_bubble_outline_rounded),
-            selectedIcon: Icon(Icons.chat_bubble_rounded),
-            label: 'Asistan',
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItemSpec {
+  const _NavItemSpec({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    required this.accent,
+    this.isEmergency = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final Color accent;
+  final bool isEmergency;
+}
+
+/// Erzincan temalı, yüzer kapsül görünümlü, yumuşak animasyonlu alt navigasyon çubuğu.
+class _CanMobilNavBar extends StatelessWidget {
+  const _CanMobilNavBar({
+    required this.selectedIndex,
+    required this.isCrisis,
+    required this.onSelect,
+  });
+
+  final int selectedIndex;
+  final bool isCrisis;
+  final ValueChanged<int> onSelect;
+
+  static const _items = <_NavItemSpec>[
+    _NavItemSpec(
+      label: 'Ana Sayfa',
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home_rounded,
+      accent: AppColors.brand,
+    ),
+    _NavItemSpec(
+      label: 'Asistan',
+      icon: Icons.auto_awesome_outlined,
+      selectedIcon: Icons.auto_awesome_rounded,
+      accent: AppColors.alpineTeal,
+    ),
+    _NavItemSpec(
+      label: 'Bildir',
+      icon: Icons.campaign_outlined,
+      selectedIcon: Icons.campaign_rounded,
+      accent: AppColors.copper,
+    ),
+    _NavItemSpec(
+      label: 'Acil',
+      icon: Icons.sos_rounded,
+      selectedIcon: Icons.sos_rounded,
+      accent: AppColors.crisis,
+      isEmergency: true,
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppColors.cardSurface,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(
+              color: isCrisis ? AppColors.crisis.withValues(alpha: 0.45) : scheme.outlineVariant,
+              width: isCrisis ? 1.5 : 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: (isCrisis ? AppColors.crisis : AppColors.brandDeep).withValues(alpha: 0.12),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.campaign_outlined),
-            selectedIcon: Icon(Icons.campaign_rounded),
-            label: 'Bildir',
+          child: Row(
+            children: [
+              for (var i = 0; i < _items.length; i++)
+                Expanded(
+                  child: _NavBarItem(
+                    spec: _items[i],
+                    selected: selectedIndex == i,
+                    isCrisis: isCrisis,
+                    onTap: () => onSelect(i),
+                  ),
+                ),
+            ],
           ),
-          NavigationDestination(
-            // Seçili değilken kırmızı (hep dikkat çeksin); seçiliyken temanın
-            // kontrast rengi kullanılır, yoksa kırmızı zemin üstünde kaybolur.
-            icon: Icon(Icons.sos_rounded, color: AppColors.crisis),
-            selectedIcon: Icon(Icons.sos_rounded),
-            label: 'Acil',
+        ),
+      ),
+    );
+  }
+}
+
+class _NavBarItem extends StatelessWidget {
+  const _NavBarItem({
+    required this.spec,
+    required this.selected,
+    required this.isCrisis,
+    required this.onTap,
+  });
+
+  final _NavItemSpec spec;
+  final bool selected;
+  final bool isCrisis;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeColor = isCrisis ? AppColors.crisis : spec.accent;
+    final bgColor = selected
+        ? (spec.isEmergency ? AppColors.crisis : activeColor.withValues(alpha: 0.13))
+        : (spec.isEmergency ? AppColors.dangerBg.withValues(alpha: 0.65) : Colors.transparent);
+    final iconColor = selected
+        ? (spec.isEmergency ? Colors.white : activeColor)
+        : (spec.isEmergency ? AppColors.crisis : const Color(0xFF53687E));
+    final textColor = selected
+        ? (spec.isEmergency ? Colors.white : activeColor)
+        : (spec.isEmergency ? AppColors.crisis : const Color(0xFF475B70));
+
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: spec.label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    AnimatedScale(
+                      scale: selected ? 1.12 : 1.0,
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutBack,
+                      child: Icon(
+                        selected ? spec.selectedIcon : spec.icon,
+                        color: iconColor,
+                        size: 25,
+                      ),
+                    ),
+                    if (spec.isEmergency && isCrisis)
+                      const Positioned(
+                        right: -8,
+                        top: -5,
+                        child: PulseDot(color: Color(0xFFFFD54F), size: 6),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    spec.label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: textColor,
+                      letterSpacing: -0.1,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -132,16 +425,20 @@ class _CrisisBanner extends StatelessWidget {
       liveRegion: true,
       child: Container(
         width: double.infinity,
-        color: AppColors.crisis,
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, 12),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.crisis, Color(0xFFC62828)],
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, 6, AppSpacing.md, 12),
         child: Row(
           children: [
-            const Icon(Icons.warning_rounded, color: Colors.white, size: 28),
-            const SizedBox(width: 10),
+            const PulseDot(color: Color(0xFFFFD54F), size: 9),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 message ?? 'Acil durum ilan edildi. Acil sekmesindeki talimatları izleyin.',
-                style: text.bodyLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                style: text.bodyMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
               ),
             ),
           ],

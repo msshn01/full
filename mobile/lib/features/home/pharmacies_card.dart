@@ -29,8 +29,9 @@ class PharmaciesCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (d != null)
-                for (final p in d.items) _PharmacyRow(p),
-              const SizedBox(height: AppSpacing.sm),
+                for (var i = 0; i < d.items.length; i++)
+                  _PharmacyRow(d.items[i], isLast: i == d.items.length - 1),
+              const SizedBox(height: 12),
               // Resmî ve güncel liste her zaman bir dokunuş uzakta.
               SizedBox(
                 width: double.infinity,
@@ -50,9 +51,10 @@ class PharmaciesCard extends StatelessWidget {
 }
 
 class _PharmacyRow extends StatelessWidget {
-  const _PharmacyRow(this.p);
+  const _PharmacyRow(this.p, {required this.isLast});
 
   final Pharmacy p;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
@@ -65,15 +67,23 @@ class _PharmacyRow extends StatelessWidget {
       button: true,
       excludeSemantics: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: () => openMap(context, p.lat, p.lng, p.name),
         child: Container(
           constraints: const BoxConstraints(minHeight: AppSpacing.minTouch),
           padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+          decoration: isLast ? null : BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
           child: Row(
             children: [
-              const Icon(Icons.local_pharmacy_outlined, color: AppColors.success, size: 28),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.successBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.local_pharmacy_rounded, color: AppColors.success, size: 22),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -87,7 +97,14 @@ class _PharmacyRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.map_outlined, color: scheme.primary),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: 0.09),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.map_rounded, color: scheme.primary, size: 20),
+              ),
             ],
           ),
         ),

@@ -14,7 +14,7 @@ IconData _iconOf(OutageType t) => switch (t) {
 /// "Bugün 10:00 – 14:00", "Yarın 09:00 – 15:00", "Çarşamba 13:00 – 16:00"
 String _when(Outage o) => '${TrFormat.dayLabel(o.start)} ${TrFormat.time(o.start)} – ${TrFormat.time(o.end)}';
 
-/// Kesintiler kartı: önce şu an sürenler, sonra planlılar.
+/// Kesintiler kartı: önce şu an sürenler (canlı nabız rozetiyle), sonra planlılar.
 class OutagesCard extends StatelessWidget {
   const OutagesCard({super.key, required this.future});
 
@@ -25,7 +25,7 @@ class OutagesCard extends StatelessWidget {
     return InfoCard(
       icon: Icons.power_off_rounded,
       title: 'Kesintiler',
-      subtitle: 'Elektrik, su, doğalgaz',
+      subtitle: 'Elektrik, su ve doğalgaz durumu',
       accent: AppColors.warning,
       child: FutureBuilder<OutagesData>(
         future: future,
@@ -42,7 +42,12 @@ class OutagesCard extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final o in d.items) _OutageRow(o, ongoing: o.isOngoing(now)),
+              for (var i = 0; i < d.items.length; i++)
+                _OutageRow(
+                  d.items[i],
+                  ongoing: d.items[i].isOngoing(now),
+                  isLast: i == d.items.length - 1,
+                ),
               const SourceLine(source: 'Belediye ve dağıtım şirketleri', isSample: true),
             ],
           );
@@ -53,10 +58,11 @@ class OutagesCard extends StatelessWidget {
 }
 
 class _OutageRow extends StatelessWidget {
-  const _OutageRow(this.o, {required this.ongoing});
+  const _OutageRow(this.o, {required this.ongoing, required this.isLast});
 
   final Outage o;
   final bool ongoing;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
@@ -69,16 +75,20 @@ class _OutageRow extends StatelessWidget {
           '${_when(o)}. Sebep: ${o.reason}.',
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: isLast ? null : BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(color: level.background, borderRadius: BorderRadius.circular(12)),
-              child: Icon(_iconOf(o.type), color: level.color, size: 26),
+              decoration: BoxDecoration(
+                color: level.background,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: level.color.withValues(alpha: 0.22)),
+              ),
+              child: Icon(_iconOf(o.type), color: level.color, size: 24),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -91,11 +101,15 @@ class _OutageRow extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text('${o.type.label} kesintisi', style: text.titleSmall),
-                      StatusChip(level: level, label: ongoing ? 'Şu an sürüyor' : 'Planlı'),
+                      StatusChip(
+                        level: level,
+                        label: ongoing ? 'Şu an sürüyor' : 'Planlı',
+                        live: ongoing,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(o.area, style: text.bodyLarge),
+                  Text(o.area, style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
                   Text(
                     '${_when(o)} · ${o.reason}',
                     style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),

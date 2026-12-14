@@ -33,6 +33,8 @@ class SehirAsistanApp extends StatelessWidget {
           title: 'CanMobil',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.build(state.cityMode),
+          themeAnimationDuration: const Duration(milliseconds: 350),
+          themeAnimationCurve: Curves.easeOutCubic,
           locale: const Locale('tr', 'TR'),
           supportedLocales: const [Locale('tr', 'TR')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -48,7 +50,14 @@ class SehirAsistanApp extends StatelessWidget {
             );
           },
           // Kriz modunda kayıt ekranı hiç gösterilmez: acil bilgiye hemen ulaşılır.
-          home: state.pastRegister || state.isCrisis ? const AppShell() : const RegisterPage(),
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 380),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            child: state.pastRegister || state.isCrisis
+                ? const AppShell(key: ValueKey('shell'))
+                : const RegisterPage(key: ValueKey('register')),
+          ),
         ),
       ),
     );

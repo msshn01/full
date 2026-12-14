@@ -17,8 +17,39 @@ enum TextSizeOption {
   final double scale;
 }
 
-/// Kayıtlı kullanıcı. Şimdilik yalnızca telefonda saklanır;
-/// sunucu (Spring) hazır olunca kayıt oraya da gönderilecek.
+/// Erzincan merkez mahalleleri (ayarlar ve acil durum profili için).
+const erzincanNeighborhoods = <String>[
+  'Atatürk Mahallesi',
+  'Bahçelievler Mahallesi',
+  'Başbağlar Mahallesi',
+  'Cumhuriyet Mahallesi',
+  'Ergenekon Mahallesi',
+  'Fatih Mahallesi',
+  'Hocabey Mahallesi',
+  'İnönü Mahallesi',
+  'İzzetpaşa Mahallesi',
+  'Karaağaç Mahallesi',
+  'Kızılay Mahallesi',
+  'Mimar Sinan Mahallesi',
+  'Taksim Mahallesi',
+  'Yavuz Selim Mahallesi',
+  'Yunus Emre Mahallesi',
+];
+
+/// Kan grubu seçenekleri (acil durum profili için).
+const bloodTypes = <String>[
+  'A Rh+',
+  'A Rh-',
+  'B Rh+',
+  'B Rh-',
+  'AB Rh+',
+  'AB Rh-',
+  '0 Rh+',
+  '0 Rh-',
+];
+
+/// Kayıtlı kullanıcı. Şimdilik telefonda saklanır; Firebase bağlanınca
+/// acil durum ve ihbar bildirimleriyle eşleştirilecek.
 class UserProfile {
   const UserProfile({required this.name, required this.phone});
 
@@ -28,12 +59,28 @@ class UserProfile {
   String get firstName => name.trim().split(RegExp(r'\s+')).first;
 }
 
-/// Uygulama genelindeki durum: şehir modu, yazı boyutu tercihi ve kullanıcı kaydı.
+/// Acil durum yakını bilgisi.
+class EmergencyContact {
+  const EmergencyContact({required this.name, required this.phone});
+
+  final String name;
+  final String phone; // 10 rakam, başında 0 yok
+}
+
+/// Uygulama genelindeki durum: şehir modu, yazı boyutu, kullanıcı profili,
+/// acil durum bilgileri ve bildirim tercihleri.
 class AppState extends ChangeNotifier {
   static const _textSizeKey = 'text_size';
   static const _nameKey = 'user_name';
   static const _phoneKey = 'user_phone';
   static const _skippedKey = 'register_skipped';
+  static const _neighborhoodKey = 'user_neighborhood';
+  static const _bloodTypeKey = 'user_blood_type';
+  static const _iceNameKey = 'ice_name';
+  static const _icePhoneKey = 'ice_phone';
+  static const _notifyQuakesKey = 'notify_quakes';
+  static const _notifyWeatherKey = 'notify_weather';
+  static const _notifyOutagesKey = 'notify_outages';
 
   CityMode _cityMode = CityMode.normal;
   String? _crisisMessage;
@@ -42,14 +89,38 @@ class AppState extends ChangeNotifier {
   UserProfile? _user;
   bool _skippedRegister = false;
 
+  String? _neighborhood;
+  String? _bloodType;
+  EmergencyContact? _emergencyContact;
+  bool _notifyQuakes = true;
+  bool _notifyWeather = true;
+  bool _notifyOutages = true;
+
   CityMode get cityMode => _cityMode;
   bool get isCrisis => _cityMode == CityMode.crisis;
   String? get crisisMessage => _crisisMessage;
   TextSizeOption get textSize => _textSize;
   UserProfile? get user => _user;
 
+  String? get neighborhood => _neighborhood;
+  String? get bloodType => _bloodType;
+  EmergencyContact? get emergencyContact => _emergencyContact;
+  bool get notifyQuakes => _notifyQuakes;
+  bool get notifyWeather => _notifyWeather;
+  bool get notifyOutages => _notifyOutages;
+
   /// Kayıt ekranı geçildi mi (kayıt olundu ya da "şimdilik atla" denildi).
   bool get pastRegister => _user != null || _skippedRegister;
+
+  /// Profilin acil durum için ne kadar hazır olduğunu yüzde olarak döner (0..1).
+  double get profileCompleteness {
+    var score = 0;
+    if (_user != null) score += 2;
+    if (_neighborhood != null) score += 1;
+    if (_bloodType != null) score += 1;
+    if (_emergencyContact != null) score += 1;
+    return score / 5;
+  }
 
   /// Kayıtlı tercihleri yükler. Hata olursa varsayılanlarla devam eder (demo çökmesin).
   Future<void> load() async {
@@ -64,6 +135,17 @@ class AppState extends ChangeNotifier {
       final phone = _prefs?.getString(_phoneKey);
       if (name != null && phone != null) _user = UserProfile(name: name, phone: phone);
       _skippedRegister = _prefs?.getBool(_skippedKey) ?? false;
+
+      _neighborhood = _prefs?.getString(_neighborhoodKey);
+      _bloodType = _prefs?.getString(_bloodTypeKey);
+      final iceName = _prefs?.getString(_iceNameKey);
+      final icePhone = _prefs?.getString(_icePhoneKey);
+      if (iceName != null && icePhone != null && iceName.isNotEmpty && icePhone.isNotEmpty) {
+        _emergencyContact = EmergencyContact(name: iceName, phone: icePhone);
+      }
+      _notifyQuakes = _prefs?.getBool(_notifyQuakesKey) ?? true;
+      _notifyWeather = _prefs?.getBool(_notifyWeatherKey) ?? true;
+      _notifyOutages = _prefs?.getBool(_notifyOutagesKey) ?? true;
     } catch (_) {
       _textSize = TextSizeOption.normal;
     }
@@ -91,13 +173,73 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setNeighborhood(String? value) {
+    _neighborhood = value;
+    if (value == null) {
+      _prefs?.remove(_neighborhoodKey);
+    } else {
+      _prefs?.setString(_neighborhoodKey, value);
+    }
+    notifyListeners();
+  }
+
+  void setBloodType(String? value) {
+    _bloodType = value;
+    if (value == null) {
+      _prefs?.remove(_bloodTypeKey);
+    } else {
+      _prefs?.setString(_bloodTypeKey, value);
+    }
+    notifyListeners();
+  }
+
+  void setEmergencyContact(EmergencyContact? contact) {
+    _emergencyContact = contact;
+    if (contact == null) {
+      _prefs?.remove(_iceNameKey);
+      _prefs?.remove(_icePhoneKey);
+    } else {
+      _prefs?.setString(_iceNameKey, contact.name);
+      _prefs?.setString(_icePhoneKey, contact.phone);
+    }
+    notifyListeners();
+  }
+
+  void setNotifyQuakes(bool value) {
+    if (_notifyQuakes == value) return;
+    _notifyQuakes = value;
+    _prefs?.setBool(_notifyQuakesKey, value);
+    notifyListeners();
+  }
+
+  void setNotifyWeather(bool value) {
+    if (_notifyWeather == value) return;
+    _notifyWeather = value;
+    _prefs?.setBool(_notifyWeatherKey, value);
+    notifyListeners();
+  }
+
+  void setNotifyOutages(bool value) {
+    if (_notifyOutages == value) return;
+    _notifyOutages = value;
+    _prefs?.setBool(_notifyOutagesKey, value);
+    notifyListeners();
+  }
+
   /// Kayıt bilgilerini siler ve kayıt ekranına döner.
   void signOut() {
     _user = null;
     _skippedRegister = false;
+    _neighborhood = null;
+    _bloodType = null;
+    _emergencyContact = null;
     _prefs?.remove(_nameKey);
     _prefs?.remove(_phoneKey);
     _prefs?.remove(_skippedKey);
+    _prefs?.remove(_neighborhoodKey);
+    _prefs?.remove(_bloodTypeKey);
+    _prefs?.remove(_iceNameKey);
+    _prefs?.remove(_icePhoneKey);
     notifyListeners();
   }
 

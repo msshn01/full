@@ -14,7 +14,7 @@ String _remaining(Duration d) {
   return m == 0 ? '$h sa' : '$h sa $m dk';
 }
 
-/// Namaz vakitleri kartı: sıradaki vakit + kalan süre büyük, 6 vakit altta.
+/// Namaz vakitleri kartı: sıradaki vakit + kalan süre vurgulu, 6 vakit düzenli kutularda.
 class PrayerCard extends StatefulWidget {
   const PrayerCard({super.key, required this.future, required this.onRetry});
 
@@ -32,7 +32,7 @@ class _PrayerCardState extends State<PrayerCard> {
   @override
   void initState() {
     super.initState();
-    // Kalan süre dakikada bir güncellensin.
+    // Kalan süre 30 saniyede bir güncellensin.
     _timer = Timer.periodic(const Duration(seconds: 30), (_) => setState(() => _now = DateTime.now()));
   }
 
@@ -48,7 +48,7 @@ class _PrayerCardState extends State<PrayerCard> {
       icon: Icons.mosque_rounded,
       title: 'Namaz vakitleri',
       subtitle: 'Erzincan · Diyanet hesaplaması',
-      accent: const Color(0xFF00695C),
+      accent: AppColors.prayerAccent,
       child: FutureBuilder<PrayerTimesData>(
         future: widget.future,
         builder: (context, snap) {
@@ -60,7 +60,6 @@ class _PrayerCardState extends State<PrayerCard> {
             return ErrorBlock(message: 'Vakitler şu an alınamadı.', onRetry: widget.onRetry);
           }
           final text = Theme.of(context).textTheme;
-          final scheme = Theme.of(context).colorScheme;
           final next = d.next(_now);
           final left = next.time.difference(_now);
 
@@ -72,24 +71,47 @@ class _PrayerCardState extends State<PrayerCard> {
                 excludeSemantics: true,
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(16),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFF0A4F4B), AppColors.prayerAccent],
+                    ),
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Text('Sıradaki: ${next.name}', style: text.titleMedium?.copyWith(color: scheme.onPrimaryContainer)),
-                      Text(
-                        '${TrFormat.time(next.time)} · ${_remaining(left)} kaldı',
-                        style: text.headlineSmall?.copyWith(color: scheme.onPrimaryContainer),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Sıradaki vakit · ${next.name}',
+                              style: text.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${TrFormat.time(next.time)} · ${_remaining(left)} kaldı',
+                              style: text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.schedule_rounded, color: Colors.white, size: 24),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.sm),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
@@ -117,20 +139,23 @@ class _TimeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    // Sıradaki vakit koyu zeminde: yazı da zemine uygun kontrast renginde olmalı.
-    final fg = isNext ? scheme.onPrimaryContainer : (passed ? scheme.onSurfaceVariant : scheme.onSurface);
+    final fg = isNext ? AppColors.prayerAccent : (passed ? scheme.onSurfaceVariant : scheme.onSurface);
 
     return Container(
       constraints: const BoxConstraints(minWidth: 96),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: isNext ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-        border: isNext ? Border.all(color: scheme.primary, width: 2) : null,
+        color: isNext ? AppColors.prayerAccent.withValues(alpha: 0.10) : scheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isNext ? AppColors.prayerAccent : scheme.outlineVariant,
+          width: isNext ? 1.8 : 1,
+        ),
       ),
       child: Column(
         children: [
-          Text(t.name, style: text.labelMedium?.copyWith(color: fg)),
+          Text(t.name, style: text.labelMedium?.copyWith(color: fg, fontSize: 12.5)),
+          const SizedBox(height: 2),
           Text(TrFormat.time(t.time), style: text.titleMedium?.copyWith(color: fg)),
         ],
       ),

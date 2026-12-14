@@ -27,7 +27,7 @@ class EarthquakeCard extends StatelessWidget {
     return InfoCard(
       icon: Icons.waves_rounded,
       title: 'Son depremler',
-      subtitle: 'Son 7 gün · büyüklük 2 ve üzeri',
+      subtitle: 'AFAD · Son 7 gün (M ≥ 2)',
       accent: AppColors.crisis,
       child: FutureBuilder<EarthquakeData>(
         future: future,
@@ -59,13 +59,15 @@ class EarthquakeCard extends StatelessWidget {
               if (near.isEmpty)
                 const _Empty('Son 7 günde Erzincan çevresinde deprem kaydedilmedi.')
               else
-                for (final q in near) _QuakeRow(q),
+                for (var i = 0; i < near.length; i++)
+                  _QuakeRow(near[i], isLast: i == near.length - 1),
               const SizedBox(height: AppSpacing.md),
               const _Title('Türkiye geneli (4 ve üzeri)'),
               if (big.isEmpty)
                 const _Empty('Son 7 günde 4 ve üzeri deprem olmadı.')
               else
-                for (final q in big) _QuakeRow(q, showDistance: true),
+                for (var i = 0; i < big.length; i++)
+                  _QuakeRow(big[i], showDistance: true, isLast: i == big.length - 1),
               SourceLine(source: 'AFAD', updatedAt: data.updatedAt, isSample: data.isSample),
             ],
           );
@@ -83,7 +85,10 @@ class _Title extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-        child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
       );
 }
 
@@ -106,10 +111,11 @@ class _Empty extends StatelessWidget {
 }
 
 class _QuakeRow extends StatelessWidget {
-  const _QuakeRow(this.q, {this.showDistance = false});
+  const _QuakeRow(this.q, {this.showDistance = false, required this.isLast});
 
   final Earthquake q;
   final bool showDistance;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
@@ -124,17 +130,17 @@ class _QuakeRow extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+        decoration: isLast ? null : BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
         child: Row(
           children: [
             // Büyüklük rozeti: renk + sayı (renk tek başına anlam taşımaz)
             Container(
-              constraints: const BoxConstraints(minWidth: 60),
+              constraints: const BoxConstraints(minWidth: 58),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               decoration: BoxDecoration(
                 color: level.background,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: level.color.withValues(alpha: 0.5)),
+                border: Border.all(color: level.color.withValues(alpha: 0.4)),
               ),
               child: Text(
                 _mag(q.magnitude),
@@ -149,7 +155,7 @@ class _QuakeRow extends StatelessWidget {
                 children: [
                   Text(q.place, style: text.titleSmall),
                   Text(
-                    '${TrFormat.ago(q.time)} · $distance',
+                    '${TrFormat.ago(q.time)} · $distance · ${q.depthKm.round()} km derinlik',
                     style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ],

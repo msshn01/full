@@ -5,12 +5,12 @@ import '../../app/app.dart';
 import '../../app/app_state.dart';
 import '../../app/theme.dart';
 import '../../utils/phone.dart';
+import '../../widgets/motion.dart';
 
-/// İlk açılışta gösterilen kayıt ekranı: ad soyad + cep telefonu.
+/// İlk açılışta gösterilen kayıt ekranı: Erzincan karşılama + ad soyad + cep telefonu.
 ///
 /// Numara, deprem gibi acil durumlarda kullanıcıya ulaşmak ve ihbarlarını
-/// takip etmek için alınır. Şimdilik yalnızca telefonda saklanır
-/// (SMS doğrulaması yok); sunucu hazır olunca oraya da gönderilecek.
+/// takip etmek için alınır. Şimdilik yalnızca telefonda saklanır.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key, this.initial});
 
@@ -61,143 +61,269 @@ class _RegisterPageState extends State<RegisterPage> {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: _editing ? AppBar(title: const Text('Bilgilerim')) : null,
-      body: SafeArea(
-        child: Form(
+    // Üstteki koyu mavi alanın üzerinde saat/pil simgeleri beyaz olsun.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: _editing ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      child: Scaffold(
+        appBar: _editing ? AppBar(title: const Text('Bilgilerim')) : null,
+        body: Form(
           key: _formKey,
           // Form kısa: hepsi bir kerede kurulsun (ListView aşağıdakileri geç kurar).
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.lg,
-              AppSpacing.xl,
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!_editing) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Center(
-                    child: Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        color: scheme.primaryContainer,
-                        shape: BoxShape.circle,
+                if (!_editing)
+                  Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppColors.brandDeep,
+                          AppColors.brand,
+                          AppColors.alpineTeal,
+                        ],
                       ),
-                      child: Icon(
-                        Icons.location_city_rounded,
-                        size: 52,
-                        color: scheme.onPrimaryContainer,
+                      borderRadius: BorderRadius.vertical(
+                        bottom: Radius.circular(34),
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(34),
+                      ),
+                      child: Stack(
+                        children: [
+                          const Positioned.fill(
+                            child: MunzurMountainBackdrop(isCrisis: false),
+                          ),
+                          SafeArea(
+                            bottom: false,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.lg,
+                                AppSpacing.lg,
+                                AppSpacing.lg,
+                                28,
+                              ),
+                              child: Column(
+                                children: [
+                                  FadeSlideIn(
+                                    child: Container(
+                                      width: 112,
+                                      height: 112,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.7,
+                                          ),
+                                          width: 3,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.28,
+                                            ),
+                                            blurRadius: 20,
+                                            offset: const Offset(0, 8),
+                                          ),
+                                        ],
+                                      ),
+                                      child: ClipOval(
+                                        child: Image.asset(
+                                          AppColors.erzincanArtwork,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => Container(
+                                            color: AppColors.alpineTeal,
+                                            child: const Icon(
+                                              Icons.location_city_rounded,
+                                              size: 52,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  FadeSlideIn(
+                                    delay: const Duration(milliseconds: 60),
+                                    child: Text(
+                                      'CanMobil',
+                                      textAlign: TextAlign.center,
+                                      style: text.headlineMedium?.copyWith(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  FadeSlideIn(
+                                    delay: const Duration(milliseconds: 100),
+                                    child: Text(
+                                      "Erzincan'ın akıllı şehir ve acil durum uygulaması",
+                                      textAlign: TextAlign.center,
+                                      style: text.bodyMedium?.copyWith(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.88,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'CanMobil',
-                    textAlign: TextAlign.center,
-                    style: text.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
+                SafeArea(
+                  top: _editing,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.lg,
+                      AppSpacing.md,
+                      AppSpacing.xl,
                     ),
-                  ),
-                  Text(
-                    "Erzincan'ın şehir uygulaması",
-                    textAlign: TextAlign.center,
-                    style: text.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  Text('Kayıt olun', style: text.titleLarge),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Sadece adınız ve telefon numaranız yeterli. Şifre yok.',
-                    style: text.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                ],
-                TextFormField(
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.name],
-                  style: text.titleMedium,
-                  decoration: _decoration(
-                    context,
-                    label: 'Adınız soyadınız',
-                    hint: 'Ör. Ayşe Yılmaz',
-                    icon: Icons.person_rounded,
-                  ),
-                  validator: (v) => (v == null || v.trim().length < 2)
-                      ? 'Adınızı yazın.'
-                      : null,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.done,
-                  autofillHints: const [AutofillHints.telephoneNumber],
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
-                    TrPhoneInputFormatter(),
-                  ],
-                  style: text.titleMedium?.copyWith(letterSpacing: 1),
-                  decoration: _decoration(
-                    context,
-                    label: 'Cep telefonunuz',
-                    hint: '0532 123 45 67',
-                    icon: Icons.phone_rounded,
-                  ),
-                  validator: (v) => TrPhone.validate(v ?? ''),
-                  onFieldSubmitted: (_) => _submit(),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.info_outline_rounded,
-                      size: 20,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        'Numaranız deprem gibi acil durumlarda size ulaşmak ve bildirimlerinizi takip etmek için kullanılır.',
-                        style: text.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                    child: FadeSlideIn(
+                      delay: const Duration(milliseconds: 120),
+                      child: Container(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        decoration: BoxDecoration(
+                          color: AppColors.cardSurface,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: scheme.outlineVariant),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.brandDeep.withValues(
+                                alpha: 0.06,
+                              ),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (!_editing) ...[
+                              Text('Hızlı kayıt', style: text.titleLarge),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                'Sadece adınız ve telefon numaranız yeterli. Şifre yok.',
+                                style: text.bodyMedium?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+                            ],
+                            TextFormField(
+                              controller: _name,
+                              textCapitalization: TextCapitalization.words,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.name],
+                              style: text.titleMedium,
+                              decoration: _decoration(
+                                context,
+                                label: 'Adınız soyadınız',
+                                hint: 'Ör. Ayşe Yılmaz',
+                                icon: Icons.person_rounded,
+                              ),
+                              validator: (v) =>
+                                  (v == null || v.trim().length < 2)
+                                  ? 'Adınızı yazın.'
+                                  : null,
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            TextFormField(
+                              controller: _phone,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.done,
+                              autofillHints: const [
+                                AutofillHints.telephoneNumber,
+                              ],
+                              inputFormatters: [
+                                FilteringTextInputFormatter.allow(
+                                  RegExp(r'[0-9+ ]'),
+                                ),
+                                TrPhoneInputFormatter(),
+                              ],
+                              style: text.titleMedium?.copyWith(
+                                letterSpacing: 1,
+                              ),
+                              decoration: _decoration(
+                                context,
+                                label: 'Cep telefonunuz',
+                                hint: '0532 123 45 67',
+                                icon: Icons.phone_rounded,
+                              ),
+                              validator: (v) => TrPhone.validate(v ?? ''),
+                              onFieldSubmitted: (_) => _submit(),
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppColors.infoBg.withValues(alpha: 0.7),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.shield_outlined,
+                                    size: 20,
+                                    color: AppColors.info,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Expanded(
+                                    child: Text(
+                                      'Numaranız deprem gibi acil durumlarda size ulaşmak ve bildirimlerinizi takip etmek için kullanılır.',
+                                      style: text.bodySmall?.copyWith(
+                                        color: const Color(0xFF1B3A54),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.md),
+                            _ConsentBox(
+                              value: _consent,
+                              error: _consentError,
+                              onChanged: (v) => setState(() {
+                                _consent = v;
+                                if (v) _consentError = false;
+                              }),
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            FilledButton.icon(
+                              onPressed: _submit,
+                              icon: const Icon(Icons.check_rounded),
+                              label: Text(
+                                _editing ? 'Kaydet' : 'Kayıt ol ve devam et',
+                              ),
+                            ),
+                            if (!_editing) ...[
+                              const SizedBox(height: AppSpacing.sm),
+                              TextButton(
+                                onPressed: () =>
+                                    AppScope.read(context).skipRegister(),
+                                child: const Text(
+                                  'Şimdilik kayıt olmadan devam et',
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _ConsentBox(
-                  value: _consent,
-                  error: _consentError,
-                  onChanged: (v) => setState(() {
-                    _consent = v;
-                    if (v) _consentError = false;
-                  }),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                FilledButton.icon(
-                  onPressed: _submit,
-                  icon: const Icon(Icons.check_rounded),
-                  label: Text(_editing ? 'Kaydet' : 'Kayıt ol ve devam et'),
-                ),
-                if (!_editing) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  TextButton(
-                    onPressed: () => AppScope.read(context).skipRegister(),
-                    child: const Text('Şimdilik kayıt olmadan devam et'),
                   ),
-                ],
+                ),
               ],
             ),
           ),
@@ -220,15 +346,15 @@ class _RegisterPageState extends State<RegisterPage> {
     return InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon),
+      prefixIcon: Icon(icon, color: scheme.primary),
       filled: true,
-      fillColor: scheme.surfaceContainerLow,
+      fillColor: scheme.surface,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: 18,
       ),
-      border: border(scheme.outline),
-      enabledBorder: border(scheme.outline),
+      border: border(scheme.outlineVariant),
+      enabledBorder: border(scheme.outlineVariant),
       focusedBorder: border(scheme.primary, 2),
       errorBorder: border(scheme.error),
       focusedErrorBorder: border(scheme.error, 2),
@@ -256,36 +382,44 @@ class _ConsentBox extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Material(
-          color: scheme.surfaceContainerLow,
-          shape: RoundedRectangleBorder(
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          decoration: BoxDecoration(
+            color: value
+                ? scheme.primary.withValues(alpha: 0.06)
+                : scheme.surface,
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: error ? scheme.error : scheme.outlineVariant,
-              width: error ? 2 : 1,
+            border: Border.all(
+              color: error
+                  ? scheme.error
+                  : (value ? scheme.primary : scheme.outlineVariant),
+              width: error || value ? 1.8 : 1,
             ),
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => onChanged(!value),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: AppSpacing.sm,
-              ),
-              child: Row(
-                children: [
-                  Checkbox(
-                    value: value,
-                    onChanged: (v) => onChanged(v ?? false),
-                  ),
-                  Expanded(
-                    child: Text(
-                      'Bilgilerimin şehir hizmetleri ve acil durum bildirimleri için kullanılmasını kabul ediyorum (KVKK).',
-                      style: text.bodyMedium,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => onChanged(!value),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    Checkbox(
+                      value: value,
+                      onChanged: (v) => onChanged(v ?? false),
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: Text(
+                        'Bilgilerimin şehir hizmetleri ve acil durum bildirimleri için kullanılmasını kabul ediyorum (KVKK).',
+                        style: text.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -298,7 +432,10 @@ class _ConsentBox extends StatelessWidget {
             ),
             child: Text(
               'Devam etmek için onay kutusunu işaretleyin.',
-              style: text.bodySmall?.copyWith(color: scheme.error),
+              style: text.bodySmall?.copyWith(
+                color: scheme.error,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
       ],

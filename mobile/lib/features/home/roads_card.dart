@@ -11,7 +11,7 @@ StatusLevel _levelOf(RoadStatus s) => switch (s) {
       RoadStatus.closed => StatusLevel.danger,
     };
 
-/// Yol ve geçit durumu kartı.
+/// Yol ve geçit durumu kartı (Sakaltutan, Kızıldağ, Kemah yolu, D100).
 class RoadsCard extends StatelessWidget {
   const RoadsCard({super.key, required this.future, required this.onRetry});
 
@@ -22,9 +22,9 @@ class RoadsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return InfoCard(
       icon: Icons.directions_car_rounded,
-      title: 'Yol durumu',
-      subtitle: 'Geçitler ve şehirlerarası yollar',
-      accent: const Color(0xFF5B4B8A),
+      title: 'Yol ve geçit durumu',
+      subtitle: 'Sakaltutan, Kızıldağ ve ana arterler',
+      accent: AppColors.roadAccent,
       child: FutureBuilder<RoadsData>(
         future: future,
         builder: (context, snap) {
@@ -38,12 +38,16 @@ class RoadsCard extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final r in d.roads) _RoadRow(r),
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: () => callNumber(context, RoadsData.hotline),
-                icon: const Icon(Icons.call_rounded),
-                label: const Text('Karayolları 159\'u ara'),
+              for (var i = 0; i < d.roads.length; i++)
+                _RoadRow(d.roads[i], isLast: i == d.roads.length - 1),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => callNumber(context, RoadsData.hotline),
+                  icon: const Icon(Icons.call_rounded),
+                  label: const Text('Karayolları 159\'u ara'),
+                ),
               ),
               const SourceLine(source: 'Karayolları verisi yok · kar/buzlanma kuralı canlı', isSample: true),
             ],
@@ -55,9 +59,10 @@ class RoadsCard extends StatelessWidget {
 }
 
 class _RoadRow extends StatelessWidget {
-  const _RoadRow(this.r);
+  const _RoadRow(this.r, {required this.isLast});
 
   final Road r;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
@@ -69,8 +74,8 @@ class _RoadRow extends StatelessWidget {
       label: '${r.name}, ${r.route}: ${r.status.label}. ${r.note}',
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        decoration: isLast ? null : BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -84,7 +89,7 @@ class _RoadRow extends StatelessWidget {
                       Row(
                         children: [
                           if (r.isPass) ...[
-                            Icon(Icons.landscape_rounded, size: 20, color: scheme.onSurfaceVariant),
+                            Icon(Icons.landscape_rounded, size: 19, color: AppColors.roadAccent),
                             const SizedBox(width: 6),
                           ],
                           Flexible(child: Text(r.name, style: text.titleSmall)),
@@ -95,14 +100,18 @@ class _RoadRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
-                StatusChip(level: level, label: r.status.label),
+                StatusChip(
+                  level: level,
+                  label: r.status.label,
+                  live: r.status == RoadStatus.closed,
+                ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
             Text(
               r.note,
               style: text.bodyMedium?.copyWith(
-                color: r.status == RoadStatus.open ? null : level.color,
+                color: r.status == RoadStatus.open ? scheme.onSurfaceVariant : level.color,
                 fontWeight: r.status == RoadStatus.open ? null : FontWeight.w600,
               ),
             ),

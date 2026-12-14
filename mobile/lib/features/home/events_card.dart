@@ -16,8 +16,8 @@ class EventsCard extends StatelessWidget {
     return InfoCard(
       icon: Icons.event_rounded,
       title: 'Etkinlikler ve pazarlar',
-      subtitle: 'Bu hafta şehirde',
-      accent: const Color(0xFF8E24AA),
+      subtitle: 'Bu hafta Erzincan\'da',
+      accent: AppColors.eventAccent,
       child: FutureBuilder<EventsData>(
         future: future,
         builder: (context, snap) {
@@ -35,31 +35,41 @@ class EventsCard extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Semt pazarları', style: text.titleSmall),
-              const SizedBox(height: 4),
+              Text('Semt pazarları', style: text.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 6),
               if (todayMarkets.isEmpty && tomorrowMarkets.isEmpty)
                 Text('Bugün ve yarın kurulan pazar yok.', style: text.bodyMedium),
               for (final m in todayMarkets) _MarketRow(m, when: 'Bugün'),
               for (final m in tomorrowMarkets) _MarketRow(m, when: 'Yarın'),
               const SizedBox(height: AppSpacing.md),
-              Text('Yaklaşan etkinlikler', style: text.titleSmall),
-              for (final e in d.events)
+              Text('Yaklaşan etkinlikler', style: text.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              for (var i = 0; i < d.events.length; i++)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
+                  decoration: i == d.events.length - 1
+                      ? null
+                      : BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
                   child: Row(
                     children: [
                       Container(
-                        constraints: const BoxConstraints(minWidth: 64),
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        constraints: const BoxConstraints(minWidth: 68),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                         decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
+                          color: AppColors.eventAccent.withValues(alpha: 0.09),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppColors.eventAccent.withValues(alpha: 0.2)),
                         ),
                         child: Column(
                           children: [
-                            Text(TrFormat.dayLabel(e.start, now: now), style: text.labelMedium),
-                            Text(TrFormat.time(e.start), style: text.titleSmall),
+                            Text(
+                              TrFormat.dayLabel(d.events[i].start, now: now),
+                              style: text.labelMedium?.copyWith(color: AppColors.eventAccent, fontSize: 12),
+                            ),
+                            Text(
+                              TrFormat.time(d.events[i].start),
+                              style: text.titleSmall?.copyWith(color: AppColors.eventAccent),
+                            ),
                           ],
                         ),
                       ),
@@ -68,9 +78,9 @@ class EventsCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(e.title, style: text.titleSmall),
+                            Text(d.events[i].title, style: text.titleSmall),
                             Text(
-                              '${e.category} · ${e.place}',
+                              '${d.events[i].category} · ${d.events[i].place}',
                               style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                             ),
                           ],
@@ -97,11 +107,16 @@ class _MarketRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: AppColors.eventAccent.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+      ),
       child: Row(
         children: [
-          const Icon(Icons.storefront_rounded, color: Color(0xFF8E24AA)),
+          const Icon(Icons.storefront_rounded, color: AppColors.eventAccent, size: 22),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text('$when: ${m.name} — ${m.place} (${m.hours})', style: text.bodyMedium),
