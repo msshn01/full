@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,11 +47,24 @@ class _FakeReports implements ReportRepository {
   final ApiException? fail;
   final sent = <(ReportDraft, GeoPoint?)>[];
 
+  ReportPrediction? prediction;
+  List<MyReport> myReports = const [];
+
   @override
   Future<ReportReceipt> submit(ReportDraft draft, {GeoPoint? at}) async {
     if (fail != null) throw fail!;
     sent.add((draft, at));
     return const ReportReceipt(id: '42', urgency: 3);
+  }
+
+  @override
+  Future<ReportPrediction?> classify(String text, {GeoPoint? at}) async =>
+      prediction;
+
+  @override
+  Future<List<MyReport>> mine() async {
+    if (fail != null) throw fail!;
+    return myReports;
   }
 }
 
@@ -75,6 +89,12 @@ http.Response _json(Object body) => http.Response.bytes(
   utf8.encode(jsonEncode(body)),
   200,
   headers: {'content-type': 'application/json; charset=utf-8'},
+);
+
+final _pngPixel = Uint8List.fromList(
+  base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  ),
 );
 
 /// Formun tamamı tek ekrana sığsın diye uzun bir telefon ekranı (360×1600).
@@ -201,7 +221,171 @@ void main() {
     });
   });
 
+  group('İhbar sunucu istemcisi', () {
+    test('fotoğraf multipart\'a photo olarak eklenir', () async {
+      late http.Request sent;
+      final api = _api((req) async {
+        sent = req;
+        return _json({'id': 8});
+      });
+      await ServerReportRepository(api).submit(
+        ReportDraft(
+          description: 'Kaldırıma masa koymuşlar',
+          category: ReportCategory.fromCode('CEVRE_DUZENI'),
+          photo: Uint8List.fromList([1, 2, 3]),
+        ),
+      );
+      final raw = latin1.decode(sent.bodyBytes);
+      expect(raw, contains('name="photo"; filename="ihbar.jpg"'));
+      expect(raw, contains('image/jpeg'));
+      expect(raw, contains('"category":"CEVRE_DUZENI"'));
+    });
+
+    test('classify cevabı tahmine çevrilir, hata olursa null', () async {
+      final ok = ServerReportRepository(
+        _api(
+          (req) async => _json({
+            'category': 'AYDINLATMA',
+            'urgency': 2,
+            'department': 'Aras EDAŞ (Alo 186)',
+            'confidence': 0.91,
+            'source': 'MODEL',
+          }),
+        ),
+      );
+      final p = await ok.classify('Sokak lambası yanmıyor');
+      expect(p?.category.label, 'Aydınlatma');
+      expect(p?.urgency, 2);
+      expect(p?.sourceLabel, 'kendi modelimiz');
+
+      final down = ServerReportRepository(
+        _api((req) async => http.Response('', 500)),
+      );
+      expect(await down.classify('Sokak lambası yanmıyor'), isNull);
+    });
+
+    test('Bildirimlerim listesi okunur', () async {
+      late http.Request sent;
+      final repo = ServerReportRepository(
+        _api((req) async {
+          sent = req;
+          return _json([
+            {
+              'id': 3,
+              'category': 'ALTYAPI_YOL',
+              'description': 'Çukur',
+              'status': 'IN_PROGRESS',
+              'urgency': 3,
+              'createdAt': '2026-12-14T15:00:00Z',
+            },
+            {'bozuk': true},
+          ]);
+        }),
+      );
+      final list = await repo.mine();
+      expect(sent.url.queryParameters['mine'], 'true');
+      expect(list, hasLength(1));
+      expect(list.single.status, ReportStatus.inProgress);
+      expect(list.single.category?.code, 'ALTYAPI_YOL');
+    });
+
+    test('tür kategoriden çıkar', () {
+      expect(ReportCategory.fromCode('SOSYAL_YARDIM')!.type, ReportType.yardim);
+      expect(ReportCategory.fromCode('AYDINLATMA')!.type, ReportType.ariza);
+      expect(ReportCategory.fromCode('ENKAZ')!.type, ReportType.acil);
+      expect(ReportCategory.fromCode('COP_CEVRE')!.type, ReportType.ihbar);
+    });
+  });
+
   group('Bildir ekranı', () {
+    testWidgets(
+      'kutudan kategori seçilir, fotoğraf eklenir, tahmin gösterilir',
+      (tester) async {
+        _tallPhone(tester);
+        final services = AppServices(
+          config: ServerConfig(deviceId: 'test-cihaz'),
+          location: _FakeLocation(_erzincan),
+        );
+        final reports = _FakeReports()
+          ..prediction = ReportPrediction(
+            category: ReportCategory.fromCode('COP_CEVRE')!,
+            urgency: 2,
+            department: 'Belediye - Temizlik İşleri',
+            source: 'MODEL',
+          );
+        await tester.pumpWidget(
+          _host(
+            services,
+            ReportPage(repository: reports, pickPhoto: (_) async => _pngPixel),
+          ),
+        );
+        await tester.pump();
+
+        // Tür sorulmuyor; kategoriler ikonlu kutular.
+        expect(find.text('Tür'), findsNothing);
+        expect(find.text('Kaldırım işgali'), findsOneWidget);
+
+        await tester.enterText(
+          find.byType(TextField),
+          'Konteyner taştı, çöpler yolda',
+        );
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(find.text('Otomatik tahmin: Çöp / çevre'), findsOneWidget);
+        expect(find.text('Kaynak: kendi modelimiz'), findsOneWidget);
+        expect(find.text('önerilen'), findsOneWidget);
+
+        await tester.tap(find.text('Seç'));
+        await tester.pump();
+        await tester.tap(find.text('Galeriden'));
+        await tester.pump();
+        expect(find.text('Fotoğraf eklendi'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('İhbarı gönder'));
+        await tester.tap(find.text('İhbarı gönder'));
+        await tester.pump();
+        await tester.pump();
+
+        final (draft, _) = reports.sent.single;
+        expect(draft.category?.code, 'COP_CEVRE');
+        expect(draft.type, ReportType.ihbar);
+        expect(draft.photo, _pngPixel);
+        expect(find.text('Durumunu takip et'), findsOneWidget);
+      },
+    );
+
+    testWidgets('Bildirimlerim durumlarla listelenir', (tester) async {
+      _tallPhone(tester);
+      final services = AppServices(
+        config: ServerConfig(deviceId: 'test-cihaz'),
+        location: _FakeLocation(),
+      );
+      final reports = _FakeReports()
+        ..myReports = [
+          MyReport(
+            id: '5',
+            category: ReportCategory.fromCode('AYDINLATMA'),
+            description: 'Lamba yanmıyor',
+            status: ReportStatus.resolved,
+          ),
+          MyReport(
+            id: '6',
+            category: ReportCategory.fromCode('ALTYAPI_YOL'),
+            description: 'Çukur var',
+            status: ReportStatus.inProgress,
+          ),
+        ];
+      await tester.pumpWidget(_host(services, ReportPage(repository: reports)));
+      await tester.pump();
+      await tester.tap(find.text('Bildirimlerim · durum takibi'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 ihbar · 1 tanesi devam ediyor'), findsOneWidget);
+      expect(find.text('Lamba yanmıyor'), findsOneWidget);
+      expect(find.text('Çözüldü'), findsWidgets);
+      expect(find.text('İnceleniyor'), findsWidgets);
+    });
+
     testWidgets('asistanın doldurduğu form gösterilir ve konumla gönderilir', (
       tester,
     ) async {
@@ -229,10 +413,10 @@ void main() {
         find.text('Hükümet Caddesi\'nde sokak lambası yanmıyor'),
         findsOneWidget,
       );
-      final chip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, 'Aydınlatma'),
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Aydınlatma')),
+        isSemantics(isSelected: true, isButton: true),
       );
-      expect(chip.selected, isTrue);
       expect(find.textContaining('Konumunuz ihbara eklenecek'), findsOneWidget);
 
       await tester.ensureVisible(find.text('İhbarı gönder'));

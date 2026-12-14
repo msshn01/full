@@ -13,6 +13,7 @@ class ReportCategories {
     'PARK_BAHCE': 'Park / Bahçe',
     'GURULTU': 'Gürültü',
     'GUVENLIK': 'Güvenlik',
+    'CEVRE_DUZENI': 'Çevre Düzeni / Kaldırım İşgali',
     'KAR_BUZLANMA': 'Kar / Buzlanma',
     'SOSYAL_YARDIM': 'Sosyal Yardım',
     'DIGER': 'Diğer',

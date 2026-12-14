@@ -95,10 +95,10 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [ ] P2 — Türkçe BERT ile daha güçlü bir model
 
 **Flutter ekranları**
-- [ ] P0 — Bildirim formu: tür (ihbar / arıza / yardım), kategori, açıklama, fotoğraf (kamera/galeri), konum
+- [x] P0 — Bildirim formu: kategori (ikonlu kutular, tür kategoriden çıkar), açıklama, fotoğraf (kamera/galeri), konum — `mobile/` (Emircan)
 - [ ] P0 — Konum: GPS + haritadan nokta seçme (`flutter_map`)
-- [ ] P0 — Gönderimden önce triyaj: `POST /api/reports/classify`. Kategori ve aciliyet otomatik dolar, kullanıcı düzeltebilir.
-- [ ] P0 — "Bildirimlerim" ekranı: durum takibi (alındı / işlemde / çözüldü)
+- [x] P0 — Gönderimden önce triyaj: `POST /api/reports/classify`. Yazınca tahmin (kategori, aciliyet, birim, kaynak) gösterilir, kullanıcı "Seç" ya da başka kutu seçer — `mobile/` (Emircan)
+- [x] P0 — "Bildirimlerim" ekranı: durum takibi (alındı / işlemde / çözüldü) — `mobile/` (Emircan)
 - [ ] P1 — Yakındaki bildirimler haritası
 - [ ] P1 — "Ben de yaşıyorum" desteği (`support_count`)
 - [ ] P1 — Yardım talebi + gönüllü eşleştirme. Örnek: yaşlıya market alışverişi, kar küreme.

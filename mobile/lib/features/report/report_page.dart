@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../app/app.dart';
 import '../../app/theme.dart';
@@ -10,17 +14,35 @@ import '../../utils/launch.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/ui.dart';
 import 'report_models.dart';
+import 'my_reports_page.dart';
 import 'report_repository.dart';
+import 'report_visuals.dart';
+
+/// Fotoğraf seçici: testlerde sahtesi verilir.
+typedef PhotoPicker = Future<Uint8List?> Function(ImageSource source);
+
+Future<Uint8List?> _pickWithImagePicker(ImageSource source) async {
+  final file = await ImagePicker().pickImage(
+    source: source,
+    maxWidth: 1600,
+    maxHeight: 1600,
+    imageQuality: 75,
+  );
+  return file?.readAsBytes();
+}
 
 /// Bildir sekmesi: ihbar / arıza / yardım formu.
 ///
 /// Asistanın "İhbar formunu aç" butonu formu önceden doldurur (`prefill`).
 /// Asistan ihbarı göndermez: kullanıcı kontrol edip kendisi gönderir.
 class ReportPage extends StatefulWidget {
-  const ReportPage({super.key, this.repository});
+  const ReportPage({super.key, this.repository, this.pickPhoto});
 
   /// Testlerde sahte gönderici verilir; yoksa Spring sunucusu kullanılır.
   final ReportRepository? repository;
+
+  /// Testlerde sahte fotoğraf seçici verilir; yoksa kamera / galeri açılır.
+  final PhotoPicker? pickPhoto;
 
   @override
   State<ReportPage> createState() => _ReportPageState();
@@ -29,9 +51,15 @@ class ReportPage extends StatefulWidget {
 class _ReportPageState extends State<ReportPage> {
   final _description = TextEditingController();
 
-  ReportType _type = ReportType.ihbar;
+  /// Asistanın verdiği tür. Kullanıcı kategori seçince tür kategoriden çıkar.
+  ReportType? _prefillType;
   ReportCategory? _category;
   bool _fromAssistant = false;
+
+  Uint8List? _photo;
+  ReportPrediction? _prediction;
+  Timer? _predictTimer;
+  int _predictSeq = 0;
 
   bool _sending = false;
   String? _error;
@@ -62,6 +90,7 @@ class _ReportPageState extends State<ReportPage> {
   void dispose() {
     _navigator?.removeListener(_onNavigate);
     _location?.status.removeListener(_refreshLocation);
+    _predictTimer?.cancel();
     _description.dispose();
     super.dispose();
   }
@@ -72,7 +101,7 @@ class _ReportPageState extends State<ReportPage> {
     if (prefill == null || !mounted) return;
     final draft = ReportDraft.fromPrefill(prefill);
     setState(() {
-      _type = draft.type;
+      _prefillType = draft.type;
       _category = draft.category;
       _description.text = draft.description;
       _fromAssistant = true;
@@ -80,6 +109,48 @@ class _ReportPageState extends State<ReportPage> {
       _error = null;
     });
     _refreshLocation();
+    _schedulePrediction();
+  }
+
+  /// Yazmayı bırakınca triyaj tahmini istenir (jüriye "kendi modelimiz" gösterilir).
+  void _schedulePrediction() {
+    _predictTimer?.cancel();
+    final text = _description.text.trim();
+    if (text.length < 8) {
+      if (_prediction != null) setState(() => _prediction = null);
+      return;
+    }
+    _predictTimer = Timer(const Duration(milliseconds: 900), () async {
+      final seq = ++_predictSeq;
+      final result = await _repository.classify(text, at: _here);
+      if (!mounted || seq != _predictSeq) return;
+      setState(() => _prediction = result);
+    });
+  }
+
+  Future<void> _addPhoto(ImageSource source) async {
+    try {
+      final bytes = await (widget.pickPhoto ?? _pickWithImagePicker)(source);
+      if (bytes == null || !mounted) return;
+      setState(() => _photo = bytes);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Fotoğraf alınamadı. İhbarı fotoğrafsız da gönderebilirsiniz.',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _openMyReports() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MyReportsPage(repository: _repository),
+      ),
+    );
   }
 
   Future<void> _refreshLocation() async {
@@ -108,9 +179,13 @@ class _ReportPageState extends State<ReportPage> {
   }
 
   ReportDraft get _draft => ReportDraft(
-    type: _type,
+    type:
+        _category?.type ??
+        _prefillType ??
+        (AppScope.read(context).isCrisis ? ReportType.acil : ReportType.ihbar),
     category: _category,
     description: _description.text,
+    photo: _photo,
   );
 
   Future<void> _submit() async {
@@ -131,7 +206,9 @@ class _ReportPageState extends State<ReportPage> {
         _fromAssistant = false;
         _description.clear();
         _category = null;
-        _type = ReportType.ihbar;
+        _prefillType = null;
+        _photo = null;
+        _prediction = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -162,11 +239,15 @@ class _ReportPageState extends State<ReportPage> {
       padding: const EdgeInsets.all(AppSpacing.md),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
-        _Header(accent: accent),
+        _Header(accent: accent, onMyReports: _openMyReports),
         const SizedBox(height: AppSpacing.md),
         if (_receipt != null)
           FadeSlideIn(
-            child: _ReceiptCard(receipt: _receipt!, onNew: _newReport),
+            child: _ReceiptCard(
+              receipt: _receipt!,
+              onNew: _newReport,
+              onTrack: _openMyReports,
+            ),
           )
         else
           ..._form(context, isCrisis, accent),
@@ -178,7 +259,7 @@ class _ReportPageState extends State<ReportPage> {
     final text = Theme.of(context).textTheme;
     final categories = ReportCategory.visible(
       crisisMode: isCrisis,
-      type: _type,
+      type: _prefillType ?? ReportType.ihbar,
       selected: _category,
     );
     final canSend = _draft.isValid && !_sending;
@@ -192,58 +273,64 @@ class _ReportPageState extends State<ReportPage> {
         ),
         const SizedBox(height: AppSpacing.sm),
       ],
-      if (_type == ReportType.acil || isCrisis) ...[
+      if (_prefillType == ReportType.acil || isCrisis) ...[
         _EmergencyCallHint(onCall: () => callNumber(context, '112')),
         const SizedBox(height: AppSpacing.sm),
       ],
-      const SectionHeader(title: 'Tür', icon: Icons.label_rounded),
-      Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: [
-          for (final t in ReportType.values)
-            ChoiceChip(
-              label: Text(t.label),
-              selected: _type == t,
-              onSelected: (_) => setState(() => _type = t),
-            ),
-        ],
-      ),
-      const SizedBox(height: AppSpacing.sm),
       const SectionHeader(
-        title: 'Kategori',
-        subtitle: 'Emin değilseniz boş bırakın, otomatik belirlenir',
-        icon: Icons.category_rounded,
+        title: 'Ne oldu?',
+        subtitle: 'Emin değilsen seçme, yazdığından otomatik bulunur',
+        icon: Icons.touch_app_rounded,
       ),
-      Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: [
-          for (final c in categories)
-            ChoiceChip(
-              label: Text(c.label),
-              selected: _category == c,
-              onSelected: (on) => setState(() => _category = on ? c : null),
-            ),
-        ],
+      _CategoryGrid(
+        categories: categories,
+        selected: _category,
+        suggested: _category == null ? _prediction?.category : null,
+        onTap: (c) => setState(() => _category = _category == c ? null : c),
       ),
-      const SizedBox(height: AppSpacing.sm),
-      const SectionHeader(title: 'Açıklama', icon: Icons.edit_note_rounded),
+      const SizedBox(height: AppSpacing.md),
+      const SectionHeader(title: 'Anlat', icon: Icons.edit_note_rounded),
       TextField(
         controller: _description,
-        minLines: 4,
-        maxLines: 8,
+        minLines: 3,
+        maxLines: 6,
         maxLength: 500,
         textCapitalization: TextCapitalization.sentences,
-        onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(
-          hintText:
-              'Ne oldu, tam olarak nerede? Örn: Hükümet Caddesi\'nde sokak '
-              'lambası yanmıyor.',
-          border: OutlineInputBorder(),
+        onChanged: (_) {
+          setState(() {});
+          _schedulePrediction();
+        },
+        decoration: InputDecoration(
+          hintText: isCrisis
+              ? 'Ne gördün, tam olarak nerede? Örn: Fatih Mahallesi\'nde '
+                    'enkaz altından ses geliyor.'
+              : 'Ne oldu, tam olarak nerede? Örn: Hükümet Caddesi\'nde sokak '
+                    'lambası yanmıyor.',
+          border: const OutlineInputBorder(),
         ),
       ),
-      const SizedBox(height: AppSpacing.xs),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: _prediction == null
+            ? const SizedBox.shrink()
+            : Padding(
+                key: ValueKey(_prediction!.category.code),
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: _PredictionCard(
+                  prediction: _prediction!,
+                  chosen: _category,
+                  onUse: () =>
+                      setState(() => _category = _prediction!.category),
+                ),
+              ),
+      ),
+      _PhotoPickerRow(
+        photo: _photo,
+        onCamera: () => _addPhoto(ImageSource.camera),
+        onGallery: () => _addPhoto(ImageSource.gallery),
+        onRemove: () => setState(() => _photo = null),
+      ),
+      const SizedBox(height: AppSpacing.sm),
       _LocationRow(
         here: _here,
         locating: _locating,
@@ -268,7 +355,7 @@ class _ReportPageState extends State<ReportPage> {
       ],
       const SizedBox(height: AppSpacing.md),
       SizedBox(
-        height: AppSpacing.minTouch,
+        height: 56,
         child: FilledButton.icon(
           style: FilledButton.styleFrom(backgroundColor: accent),
           onPressed: canSend ? _submit : null,
@@ -285,6 +372,14 @@ class _ReportPageState extends State<ReportPage> {
           label: Text(_sending ? 'Gönderiliyor…' : 'İhbarı gönder'),
         ),
       ),
+      if (!_draft.isValid && !_sending) ...[
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Göndermek için ne olduğunu kısaca yaz.',
+          style: text.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+      ],
       const SizedBox(height: AppSpacing.sm),
       Text(
         'İhbarınız konumu ve cihaz kimliğiyle belediyeye iletilir. '
@@ -298,9 +393,10 @@ class _ReportPageState extends State<ReportPage> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.accent});
+  const _Header({required this.accent, required this.onMyReports});
 
   final Color accent;
+  final VoidCallback onMyReports;
 
   @override
   Widget build(BuildContext context) {
@@ -315,39 +411,54 @@ class _Header extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(AppSpacing.radius),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.campaign_rounded,
-              size: 30,
-              color: Colors.white,
-            ),
+          Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  Icons.campaign_rounded,
+                  size: 30,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sorun ve Yardım Bildir',
+                      style: text.titleLarge?.copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Belediyeye konumuyla birlikte iletin',
+                      style: text.bodyMedium?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Sorun ve Yardım Bildir',
-                  style: text.titleLarge?.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Belediyeye konumuyla birlikte iletin',
-                  style: text.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
-                ),
-              ],
+          const SizedBox(height: AppSpacing.sm),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: accent,
             ),
+            onPressed: onMyReports,
+            icon: const Icon(Icons.history_rounded),
+            label: const Text('Bildirimlerim · durum takibi'),
           ),
         ],
       ),
@@ -458,10 +569,15 @@ class _LocationRow extends StatelessWidget {
 }
 
 class _ReceiptCard extends StatelessWidget {
-  const _ReceiptCard({required this.receipt, required this.onNew});
+  const _ReceiptCard({
+    required this.receipt,
+    required this.onNew,
+    required this.onTrack,
+  });
 
   final ReportReceipt receipt;
   final VoidCallback onNew;
+  final VoidCallback onTrack;
 
   @override
   Widget build(BuildContext context) {
@@ -497,13 +613,291 @@ class _ReceiptCard extends StatelessWidget {
             for (final d in details) Text(d, style: text.bodyMedium),
           ],
           const SizedBox(height: AppSpacing.md),
-          OutlinedButton.icon(
-            onPressed: onNew,
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Yeni ihbar'),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.success,
+                ),
+                onPressed: onTrack,
+                icon: const Icon(Icons.history_rounded),
+                label: const Text('Durumunu takip et'),
+              ),
+              OutlinedButton.icon(
+                onPressed: onNew,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Yeni ihbar'),
+              ),
+            ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Kategoriler: renkli ikonlu büyük kutular (3 sütun).
+class _CategoryGrid extends StatelessWidget {
+  const _CategoryGrid({
+    required this.categories,
+    required this.selected,
+    required this.suggested,
+    required this.onTap,
+  });
+
+  final List<ReportCategory> categories;
+  final ReportCategory? selected;
+  final ReportCategory? suggested;
+  final ValueChanged<ReportCategory> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        const gap = AppSpacing.sm;
+        final columns = box.maxWidth > 520 ? 4 : 3;
+        final width = (box.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final c in categories)
+              SizedBox(
+                width: width,
+                child: _CategoryTile(
+                  category: c,
+                  selected: c == selected,
+                  suggested: c == suggested,
+                  onTap: () => onTap(c),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({
+    required this.category,
+    required this.selected,
+    required this.suggested,
+    required this.onTap,
+  });
+
+  final ReportCategory category;
+  final bool selected;
+  final bool suggested;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final color = category.color;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${category.label}${suggested ? ', önerilen' : ''}',
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? color : AppColors.cardSurface,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            constraints: const BoxConstraints(minHeight: 96),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: selected || suggested
+                    ? color
+                    : Theme.of(context).colorScheme.outlineVariant,
+                width: selected || suggested ? 2 : 1,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? Colors.white.withValues(alpha: 0.2)
+                            : color.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        category.icon,
+                        color: selected ? Colors.white : color,
+                        size: 26,
+                      ),
+                    ),
+                    if (selected)
+                      const Positioned(
+                        right: -6,
+                        top: -6,
+                        child: Icon(
+                          Icons.check_circle,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  category.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelMedium?.copyWith(
+                    color: selected ? Colors.white : null,
+                    height: 1.15,
+                  ),
+                ),
+                if (suggested)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      'önerilen',
+                      style: text.labelSmall?.copyWith(color: color),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Triyaj tahmini: kategori, aciliyet, birim ve tahminin kaynağı.
+class _PredictionCard extends StatelessWidget {
+  const _PredictionCard({
+    required this.prediction,
+    required this.chosen,
+    required this.onUse,
+  });
+
+  final ReportPrediction prediction;
+  final ReportCategory? chosen;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final p = prediction;
+    final color = p.category.color;
+    final urgency = p.urgency;
+    final details = [
+      if (urgency != null) 'Aciliyet $urgency/5',
+      if (p.department != null && p.department!.isNotEmpty) p.department!,
+    ].join(' · ');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.auto_awesome_rounded, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Otomatik tahmin: ${p.category.label}',
+                  style: text.titleSmall,
+                ),
+                if (details.isNotEmpty) Text(details, style: text.bodySmall),
+                Text(
+                  'Kaynak: ${p.sourceLabel}',
+                  style: text.bodySmall?.copyWith(color: color),
+                ),
+              ],
+            ),
+          ),
+          if (chosen == null)
+            TextButton(onPressed: onUse, child: const Text('Seç'))
+          else if (chosen != p.category)
+            Tooltip(
+              message: 'Senin seçimin geçerli',
+              child: Icon(Icons.person_rounded, color: color),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Fotoğraf: kamera / galeri, eklenince küçük önizleme.
+class _PhotoPickerRow extends StatelessWidget {
+  const _PhotoPickerRow({
+    required this.photo,
+    required this.onCamera,
+    required this.onGallery,
+    required this.onRemove,
+  });
+
+  final Uint8List? photo;
+  final VoidCallback onCamera;
+  final VoidCallback onGallery;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final p = photo;
+    if (p != null) {
+      return Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Image.memory(p, width: 76, height: 76, fit: BoxFit.cover),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(child: Text('Fotoğraf eklendi', style: text.titleSmall)),
+          TextButton.icon(
+            onPressed: onRemove,
+            icon: const Icon(Icons.delete_outline_rounded),
+            label: const Text('Kaldır'),
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: onCamera,
+            icon: const Icon(Icons.photo_camera_rounded),
+            label: const Text('Fotoğraf çek'),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: onGallery,
+            icon: const Icon(Icons.photo_library_rounded),
+            label: const Text('Galeriden'),
+          ),
+        ),
+      ],
     );
   }
 }
