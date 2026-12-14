@@ -1,7 +1,8 @@
 """İhbar kategorileri, hangi modda geçerli oldukları ve sorumlu birimleri.
 
 Kategori adları CLAUDE.md'deki sabit listeyle AYNIDIR (Flutter, Spring ve Python ortak kullanır).
-⭐ ile işaretli olanlar ekibe ÖNERİLEN eklemelerdir; onaylanmazsa silinebilir.
+Elektrik tehlikesi (sarkan kablo, kıvılcım) AYDINLATMA içinde; yapı tehlikesi (çatlak duvar, düşecek balkon)
+GUVENLIK içinde. Bu ihbarların aciliyetini kurallar yükseltir (bkz. app/rules.py → RISK_WORDS).
 
 Model SADECE kategoriyi tahmin eder. Birim bu tablodan bulunur.
 """
@@ -11,9 +12,7 @@ KATEGORILER = {
     "ALTYAPI_YOL": {"mod": "NORMAL", "birim": "Belediye - Fen İşleri",
         "aciklama": "Yolda çukur, bozuk asfalt, kırık kaldırım, yol çökmesi, engelli rampası sorunu"},
     "AYDINLATMA": {"mod": "NORMAL", "birim": "Aras EDAŞ (Alo 186)",
-        "aciklama": "Yanmayan sokak lambası, karanlık sokak, yanıp sönen lamba (tehlike yok, sadece ışık yok)"},
-    "ELEKTRIK_TEHLIKE": {"mod": "NORMAL", "birim": "Aras EDAŞ (Alo 186)",  # ⭐ önerilen
-        "aciklama": "Sarkan veya kopmuş kablo, açık elektrik panosu, kıvılcım, eğilmiş direk, suda elektrik kaçağı"},
+        "aciklama": "Yanmayan sokak lambası, karanlık sokak; ayrıca sarkan veya kopmuş elektrik kablosu, kapağı açık direk, kıvılcım"},
     "SU_KANALIZASYON": {"mod": "NORMAL", "birim": "Belediye - Su ve Kanalizasyon",
         "aciklama": "Su kesintisi, boru patlaması, kanalizasyon taşması, tıkalı mazgal, açık rögar, su baskını"},
     "COP_CEVRE": {"mod": "NORMAL", "birim": "Belediye - Temizlik İşleri",
@@ -24,14 +23,12 @@ KATEGORILER = {
         "aciklama": "Kırık oyun parkı, devrilmek üzere olan ağaç, budanmamış dal, bakımsız yeşil alan"},
     "GURULTU": {"mod": "NORMAL", "birim": "Belediye - Zabıta",
         "aciklama": "Gece gürültüsü, yüksek sesli müzik, inşaat gürültüsü, kaldırım işgali, seyyar satıcı"},
-    "GUVENLIK": {"mod": "NORMAL", "birim": "Emniyet (155)",
-        "aciklama": "Şüpheli kişi veya araç, kavga, hırsızlık, saldırgan sokak köpeği sürüsü"},
+    "GUVENLIK": {"mod": "NORMAL", "birim": "Zabıta / Emniyet (155)",
+        "aciklama": "Şüpheli kişi, kavga, hırsızlık, saldırgan köpek sürüsü, kaldırım işgali, terk edilmiş tehlikeli bina, çatlak duvar, düşmek üzere olan balkon"},
     "KAR_BUZLANMA": {"mod": "NORMAL", "birim": "Belediye - Fen İşleri (Karla Mücadele)",
         "aciklama": "Kar küremesi yapılmamış yol, buzlanma, tuzlama ihtiyacı, kardan kapanan sokak"},
     "SOSYAL_YARDIM": {"mod": "NORMAL", "birim": "Belediye - Sosyal Yardım İşleri",
         "aciklama": "Yaşlıya market alışverişi, yalnız yaşayan hasta, ihtiyaç sahibi aile, kapı önü kar küreme yardımı"},
-    "YAPI_TEHLIKE": {"mod": "NORMAL", "birim": "Belediye - İmar ve Şehircilik / AFAD",  # ⭐ önerilen
-        "aciklama": "Çatlak duvar, düşmek üzere olan balkon veya cephe, metruk bina, istinat duvarı kayması"},
     "DIGER": {"mod": "NORMAL", "birim": "Beyaz Masa (Alo 153)",
         "aciklama": "Şikayet olmayan ya da başka kategoriye girmeyen mesaj: teşekkür, soru, reklam, anlamsız metin"},
     # ---------------- Her iki modda ----------------

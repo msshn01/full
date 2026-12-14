@@ -4,6 +4,8 @@
 |---|---|---|
 | `train.csv` | İzzet'in verisi (`text,category`). `model/train.py` bu dosyayı okur. | — |
 | `synthetic_train.csv` | Sentetik veri. `generate_synthetic.py` üretir. `train.csv` ile birleştirilebilir. | 1620 (18 kategori × 90) |
+| `gercekci/*.txt` | Gerçek şikayet **üslubunda** tek tek yazılmış sentetik mesajlar. Her satır bir örnek, `{m}` yerine mahalle adı gelir. | 1817 (kategori başına 100-103) |
+| `gercekci_train.csv` | Yukarıdakilerin birleşimi. `python -m data.gercekci_birlestir` üretir. Elle düzenlenmez. | 1817 |
 | `eval.csv` | **Elle yazılmış** değerlendirme seti. Şablonlardan bağımsız cümleler. | 90 (kategori başına 5) |
 | `generate_synthetic.py` | Sentetik veri üretici (sabit tohum, tekrar üretilebilir) | — |
 
@@ -17,6 +19,7 @@
 - **Veri sentetiktir.** Uygun lisanslı, etiketli Türkçe **belediye** ihbar veri seti bulunamadı.
   - İncelenen en yakın aday: [nanelimon/complaint-classification-dataset](https://huggingface.co/datasets/nanelimon/complaint-classification-dataset) (Apache-2.0). Bu set Trendyol ve Şikayetvar'daki **e-ticaret** şikayetlerinden oluşuyor. Kategorileri bizimkilerle örtüşmediği için kullanılmadı.
 - Cümle çekirdekleri, ekler, mahalle adları ve `eval.csv`, **Claude (Anthropic)** yardımıyla elle yazıldı.
+- `gercekci/` altındaki mesajları **Claude (Anthropic)** tek tek yazdı. Şikayetvar'daki şikayetlerin yalnızca üslubu örnek alındı, metinler kopyalanmadı.
 - Gerçek vatandaş ihbarı ya da kişisel veri **içermez**.
 
 ## Nasıl üretiliyor
@@ -47,6 +50,18 @@ Sentetik verinin rastgele %20'lik test bölümü aynı çekirdeklerden türediğ
 - "çadır alev aldı" → `BARINMA` tahmin edildi
 
 Servis sınıflandırmayı moda göre kısıtlarsa (normal moddaysa yalnızca normal kategoriler) bu hatalar düşer.
+
+**Gerçekçi veri eklendikten sonra** (mod filtresi açık, `python -m model.train --cogalt`):
+
+| Ölçüm | Önce | Sonra |
+|---|---|---|
+| `eval.csv` (90 mesaj) | %86,7 | %96,7 |
+| Gerçek Şikayetvar şikayetleri (36, repoda yok) | %63,9 | %77,8 |
+| `gercekci` verisi (sonra: 5 katlı çapraz doğrulama) | %67,0 | %83,3 |
+
+- `eval.csv` sonucu iyimser olabilir: gerçekçi veriyi yazan Claude bu seti daha önce görmüştü. Çok benzeyen cümleler için otomatik kontrol var (`gercekci_birlestir.py`).
+- 36 gerçek şikayetin etiketlerini Claude verdi, ekip kontrol etmeli. Üslup bu şikayetlerden alındığı için bu ölçüm de tamamen bağımsız değil.
+- En zayıf kategoriler: `GUVENLIK` (63/102) ve `COP_CEVRE` (67/100).
 
 **İyileştirme fikirleri:**
 - Zayıf kategorilere (`GUVENLIK`, `DIGER`) daha çok çekirdek cümle eklemek.

@@ -81,10 +81,10 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 
 **Python triyaj servisi (`triage/`)**: sözleşme ve kategori listesi için bkz. `CLAUDE.md` → "İhbar triyajı"
 - [ ] P0 — FastAPI iskeleti: `POST /triage`, `GET /health`
-- [ ] P0 — Eğitim verisi: kategori başına örnek ihbar metinleri (Türkçe)
+- [x] P0 — Eğitim verisi: kategori başına örnek ihbar metinleri (Türkçe)
   - Gerçek veri bulunamazsa sentetik veri üretilebilir. Kaynak README'de yazılır.
-- [ ] P0 — Metin sınıflandırma modeli (öneri: TF-IDF + LogisticRegression ile hızlı başla). Eğitim betiği `model/train.py`, kaydedilmiş model `model/`.
-- [ ] P0 — Aciliyet puanı: model + kural tabanlı ayar (risk kelimeleri, kriz modu), `reasons[]` açıklamaları
+- [x] P0 — Metin sınıflandırma modeli (öneri: TF-IDF + LogisticRegression ile hızlı başla). Eğitim betiği `model/train.py`, kaydedilmiş model `model/`.
+- [x] P0 — Aciliyet puanı: model + kural tabanlı ayar (risk kelimeleri, kriz modu), `reasons[]` açıklamaları
 - [ ] P0 — Kategori → birim eşlemesi (Fen İşleri, Zabıta, Su ve Kanalizasyon, Park Bahçeler, AFAD...)
 - [ ] P1 — Doğruluk ölçümü (test seti, karışıklık matrisi). Sunumda jüriye gösterilecek.
 - [ ] P2 — Fotoğraf sınıflandırma (hazır bir görsel model, örn. CLIP ile zero-shot)

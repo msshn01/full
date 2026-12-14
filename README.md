@@ -72,4 +72,5 @@ _TODO_
 - **Google Gemini API** — LLM asistan, yedek sınıflandırma
 - **Open-Meteo** — hava durumu / hava kalitesi
 - **OpenStreetMap** — harita
-- _TODO: AFAD/Kandilli, RSS kaynakları, RAG dokümanları, eğitim verisi kaynağı…_
+- **Triyaj eğitim verisi** — sentetik; Gemini ve Claude ile üretildi. Üslup için Şikayetvar'daki herkese açık şikayetler incelendi, metinleri eğitimde kullanılmadı. Ayrıntı: `triage/data/README.md`
+- _TODO: AFAD/Kandilli, RSS kaynakları, RAG dokümanları…_

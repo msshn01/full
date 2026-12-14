@@ -1,0 +1,43 @@
+Eğitim verisi: 3467 örnek, 18 kategori (train.csv: 30, synthetic_train.csv: 1620, gercekci_train.csv: 1817) (+ veri çoğaltma)
+
+⭐ TOPLAM TEST DOĞRULUĞU (elle yazılmış 90 mesaj): %96.7
+
+[1] Doğrulama (sentetik veri, %20 ayrılmış): doğruluk %87.9
+
+Çoğaltma sonrası eğitim: 10380 örnek
+
+
+[TEST] eval.csv (elle yazılmış 90 mesaj): doğruluk %96.7 (87/90) [mod filtreli, servisteki gibi]
+                 precision    recall  f1-score   support
+
+    ALTYAPI_YOL       1.00      0.80      0.89         5
+     AYDINLATMA       1.00      1.00      1.00         5
+        BARINMA       1.00      1.00      1.00         5
+      COP_CEVRE       1.00      1.00      1.00         5
+          DIGER       1.00      1.00      1.00         5
+          ENKAZ       0.83      1.00      0.91         5
+     GAZ_KACAGI       1.00      1.00      1.00         5
+        GURULTU       1.00      1.00      1.00         5
+       GUVENLIK       0.83      1.00      0.91         5
+    ILAC_SAGLIK       1.00      1.00      1.00         5
+   KAR_BUZLANMA       1.00      1.00      1.00         5
+     PARK_BAHCE       1.00      1.00      1.00         5
+  SOSYAL_YARDIM       1.00      1.00      1.00         5
+        SU_GIDA       1.00      1.00      1.00         5
+SU_KANALIZASYON       0.83      1.00      0.91         5
+         TRAFIK       1.00      0.80      0.89         5
+         YANGIN       1.00      1.00      1.00         5
+         YARALI       1.00      0.80      0.89         5
+
+       accuracy                           0.97        90
+      macro avg       0.97      0.97      0.97        90
+   weighted avg       0.97      0.97      0.97        90
+
+En sık karıştırılanlar (gerçek → tahmin):
+   1 kez: YARALI → ENKAZ
+   1 kez: TRAFIK → GUVENLIK
+   1 kez: ALTYAPI_YOL → SU_KANALIZASYON
+Yanlış bilinen mesajlar:
+   [ALTYAPI_YOL → SU_KANALIZASYON] okul yolundaki çukurlara su doluyor çocuklar ıslanıyor
+   [TRAFIK → GUVENLIK] Bu sokakta arabalar yarış yapıyor kasis istiyoruz
+   [YARALI → ENKAZ] Babamın ayağı enkaz altında ezildi yürüyemiyor
