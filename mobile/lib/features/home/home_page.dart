@@ -1,12 +1,36 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../data/weather.dart';
 import '../../utils/tr_format.dart';
-import '../../widgets/ui.dart';
+import 'weather_card.dart';
 
 /// Ana sayfa (Emircan): günlük şehir bilgileri kartları.
-class HomePage extends StatelessWidget {
+/// Aşağı çekince (pull-to-refresh) tüm kartlar yenilenir.
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  late Future<WeatherData> _weather;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load({bool force = false}) {
+    _weather = getWeather(forceRefresh: force);
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _load(force: true));
+    await _weather;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -14,36 +38,22 @@ class HomePage extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final now = DateTime.now();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xl),
-      children: [
-        Text(TrFormat.greeting(now), style: text.headlineSmall),
-        Text(TrFormat.longDate(now), style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
-        const SizedBox(height: AppSpacing.md),
-        // Tasarım sistemi önizlemesi — gerçek kartlar sonraki adımlarda gelecek.
-        const InfoCard(
-          icon: Icons.dashboard_customize_rounded,
-          title: 'Günlük bilgiler',
-          subtitle: 'Hava, yol, kesinti, eczane',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  StatusChip(level: StatusLevel.ok, label: 'Açık'),
-                  StatusChip(level: StatusLevel.warning, label: 'Dikkat'),
-                  StatusChip(level: StatusLevel.danger, label: 'Kapalı'),
-                ],
-              ),
-              SizedBox(height: AppSpacing.md),
-              AlertBox(level: StatusLevel.info, title: 'Kartlar hazırlanıyor', message: 'Hava durumu ve depremler bir sonraki adımda.'),
-              SourceLine(source: 'Tasarım önizlemesi', isSample: true),
-            ],
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xl),
+        children: [
+          Text(TrFormat.greeting(now), style: text.headlineSmall),
+          Text(TrFormat.longDate(now), style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: AppSpacing.md),
+          WeatherWarnings(future: _weather),
+          WeatherCard(
+            future: _weather,
+            onRetry: () => setState(() => _load(force: true)),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

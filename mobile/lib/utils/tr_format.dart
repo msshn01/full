@@ -18,7 +18,7 @@ class TrFormat {
   /// "09:05"
   static String time(DateTime d) => '${_two(d.hour)}:${_two(d.minute)}';
 
-  /// Bugün/Yarın ya da kısa gün adı.
+  /// Bugün/Yarın ya da tam gün adı (kısaltma yok: yaşlı kullanıcılar için daha net).
   static String dayLabel(DateTime d, {DateTime? now}) {
     final n = now ?? DateTime.now();
     final today = DateTime(n.year, n.month, n.day);
@@ -26,7 +26,7 @@ class TrFormat {
     final diff = day.difference(today).inDays;
     if (diff == 0) return 'Bugün';
     if (diff == 1) return 'Yarın';
-    return weekdaysShort[d.weekday - 1];
+    return weekdays[d.weekday - 1];
   }
 
   /// "5 dk önce", "2 sa önce", "3 gün önce"
