@@ -15,7 +15,7 @@ Herkes yalnızca **kendi bölümünü** günceller. Bu dosya merge çakışmalar
 | Alan | Kişi | Durum | Not |
 |---|---|---|---|
 | Ortak kurulum | Herkes | 🔨 Devam ediyor | İskelet `main`'de. Kalan: Supabase, Gemini anahtarı, gerçek seed, FCM |
-| Günlük kısım + arayüz | Emircan | ⏳ Başlamadı | |
+| Günlük kısım + arayüz | Emircan | ✅ Bitti | Flutter uygulaması (`mobile/`): kabuk, tema, ana sayfa kartları, fotoğraflı haberler, kayıt ve ayarlar. Kalan: `app/` ile birleştirme ve Spring API bağlantısı |
 | İhbar | İzzet | ⏳ Başlamadı | |
 | Acil durum | Musa | ⏳ Başlamadı | |
 | Panel + LLM | Temel | 🔨 Devam ediyor | Asistan + duyurular hazır |
@@ -26,18 +26,32 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 ## Emircan — Günlük kısım + arayüz
 
-**Şu an:**
+**Şu an:** Günlük kısmın tüm görevleri (P0, P1, P2) bitti. Firebase gelince: duyurular ve kriz modu Firestore'a bağlanacak
 
 **Log:**
--
+- 11:16 — Vite + React + TS + Tailwind iskeleti, React Router (`/` ve `/panel`), klasör yapısı, `.env.example` kuruldu
+- 11:20 — Capacitor ile Android mobil uygulama altyapısı eklendi, ilk debug APK derlendi
+- 11:25 — Mobil ayarlar: konum + kamera izinleri, dikey ekran, çentik/sistem çubuğu güvenli alanı, telefonda canlı yenileme (`npm run android:live`)
+- 11:30 — Mobil uygulama Flutter'a geçti (`mobile/`), Android'de telefonda çalıştı
+- 11:45 — Tema/tasarım sistemi, yazı boyutu ayarı, alt menü (Ana Sayfa · Asistan · Bildir · Acil), kriz modu kırmızı tema + önizleme anahtarı
+- 11:52 — Hava durumu kartı (anlık/saatlik/7 gün, Open-Meteo) + buzlanma/kar/soğuk/rüzgâr uyarı kuralları
+- 11:57 — Son depremler kartı (AFAD, Erzincan 200 km + Türkiye M≥4, yakında M≥4 uyarısı)
+- 12:00 — Hava kalitesi kartı (Open-Meteo, Türkiye HKİ kategorileri + öneri)
+- 12:08 — Yol durumu (hava kuralıyla zincir uyarısı), kesintiler, nöbetçi eczaneler (e-Devlet linki), haberler (Google Haberler RSS)
+- 12:14 — Duyuru bandı, namaz vakitleri (Aladhan/Diyanet), etkinlikler ve semt pazarları, asistan araçları (`tools.dart`), 35 test
+- 12:18 — Toplu taşıma kartı (hatlar + sonraki seferler), 37 test
 
 **Diğerlerine hazır olanlar:**
 - **YENİ — Konum:** `LocationService.current()` (`app/lib/core/location_service.dart`). İzin ister, olmazsa `null` döner, çökmez. İzzet ve Musa doğrudan kullanabilir.
 - **YENİ — Ekran yönlendirme:** `AppNavigator.take({AppScreen.xxx})` ile asistandan gelen isteği alın (bkz. CLAUDE.md → "Asistan aksiyonları"). İzzet: `REPORT_FORM` prefill + `MY_REPORTS`. Emircan: `DAILY` section/itemId. Musa: `EMERGENCY`, `ASSEMBLY_POINTS`.
--
+- **Flutter mobil uygulama (`mobile/`):** `cd mobile && flutter run`. Sekmeler `mobile/lib/app/shell.dart` içindeki `_pages` listesinde; şimdilik geçici sayfalar `mobile/lib/features/placeholders.dart`'ta. Kendi ekranını yazınca oradaki yer tutucuyu değiştir (İzzet: Bildir, Musa: Acil, Temel: Asistan).
+- **Temel (asistan):** `mobile/lib/data/tools.dart` → `geminiFunctionDeclarations()` (Gemini `tools` alanı) ve `runCityTool(ad)` (JSON döner, hata fırlatmaz). 11 araç: `getWeather, getAirQuality, getEarthquakes, getOutages, getPharmacies, getRoads, getNews, getEvents, getAnnouncements, getTransit, getPrayerTimes`.
+- **Musa (kriz modu):** `AppScope.read(context).setCityMode(CityMode.crisis, message: ...)` → tüm uygulama kırmızı temaya geçer, üstte uyarı bandı çıkar ve Acil sekmesi açılır. Firebase gelince `cityState/current` dinleyicisi bunu çağıracak.
+- **Duyurular:** `Announcement.fromMap(id, data)` Firestore `announcements` belgesini okur (createdAt: Timestamp ya da ISO).
+- Ortak arayüz parçaları: `mobile/lib/widgets/ui.dart` → `InfoCard`, `StatusChip`, `AlertBox`, `LoadingBlock`, `ErrorBlock`, `SourceLine`; renkler/ölçüler `mobile/lib/app/theme.dart`.
 
 **Engeller / ihtiyaçlar:**
--
+- Firebase kurulumu (ortak görev): duyurular ve kriz modu şimdilik örnek veri / önizleme anahtarıyla çalışıyor.
 
 ---
 
@@ -117,3 +131,4 @@ Veri sözleşmesi, teknoloji veya kapsamla ilgili ortak kararlar buraya yazılı
   - Spring bu servisi çağırır.
   - Yedekleme zinciri: model → Gemini → anahtar kelime kuralları.
 - **Kimlik:** Hesap yok. Cihaz kimliği (`X-Device-Id`) kullanılacak. Panel `X-Admin-Key` ile korunacak.
+- **Emircan'ın mobil uygulaması:** günlük kısım ve arayüz `mobile/` klasöründe ayrı bir Flutter projesi olarak hazır; `app/` ile birleştirilecek.
