@@ -1,0 +1,91 @@
+text,category
+Evin önündeki yol çökmüş arabam düştü lastik patladı,ALTYAPI_YOL
+Kaldırım yapılacak dendi aylar geçti hala toprak,ALTYAPI_YOL
+okul yolundaki çukurlara su doluyor çocuklar ıslanıyor,ALTYAPI_YOL
+Belediye kazıyı yaptı asfaltı dökmeden gitti,ALTYAPI_YOL
+caddenin ortasında rogar kapagi cokmus,ALTYAPI_YOL
+Akşam olunca sokak tamamen karanlık lambalar yanmıyor,AYDINLATMA
+Direğin lambası patlamış haftalardır değişmedi,AYDINLATMA
+yürüyüş yolunun ışıkları kapalı kadınlar yürüyemiyor,AYDINLATMA
+lamba gece boyu yanıp sönüyor odaya vuruyor,AYDINLATMA
+Parkın içi gece çok karanlık aydınlatma yetersiz,AYDINLATMA
+Apartmanın önünde boru patladı su fışkırıyor,SU_KANALIZASYON
+tuvalet giderleri geri tepiyor kanalizasyon dolu,SU_KANALIZASYON
+Sabahtan beri suyumuz yok duyuru da yapılmadı,SU_KANALIZASYON
+musluktan sarı renkli su geliyor içilmiyor,SU_KANALIZASYON
+Yağmurda sokak dere gibi oluyor ızgaralar tıkalı,SU_KANALIZASYON
+Konteynerlerin etrafı çöp dağı gibi oldu,COP_CEVRE
+cop arabasi 5 gundur gelmedi koku dayanılmaz,COP_CEVRE
+Birisi arsaya kamyonla hafriyat döküp gitti,COP_CEVRE
+Derenin kenarı plastik şişe ve poşet dolu,COP_CEVRE
+Çöp kutusu yanmış eriyip kalmış değiştirilmeli,COP_CEVRE
+Kavşaktaki ışıklar sürekli sarı yanıyor,TRAFIK
+Okul çıkışında araçlar çocuklara yol vermiyor geçit lazım,TRAFIK
+ana cadde iki tarafa park edilmiş otobüs geçemiyor,TRAFIK
+Dur levhası yerinde yok kaza riski var,TRAFIK
+Bu sokakta arabalar yarış yapıyor kasis istiyoruz,TRAFIK
+Parktaki kaydırak paslanmış ve kırık,PARK_BAHCE
+Yaşlı çınar ağacı eve doğru eğildi devrilecek,PARK_BAHCE
+parkta oturacak tek bir sağlam bank kalmadı,PARK_BAHCE
+Yeşil alandaki otlar diz boyu oldu,PARK_BAHCE
+Ağaçların dalları pencereme giriyor budansın,PARK_BAHCE
+Komşunun köpeği bütün gece havlıyor ve müzik açıyorlar,GURULTU
+gece 3 te hala bar dan müzik sesi geliyor,GURULTU
+Pazar sabahı yedide matkap sesiyle uyanıyoruz inşaat,GURULTU
+Modifiyeli araçlar gece egzoz patlatıyor,GURULTU
+Kahvehanenin önünde gece geç saate kadar gürültü,GURULTU
+Gece arabaların camlarını kıran birileri var,GUVENLIK
+Terk edilmiş binada toplanan gençler var korkuyoruz,GUVENLIK
+sokak köpekleri okul önünde çocukları kovaladı,GUVENLIK
+Kaldırımı tamamen işgal eden tezgahlar var,GUVENLIK
+parkta alkol alıp kavga eden gruplar oluyor,GUVENLIK
+Yokuşa tuz dökülmedi araba kayıp duvara çarptı,KAR_BUZLANMA
+Sokakta yarım metre kar var greyder hiç uğramadı,KAR_BUZLANMA
+kaldirim buz annem dustu bilegi kirildi,KAR_BUZLANMA
+Çatıdaki buz sarkıtları yayaların üstüne düşebilir,KAR_BUZLANMA
+Kar küreme yapılmadığı için okul servisi gelemedi,KAR_BUZLANMA
+Seksen yaşında yalnız yaşayan komşumuzun yakacağı bitti,SOSYAL_YARDIM
+Engelli oğlum için akülü sandalye desteği istiyorum,SOSYAL_YARDIM
+dar gelirli aileyiz kış için yardım talep ediyoruz,SOSYAL_YARDIM
+Yatalak babam için hasta bezi desteği lazım,SOSYAL_YARDIM
+yaşlı komşumuz ilaçlarını almaya gidemiyor eşlik eden lazım,SOSYAL_YARDIM
+Kreş kayıtları ne zaman başlıyor,DIGER
+Belediyeye teşekkür etmek istiyorum hızlı çözdünüz,DIGER
+ruhsat başvurusu için hangi belgeler gerekiyor,DIGER
+Mahalleye bisiklet yolu yapılmasını öneriyorum,DIGER
+Belediye santralini arıyorum kimse açmıyor,DIGER
+Karşı apartman çöktü içinden sesler geliyor,ENKAZ
+annem ve kardeşim yıkılan evin altında,ENKAZ
+Binanın arka tarafı göçtü iki kişi içeride kaldı,ENKAZ
+Enkazın altından telefon ışığı görünüyor,ENKAZ
+caminin minaresi yıkıldı altında araç ve insan var,ENKAZ
+Başından kan akan bir genç var bayılmak üzere,YARALI
+Babamın ayağı enkaz altında ezildi yürüyemiyor,YARALI
+yaralı çocuk var kolu kırık gibi,YARALI
+Sokakta baygın yatan bir kadın var nefesi zayıf,YARALI
+Camlar kırıldı birçok kişi kesik aldı ilk yardım,YARALI
+Toplanma alanında su şişeleri bitti,SU_GIDA
+Yirmi kişiyiz ve dünden beri hiçbir şey yemedik,SU_GIDA
+bebek için mama ve su gerekli acil,SU_GIDA
+Dağıtılan yemek yetmedi çocuklar aç kaldı,SU_GIDA
+İçme suyu yok çeşmelerden su akmıyor,SU_GIDA
+Evimiz oturulamaz halde gece dışarıda kalacağız,BARINMA
+çadır yok sokakta yatıyoruz hava eksi on,BARINMA
+Yaşlılar için battaniye ve ısıtıcı istiyoruz,BARINMA
+Çadırın direği kırıldı yağmur içeri giriyor,BARINMA
+Arabada uyuyoruz kalacak bir yer lazım,BARINMA
+Kalp ilacım enkazda kaldı yenisine ihtiyacım var,ILAC_SAGLIK
+Diyabet hastası annemin insülini bitti,ILAC_SAGLIK
+çocuğun ateşi kırk derece doktor lazım,ILAC_SAGLIK
+Kronik böbrek hastası diyalize gidemiyor,ILAC_SAGLIK
+Astımlı kızımın inhaleri lazım nefes darlığı başladı,ILAC_SAGLIK
+Apartmanın üst katından alevler çıkıyor,YANGIN
+mahallede bir ev yanıyor itfaiye gelmedi,YANGIN
+Çadırkentte bir çadır alev aldı,YANGIN
+Elektrik kablolarından kıvılcım çıktı duman var,YANGIN
+Market yanıyor duman her yeri kapladı,YANGIN
+Binanın içinde çok kuvvetli doğalgaz kokusu var,GAZ_KACAGI
+gaz kokuyor kimse içeri girmesin,GAZ_KACAGI
+Yıkık evin borusundan gaz sızıyor sesi duyuluyor,GAZ_KACAGI
+Tüpün hortumu koptu gaz kaçırıyor,GAZ_KACAGI
+Sokağın başında doğalgaz borusu patladı koku var,GAZ_KACAGI
