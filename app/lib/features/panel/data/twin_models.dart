@@ -66,9 +66,10 @@ class TwinWeather {
 
 class TwinSummary {
   const TwinSummary({this.openReports = 0, this.urgentReports = 0, this.needHelp = 0, this.safe = 0,
-      this.icyRoads = 0, this.heavyTrafficRoads = 0, this.highRiskNeighborhoods = 0});
+      this.icyRoads = 0, this.heavyTrafficRoads = 0, this.highRiskNeighborhoods = 0, this.closedRoads = 0});
 
-  final int openReports, urgentReports, needHelp, safe, icyRoads, heavyTrafficRoads, highRiskNeighborhoods;
+  final int openReports, urgentReports, needHelp, safe, icyRoads, heavyTrafficRoads, highRiskNeighborhoods,
+      closedRoads;
 
   factory TwinSummary.fromJson(Map<String, dynamic> j) => TwinSummary(
         openReports: _int(j['openReports']),
@@ -78,16 +79,21 @@ class TwinSummary {
         icyRoads: _int(j['icyRoads']),
         heavyTrafficRoads: _int(j['heavyTrafficRoads']),
         highRiskNeighborhoods: _int(j['highRiskNeighborhoods']),
+        closedRoads: _int(j['closedRoads']),
       );
 }
 
 class TwinRoad {
   const TwinRoad({required this.id, required this.name, required this.roadClass, required this.points,
-      required this.condition, required this.conditionReasons, required this.traffic, required this.trafficReasons});
+      required this.condition, required this.conditionReasons, required this.traffic, required this.trafficReasons,
+      this.mark});
 
   final String id, name, roadClass, condition, traffic;
   final List<LatLng> points;
   final List<String> conditionReasons, trafficReasons;
+
+  /// Panelden elle konmuş işaret (yoksa null).
+  final RoadMark? mark;
 
   bool get major => roadClass == 'trunk' || roadClass == 'primary';
 
@@ -100,6 +106,25 @@ class TwinRoad {
         conditionReasons: _strings(j['conditionReasons']),
         traffic: '${j['traffic'] ?? 'FREE'}',
         trafficReasons: _strings(j['trafficReasons']),
+        mark: j['mark'] is Map<String, dynamic> ? RoadMark.fromJson(j['mark'] as Map<String, dynamic>) : null,
+      );
+}
+
+/// Elle yol işareti. kind: CLOSED, ICE, SNOW.
+class RoadMark {
+  const RoadMark({required this.id, required this.kind, this.note, this.createdAt, this.expiresAt});
+
+  final int id;
+  final String kind;
+  final String? note;
+  final DateTime? createdAt, expiresAt;
+
+  factory RoadMark.fromJson(Map<String, dynamic> j) => RoadMark(
+        id: _int(j['id']),
+        kind: '${j['kind'] ?? ''}',
+        note: j['note'] as String?,
+        createdAt: DateTime.tryParse('${j['createdAt']}'),
+        expiresAt: DateTime.tryParse('${j['expiresAt']}'),
       );
 }
 

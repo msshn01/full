@@ -8,6 +8,7 @@ import '../data/twin_models.dart';
 import '../ui/city_map.dart';
 import '../ui/tokens.dart';
 import '../ui/widgets.dart';
+import 'twin_marks.dart';
 import 'twin_quake.dart';
 import 'twin_timeline.dart';
 
@@ -301,7 +302,9 @@ class _TwinPageState extends State<TwinPage> {
       KpiTile(
         label: 'Yoğun trafik (tahmini)',
         value: '${s.heavyTrafficRoads}',
-        hint: 'Yoğun ya da tıkalı yol parçası',
+        hint: s.closedRoads > 0
+            ? '${s.closedRoads} yol belediyece kapatıldı'
+            : 'Yoğun ya da tıkalı yol parçası',
         tone: s.heavyTrafficRoads > 0 ? _Colors.heavy : null,
         icon: Icons.traffic_outlined,
       ),
@@ -405,12 +408,14 @@ class _TwinPageState extends State<TwinPage> {
                   LegendItem(color: _Colors.snow, label: 'Karlı', line: true),
                   LegendItem(color: _Colors.iceRisk, label: 'Buzlanma riski', line: true),
                   LegendItem(color: _Colors.ice, label: 'Buzlu (bildirildi)', line: true),
+                  LegendItem(color: _Colors.closed, label: 'Kapalı (belediye)', line: true),
                 ]
               : const [
                   LegendItem(color: _Colors.free, label: 'Akıcı', line: true),
                   LegendItem(color: _Colors.moderate, label: 'Orta', line: true),
                   LegendItem(color: _Colors.heavy, label: 'Yoğun', line: true),
                   LegendItem(color: _Colors.jam, label: 'Tıkalı', line: true),
+                  LegendItem(color: _Colors.closed, label: 'Kapalı (belediye)', line: true),
                 ],
         ),
         if (_showPins) ...[
@@ -479,13 +484,18 @@ class _TwinPageState extends State<TwinPage> {
   int _roadRank(TwinRoad r) {
     final cls = switch (r.roadClass) { 'trunk' => 3, 'primary' => 2, 'secondary' => 1, _ => 0 };
     final state = _layer == _RoadLayer.condition
-        ? switch (r.condition) { 'ICE' => 4, 'ICE_RISK' => 3, 'SNOW' => 2, 'WET' => 1, _ => 0 }
-        : switch (r.traffic) { 'JAM' => 3, 'HEAVY' => 2, 'MODERATE' => 1, _ => 0 };
+        ? switch (r.condition) { 'CLOSED' => 5, 'ICE' => 4, 'ICE_RISK' => 3, 'SNOW' => 2, 'WET' => 1, _ => 0 }
+        : switch (r.traffic) { 'CLOSED' => 4, 'JAM' => 3, 'HEAVY' => 2, 'MODERATE' => 1, _ => 0 };
     return state * 10 + cls;
   }
 
   MapLine _line(TwinRoad r, bool selected) {
     final width = switch (r.roadClass) { 'trunk' || 'primary' => 5.0, 'secondary' => 4.0, _ => 3.0 };
+    if (r.condition == 'CLOSED') {
+      // Kapalı yol iki katmanda da aynı: koyu kırmızı kesikli.
+      return MapLine(id: r.id, points: r.points, color: _Colors.closed, width: width + 1.5, casing: Colors.white,
+          dashed: true, selected: selected);
+    }
     if (_layer == _RoadLayer.traffic) {
       return MapLine(id: r.id, points: r.points, color: _trafficColor(r.traffic), width: width, selected: selected);
     }
@@ -587,6 +597,13 @@ class _TwinPageState extends State<TwinPage> {
             title: 'Trafik (tahmini)',
             pill: Pill(label: _trafficLabel(r.traffic), color: _trafficColor(r.traffic), dot: true),
             reasons: r.trafficReasons,
+          ),
+          const SizedBox(height: 16),
+          RoadMarkEditor(
+            road: r,
+            client: _client,
+            enabled: _at == null,
+            onChanged: _load,
           ),
         ],
       ),
@@ -696,9 +713,11 @@ class _Colors {
   static const moderate = Color(0xFFE2B007);
   static const heavy = Color(0xFFE5730F);
   static const jam = Color(0xFFC0261C);
+  static const closed = Color(0xFF7A1010);
 }
 
 Color _trafficColor(String t) => switch (t) {
+      'CLOSED' => _Colors.closed,
       'JAM' => _Colors.jam,
       'HEAVY' => _Colors.heavy,
       'MODERATE' => _Colors.moderate,
@@ -712,6 +731,7 @@ Color _riskColor(String level) => switch (level) {
     };
 
 String _conditionLabel(String c) => switch (c) {
+      'CLOSED' => 'Kapalı',
       'ICE' => 'Buzlu',
       'ICE_RISK' => 'Buzlanma riski',
       'SNOW' => 'Karlı',
@@ -721,6 +741,7 @@ String _conditionLabel(String c) => switch (c) {
 
 /// Pill yazısı için okunur renk (beyaz kar okunmaz).
 Color _conditionInk(String c) => switch (c) {
+      'CLOSED' => _Colors.closed,
       'ICE' => _Colors.iceCasing,
       'ICE_RISK' => _Colors.iceCasing,
       'SNOW' => _Colors.snowCasing,
@@ -729,6 +750,7 @@ Color _conditionInk(String c) => switch (c) {
     };
 
 String _trafficLabel(String t) => switch (t) {
+      'CLOSED' => 'Yol kapalı',
       'JAM' => 'Tıkalı',
       'HEAVY' => 'Yoğun',
       'MODERATE' => 'Orta',
