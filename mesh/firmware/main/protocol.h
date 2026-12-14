@@ -358,6 +358,8 @@ enum {
  *     RX      6E400002-...  telefon YAZAR  (write / write without response)
  *     TX      6E400003-...  telefon BİLDİRİM alır (notify)
  *   Bağlanınca MTU 247 iste. Her komut bir satırdır ve '\n' ile biter. UTF-8.
+ *   '\n' yazılmazsa kart, veri 150 ms durunca satırı yine çalıştırır (nRF Connect / LightBlue için).
+ *   Uygulama yine de '\n' göndersin: art arda hızlı komutlar ancak böyle ayrılır.
  *   Kartın cevabı birden fazla bildirime bölünebilir: '\n' gelene kadar birleştir.
  *   Bir karta aynı anda en fazla 4 telefon bağlanır; ACİL modda bağlan → gönder → ayrıl.
  *   Alanlar boşlukla ayrılır; ad içinde boşluk olmaz (uygulama '_' koyar). "-" = boş.
@@ -378,9 +380,12 @@ enum {
  *   YAKIN                        Bu kartın yakınında görülen telefonlar (yoklama sonucu).
  *   ARA <TC_KOD>                 Yakınını ara: sadece durum döner, KONUM ASLA dönmez.
  *   KURTARICI                    Bu bağlantıya yeni SOS / durum değişiklikleri anında gelsin.
+ *                                Kurtarıcı uygulaması bunu HELLO'dan ÖNCE göndersin: toplanma kartı
+ *                                HELLO diyen herkesi "güvende" işaretler, kurtarıcıları işaretlemez.
  *   JETON                        Kalan mesaj hakkı (ACİL modda).
  *   BILGI                        Kart bilgisi.
- *   YETKILI <PIN>                Yetkili girişi (belediye / AFAD). Aşağıdakiler bunu ister:
+ *   YETKILI <PIN>                Yetkili girişi (belediye / AFAD). Art arda 5 yanlış PIN'de kart
+ *                                5 dk kilitlenir ve bağlantıyı koparır. Aşağıdakiler girişi ister:
  *     KAPAT <KISI>               Yardım kaydını kapat (GÜVENDE).
  *     GORULDU <TC_KOD>           Toplanma alanında gözle görüldü (telefonu olmayan / binada kalan).
  *     MOD <ACIL|NORMAL>          Ağın modunu değiştir (imzalı, tüm ağa yayılır).

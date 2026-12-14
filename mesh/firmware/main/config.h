@@ -46,6 +46,9 @@
 #define PRESENCE_SIZE       64      // yakında görülen telefonlar
 #define TOKEN_TABLE_SIZE    32      // ACİL modda kişi başı mesaj hakkı tablosu
 #define LINE_MAX            256     // bir Bluetooth satırı en fazla
+#define LINE_IDLE_MS        150     // '\n' gelmese de veri bu kadar durunca satırı çalıştır
+#define PIN_MAX_FAILS       5       // art arda bu kadar yanlış PIN'den sonra...
+#define PIN_LOCK_S          300     // ...kart bu kadar saniye YETKILI denemelerine kapanır
 
 // ---------- Zamanlamalar (saniye) ----------
 #define CHAT_RETRY_1_S      20      // sohbet: 1. tekrar
