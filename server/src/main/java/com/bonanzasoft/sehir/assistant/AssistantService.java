@@ -65,7 +65,8 @@ public class AssistantService {
                             PromptLibrary prompts,
                             AssistantDataRepository dataRepository,
                             KnowledgeBase knowledgeBase,
-                            @Value("${app.ai.fallback-models:}") List<String> fallbackModels) {
+                            @Value("${app.ai.fallback-models:}") List<String> fallbackModels,
+                            @Value("${spring.ai.model.chat:none}") String provider) {
         // AI_CHAT=none iken ChatModel bean'i yoktur: asistan yedek modda çalışır.
         ChatModel model = chatModel.getIfAvailable();
         this.chatClient = model == null ? null : ChatClient.create(model);
@@ -75,11 +76,14 @@ public class AssistantService {
         this.prompts = prompts;
         this.dataRepository = dataRepository;
         this.knowledgeBase = knowledgeBase;
-        this.fallbackModels = fallbackModels.stream().map(String::strip).filter(m -> !m.isEmpty()).toList();
+        // Yedek model adları Gemini'ye ait; yerel modelde (ollama) kullanılmaz.
+        this.fallbackModels = "google-genai".equals(provider)
+                ? fallbackModels.stream().map(String::strip).filter(m -> !m.isEmpty()).toList()
+                : List.of();
         if (chatClient == null) {
             log.warn("LLM kapalı (AI_CHAT=none veya GEMINI_API_KEY yok): asistan yedek cevaplarla çalışacak.");
         } else {
-            log.info("LLM açık: ana model={}, yedekler={}", primaryModel, this.fallbackModels);
+            log.info("LLM açık: sağlayıcı={}, ana model={}, yedekler={}", provider, primaryModel, this.fallbackModels);
         }
     }
 

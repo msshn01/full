@@ -28,12 +28,16 @@ public class LlmText {
     private final List<String> models = new ArrayList<>();
 
     public LlmText(ObjectProvider<ChatModel> chatModel,
-                   @Value("${app.ai.fallback-models:}") List<String> fallbackModels) {
+                   @Value("${app.ai.fallback-models:}") List<String> fallbackModels,
+                   @Value("${spring.ai.model.chat:none}") String provider) {
         ChatModel model = chatModel.getIfAvailable();
         this.chatClient = model == null ? null : ChatClient.create(model);
         this.defaultOptions = model == null ? null : model.getDefaultOptions();
         String primary = defaultOptions == null ? null : defaultOptions.getModel();
         models.add(primary);
+        if (!"google-genai".equals(provider)) {
+            return; // yedek model adları Gemini'ye ait; yerel modelde kullanılmaz
+        }
         fallbackModels.stream().map(String::strip).filter(m -> !m.isEmpty() && !m.equals(primary)).forEach(models::add);
     }
 
