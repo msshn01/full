@@ -14,22 +14,22 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 ## 0. Ortak kurulum (ilk iş, `main`'e girer)
 
 **Spring (`server/`)**
-- [ ] P0 — Spring Boot 3 iskeleti (Java 21). Bağımlılıklar:
+- [x] P0 — Spring Boot 4.2 iskeleti (Java 17). Bağımlılıklar:
   - Web
   - Data JPA
   - PostgreSQL
   - Validation
   - Spring AI (Gemini + pgvector)
-- [ ] P0 — Paket yapısı: `common`, `daily`, `report`, `emergency`, `assistant`, `panel`
-- [ ] P0 — `common/`:
+- [x] P0 — Paket yapısı: `common`, `daily`, `report`, `emergency`, `assistant`, `panel`
+- [x] P0 — `common/`:
   - CORS ayarı
   - Global hata yönetimi
   - `X-Device-Id` ve `X-Admin-Key` işleme
   - `CityMode` entity + `GET/PUT /api/city-mode`
 
 **Flutter (`app/`)**
-- [ ] P0 — Flutter iskeleti: `main.dart` + `main_panel.dart` giriş noktaları, klasör yapısı
-- [ ] P0 — `core/`:
+- [x] P0 — Flutter iskeleti: `main.dart` + `main_panel.dart` giriş noktaları, klasör yapısı
+- [x] P0 — `core/`:
   - API istemcisi (`API_BASE_URL` `--dart-define` ile verilir)
   - Cihaz kimliği (UUID)
   - Ortak modeller
@@ -37,13 +37,13 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 
 **Altyapı ve gizli bilgiler**
 - [ ] P0 — Supabase projesi: PostgreSQL + pgvector eklentisi + Storage bucket (`reports`)
-- [ ] P0 — Veritabanı şeması: `server/src/main/resources/db/` altındaki SQL
-- [ ] P0 — `.gitignore`: `.env`, `application-local.yml`, Firebase JSON'ları
-- [ ] P0 — `.env.example` ve `application-local.yml.example`
+- [x] P0 — Veritabanı şeması: `server/src/main/resources/db/` altındaki SQL
+- [x] P0 — `.gitignore`: `.env`, `application-local.yml`, Firebase JSON'ları
+- [x] P0 — `server/.env.example` (application-local.yml yerine .env kullanılıyor)
 - [ ] P0 — Gemini API anahtarı (Google AI Studio)
 
 **Seed verisi ve yayına alma**
-- [ ] P0 — Seed verisi:
+- [ ] P0 — Seed verisi (`db/seed.sql` içinde ÖRNEK toplanma alanları ve ihbarlar var; gerçek konumlarla değiştirilmeli):
   - Erzincan mahalleleri
   - Toplanma alanları (gerçek konumlar)
   - Örnek ihbarlar, duyurular ve kesintiler

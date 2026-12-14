@@ -14,7 +14,7 @@ Herkes yalnızca **kendi bölümünü** günceller. Bu dosya merge çakışmalar
 
 | Alan | Kişi | Durum | Not |
 |---|---|---|---|
-| Ortak kurulum | Herkes | ⏳ Başlamadı | |
+| Ortak kurulum | Herkes | 🔨 Devam ediyor | İskelet `main`'de. Kalan: Supabase, Gemini anahtarı, gerçek seed, FCM, deploy |
 | Günlük kısım + arayüz | Emircan | ⏳ Başlamadı | |
 | İhbar | İzzet | ⏳ Başlamadı | |
 | Acil durum | Musa | ⏳ Başlamadı | |
@@ -71,13 +71,15 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 ## Temel — Web paneli + LLM
 
-**Şu an:**
+**Şu an:** Ortak kurulum iskeleti bitti, `main`'e gönderildi.
 
 **Log:**
--
+- 11:47 — Ortak iskelet: `server/` (Spring Boot 4.2, common paketi, city-mode + devices uçları, schema/seed SQL), `app/` (Flutter: core, kabuk, alt menü, kriz teması, panel sayfasında kriz modu butonu), `triage/` (FastAPI + kural tabanlı triyaj + eğitim betiği).
 
 **Diğerlerine hazır olanlar:**
--
+- Spring: `CityModeService.current()` / `isCrisis()`, `@AdminOnly`, `Headers.DEVICE_ID`, `PushService.broadcast(...)`, `GlobalExceptionHandler`
+- Flutter: `ApiClient.instance` (get/post/put/patch/multipart), `CityModeService` (provider), `Report` modeli, `ReportCategories`
+- Python: `POST /triage` kural tabanlı çalışıyor; model eğitilince otomatik yüklenir
 
 **Engeller / ihtiyaçlar:**
 -
@@ -90,7 +92,7 @@ Veri sözleşmesi, teknoloji veya kapsamla ilgili ortak kararlar buraya yazılı
 
 - **Mobil uygulama:** Flutter (Android öncelikli).
 - **Web paneli:** Flutter web. Mobil ile aynı proje, giriş noktası `main_panel.dart`.
-- **Sunucu:** Spring Boot 3 + Java 21. Render'da ücretsiz çalışacak, UptimeRobot sunucunun uyumasını önleyecek. Sunum günü laptopta yedek sunucu hazır olacak.
+- **Sunucu:** Spring Boot 4.2 + Java 17. Render'da ücretsiz çalışacak, UptimeRobot sunucunun uyumasını önleyecek. Sunum günü laptopta yedek sunucu hazır olacak.
 - **Veritabanı:** Supabase PostgreSQL + pgvector. İhbar fotoğrafları Supabase Storage'da.
 - **Push bildirim:** Kriz modu için Firebase Cloud Messaging (FCM). Firebase yalnızca push için kullanılıyor.
 - **LLM:** Gemini, Spring AI üzerinden; function calling (araçlar) ve RAG (pgvector).

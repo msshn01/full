@@ -59,7 +59,7 @@ Belediye ve AFAD tarafı için ayrıca bir **web paneli** var: bildirimler, hari
 |---|---|
 | Mobil uygulama (vatandaş) | **Flutter** (Android öncelikli) |
 | Web paneli (belediye/AFAD) | **Flutter web**: aynı Flutter projesi, ayrı giriş noktası (`main_panel.dart`) |
-| Sunucu | **Spring Boot 3 + Java 21** (REST API) |
+| Sunucu | **Spring Boot 4.2 + Java 17** (REST API) |
 | Veritabanı | **Supabase PostgreSQL** (ücretsiz), RAG için **pgvector** eklentisi |
 | Dosya (ihbar fotoğrafları) | **Supabase Storage** |
 | Push bildirim (kriz modu) | **Firebase Cloud Messaging (FCM)**: sadece push için |
@@ -231,8 +231,9 @@ GET /health → { "status": "ok" }
 - `FCM_CREDENTIALS_PATH`: Firebase servis hesabı JSON dosyasının yolu. **Bu JSON asla repoya girmez.**
 - `ADMIN_KEY`
 - `TRIAGE_URL`: Python triyaj servisinin adresi (örn. `http://localhost:8000`)
+- `AI_CHAT`, `AI_EMBEDDING`, `AI_VECTORSTORE`: Yapay zekâ varsayılan olarak **kapalı** (`none`), böylece sunucu Gemini anahtarı olmadan da açılır. Açmak için: `google-genai`, `google-genai`, `pgvector`.
 
-**Örnek dosyalar:** `server/.env.example` ve `server/src/main/resources/application-local.yml.example`.
+**Örnek dosya:** `server/.env.example` → `server/.env` olarak kopyalanır. Spring bu dosyayı otomatik okur (`spring.config.import`).
 
 **Gitignore:** `.gitignore` içinde şunlar olmalı:
 - `.env`
@@ -247,7 +248,7 @@ GET /health → { "status": "ok" }
 
 ```powershell
 # Sunucu
-cd server; ./mvnw spring-boot:run
+cd server; .\mvnw spring-boot:run
 
 # Triyaj servisi (Python)
 cd triage; python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt; uvicorn app.main:app --port 8000
