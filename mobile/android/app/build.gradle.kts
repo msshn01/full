@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.bonanzasoft.sehir_asistan"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler_android SDK 37 ile derlenmek istiyor (geriye uyumlu; minSdk/targetSdk değişmez)
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
