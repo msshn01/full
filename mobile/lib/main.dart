@@ -32,7 +32,20 @@ Future<void> main() async {
   // sunucu da NORMAL ise kapanır (ve sunucunun NORMAL demesi, kart ACİL'ken krizi kapatmaz).
   const meshCrisisMessage = 'İnternetsiz acil durum ağı aktif';
   var serverCrisis = false;
-  final mesh = MeshController(location: services.location);
+  final mesh = MeshController(location: services.location)
+    // Kart yokken bile, internet varsa yardım çağrısı merkeze ulaşsın.
+    ..serverReport = (body) async {
+      try {
+        await services.api.post(
+          '/api/safety-checks',
+          body,
+          timeout: const Duration(seconds: 8),
+        );
+        return true;
+      } catch (_) {
+        return false;
+      }
+    };
   mesh.onAcilChanged = (acil) {
     if (acil) {
       if (!state.isCrisis) {

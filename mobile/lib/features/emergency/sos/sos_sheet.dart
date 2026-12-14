@@ -66,7 +66,7 @@ class _SosFormState extends State<_SosForm> {
     setState(() => _sending = false);
     if (err == null) {
       Navigator.of(context).pop();
-      showMeshResult(context, null, ok: 'Yardım çağrın ağa iletildi.');
+      showMeshResult(context, null, ok: 'Yardım çağrın iletildi.');
     } else {
       showMeshResult(context, err);
     }

@@ -128,6 +128,31 @@ const meshNeeds = <MeshNeed>[
   MeshNeed(14, 'Yaşlı yalnız', Icons.elderly_rounded),
 ];
 
+/// Kartın ihtiyaç adları (firmware `NEED_NAMES`, bit sırasıyla). Sunucuya giden
+/// `needs[]` bunlarla yazılır; sunucu panel kategorilerine (SU_GIDA, ENKAZ…) çevirir.
+const meshNeedCodes = <String>[
+  'ENKAZ',
+  'YARALI',
+  'MAHSUR',
+  'YANIMDA_YARALI',
+  'SU',
+  'ILAC',
+  'BARINMA',
+  'GIDA',
+  'BEBEK',
+  'GAZ',
+  'YANGIN',
+  'COKME',
+  'ENGELLI',
+  'COCUK',
+  'YASLI',
+];
+
+List<String> needCodesFromMask(int mask) => [
+  for (var bit = 0; bit < meshNeedCodes.length; bit++)
+    if (mask & (1 << bit) != 0) meshNeedCodes[bit],
+];
+
 List<MeshNeed> needsFromMask(int mask) => [
   for (final n in meshNeeds)
     if (mask & n.mask != 0) n,

@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sehir_asistan/core/location/location_service.dart';
 import 'package:sehir_asistan/features/emergency/mesh/fake_mesh_link.dart';
 import 'package:sehir_asistan/features/emergency/mesh/identity.dart';
 import 'package:sehir_asistan/features/emergency/mesh/mesh_codec.dart';
@@ -25,18 +27,22 @@ void main() {
       expect(info.records, 2);
       expect(info.airPercent, closeTo(0.4, 1e-9));
 
-      final id = parseMeshLine('ID F024F9B15A00 - 4AC93586 BINA NORMAL\r') as IdLine;
+      final id =
+          parseMeshLine('ID F024F9B15A00 - 4AC93586 BINA NORMAL\r') as IdLine;
       expect(id.card, 'F024F9B15A00');
       expect(id.location, '-');
       expect(id.acil, isFalse);
     });
 
     test('MSG: metin boşluk ve | içerebilir, ad ilk |\'ye kadar', () {
-      final m = parseMeshLine('MSG CBB3 22222222 F024F9B15A00 - 0 0 Ali|merhaba | nasilsin') as MsgLine;
+      final m = parseMeshLine(
+        'MSG CBB3 22222222 F024F9B15A00 - 0 0 Ali|merhaba | nasilsin',
+      ) as MsgLine;
       expect(m.from, '22222222');
       expect(m.name, 'Ali');
       expect(m.text, 'merhaba | nasilsin');
-      final q = parseMeshLine('MSG 0001 22222222 F024F9B15A00 - 2 1 Ali|') as MsgLine;
+      final q =
+          parseMeshLine('MSG 0001 22222222 F024F9B15A00 - 2 1 Ali|') as MsgLine;
       expect(q.quick, 1);
       expect(q.text, '');
       expect(q.hops, 2);
@@ -65,14 +71,22 @@ void main() {
     });
 
     test('ACK, STORED, SONUC, ERR, bilinmeyen satır çökmez', () {
-      final a = parseMeshLine('ACK 01A7 22222222 F024F9B15A00 39.74600,39.49000 3 Ali') as AckLine;
+      final a = parseMeshLine(
+        'ACK 01A7 22222222 F024F9B15A00 39.74600,39.49000 3 Ali',
+      ) as AckLine;
       expect(a.hops, 3);
       expect(a.name, 'Ali');
-      expect(parseMeshLine('STORED 01A7 22222222 F024F9B15A00 - 0'), isA<StoredLine>());
+      expect(
+        parseMeshLine('STORED 01A7 22222222 F024F9B15A00 - 0'),
+        isA<StoredLine>(),
+      );
       final s = parseMeshLine('SONUC 482915 HABER_YOK -') as SonucLine;
       expect(s.result, SearchResult.haberYok);
       expect(s.minutesAgo, isNull);
-      expect((parseMeshLine('ERR once HELLO') as ErrLine).message, 'once HELLO');
+      expect(
+        (parseMeshLine('ERR once HELLO') as ErrLine).message,
+        'once HELLO',
+      );
       expect(parseMeshLine('XYZ 1 2 3'), isA<UnknownLine>());
       expect(parseMeshLine('REC eksik'), isA<UnknownLine>());
     });
@@ -116,10 +130,7 @@ void main() {
         line,
         'SOS YARDIM 482915 9F3A11C2 39.74713,39.49048 30 0011 2 3 1765720000 sol daire, kapı sıkıştı',
       );
-      expect(
-        MeshCommands.sos(people: 1),
-        'SOS YARDIM - - - 0 0000 1 - -',
-      );
+      expect(MeshCommands.sos(people: 1), 'SOS YARDIM - - - 0 0000 1 - -');
     });
 
     test('TC doğrulama, kod 6 hane, kapatma özeti 8 hex', () {
@@ -133,7 +144,9 @@ void main() {
     });
 
     test('QR: bozuk kart/konum ipucu atılır, kişi yine eklenir', () {
-      final ok = parseContactQr('acilmesh:1:4AC93586:F024F9918290:39.74000,39.49000:Musa')!;
+      final ok = parseContactQr(
+        'acilmesh:1:4AC93586:F024F9918290:39.74000,39.49000:Musa',
+      )!;
       expect(ok.card, 'F024F9918290');
       expect(ok.location, '39.74000,39.49000');
       expect(ok.name, 'Musa');
@@ -213,37 +226,52 @@ void main() {
       expect(mesh.messages('22222222').single.state, MsgState.stored);
     });
 
-    test('SOS → SOS_OK, ağ ACİL, AFAD aldı; Kurtarıldım sırla kapanır', () async {
-      await mesh.connect();
-      final err = await mesh.sendSos(needs: 0x11, people: 2, floor: 3, note: 'kapı sıkıştı');
-      expect(err, isNull);
-      await settle();
-      expect(mesh.mySos!.delivered, isTrue);
-      expect(mesh.mySos!.merkezAldi, isTrue);
-      expect(mesh.networkAcil, isTrue);
-      expect(acilChanges, [true]);
-      final secret = mesh.mySos!.secretHex;
+    test(
+      'SOS → SOS_OK, ağ ACİL, AFAD aldı; Kurtarıldım sırla kapanır',
+      () async {
+        await mesh.connect();
+        final err = await mesh.sendSos(
+          needs: 0x11,
+          people: 2,
+          floor: 3,
+          note: 'kapı sıkıştı',
+        );
+        expect(err, isNull);
+        await settle();
+        expect(mesh.mySos!.delivered, isTrue);
+        expect(mesh.mySos!.merkezAldi, isTrue);
+        expect(mesh.networkAcil, isTrue);
+        expect(acilChanges, [true]);
+        final secret = mesh.mySos!.secretHex;
 
-      // Güncelleme aynı sırrı kullanır.
-      expect(await mesh.sendSos(needs: 0x10, people: 2), isNull);
-      expect(mesh.mySos!.secretHex, secret);
+        // Güncelleme aynı sırrı kullanır.
+        expect(await mesh.sendSos(needs: 0x10, people: 2), isNull);
+        expect(mesh.mySos!.secretHex, secret);
 
-      expect(await mesh.markSafe(), isNull);
-      await settle();
-      expect(mesh.myStatus, MeshStatus.guvende);
-      expect(mesh.mySos!.closed, isTrue);
-    });
+        expect(await mesh.markSafe(), isNull);
+        await settle();
+        expect(mesh.myStatus, MeshStatus.guvende);
+        expect(mesh.mySos!.closed, isTrue);
+      },
+    );
 
-    test('Kurtarıcı: KURTARICI HELLO\'dan önce, LISTE kayıtları, Aldım', () async {
-      await mesh.setRescuerMode(true);
-      await mesh.connect();
-      await settle();
-      await mesh.refreshList();
-      expect(mesh.records.map((r) => r.person), ['2A2A2A2A', '3B3B3B3B', '4C4C4C4C']);
-      expect(await mesh.aldim('2A2A2A2A'), isNull);
-      expect(mesh.records.first.status, MeshStatus.ekipYolda);
-      expect(await mesh.aldim('4C4C4C4C'), 'Kişi zaten güvende.');
-    });
+    test(
+      'Kurtarıcı: KURTARICI HELLO\'dan önce, LISTE kayıtları, Aldım',
+      () async {
+        await mesh.setRescuerMode(true);
+        await mesh.connect();
+        await settle();
+        await mesh.refreshList();
+        expect(mesh.records.map((r) => r.person), [
+          '2A2A2A2A',
+          '3B3B3B3B',
+          '4C4C4C4C',
+        ]);
+        expect(await mesh.aldim('2A2A2A2A'), isNull);
+        expect(mesh.records.first.status, MeshStatus.ekipYolda);
+        expect(await mesh.aldim('4C4C4C4C'), 'Kişi zaten güvende.');
+      },
+    );
 
     test('Yakınını ara: TC koda çevrilir, geçersiz TC karta gitmez', () async {
       await mesh.connect();
@@ -254,55 +282,130 @@ void main() {
       expect(r.result!.tcCode, tcCode('10000000146'));
     });
 
-    test('Yetkili: yanlış PIN Türkçe hata, doğru PIN ile mod değişir', () async {
-      await mesh.connect();
-      expect(await mesh.setNetworkMode(true), 'Bu işlem için yetkili girişi gerekli.');
-      expect(await mesh.adminLogin('1111'), 'PIN yanlış. 4 deneme hakkın kaldı.');
-      expect(await mesh.adminLogin('2026'), isNull);
-      expect(await mesh.setNetworkMode(true), isNull);
-      await settle();
-      expect(mesh.networkAcil, isTrue);
-      expect(await mesh.setNetworkMode(false), isNull);
-      await settle();
-      expect(mesh.networkAcil, isFalse);
-      expect(acilChanges, [true, false]);
-    });
-
-    test('Bağlantı koparsa kendiliğinden yeniden bağlanır ve tekrar HELLO der', () async {
-      await mesh.connect();
-      fake.simulateDrop();
-      expect(mesh.state, MeshConnState.reconnecting);
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      await settle();
-      expect(mesh.isConnected, isTrue);
-      // HELLO yeniden yapıldıysa kart SEND'i kabul eder.
-      await mesh.sendChat('22222222', quick: 1);
-      await settle();
-      expect(mesh.messages('22222222').single.state, MsgState.stored);
-    });
-
-    test('ACİL modda jeton biter: mesaj gönderilemedi, hazır mesaj serbest', () async {
-      await mesh.connect();
-      await mesh.sendSos(needs: 0, people: 1); // ağı ACİL yapar
-      await settle();
-      for (var i = 0; i < 5; i++) {
-        await mesh.sendChat('22222222', text: 'mesaj $i');
+    test(
+      'Yetkili: yanlış PIN Türkçe hata, doğru PIN ile mod değişir',
+      () async {
+        await mesh.connect();
+        expect(
+          await mesh.setNetworkMode(true),
+          'Bu işlem için yetkili girişi gerekli.',
+        );
+        expect(
+          await mesh.adminLogin('1111'),
+          'PIN yanlış. 4 deneme hakkın kaldı.',
+        );
+        expect(await mesh.adminLogin('2026'), isNull);
+        expect(await mesh.setNetworkMode(true), isNull);
         await settle();
-      }
-      expect(mesh.tokensLeft, 0);
-      await mesh.sendChat('22222222', text: 'fazladan');
-      await settle();
-      expect(mesh.messages('22222222').last.state, MsgState.failed);
-      await mesh.sendChat('22222222', quick: 1);
-      await settle();
-      expect(mesh.messages('22222222').last.state, MsgState.stored);
-    });
+        expect(mesh.networkAcil, isTrue);
+        expect(await mesh.setNetworkMode(false), isNull);
+        await settle();
+        expect(mesh.networkAcil, isFalse);
+        expect(acilChanges, [true, false]);
+      },
+    );
+
+    test(
+      'Bağlantı koparsa kendiliğinden yeniden bağlanır ve tekrar HELLO der',
+      () async {
+        await mesh.connect();
+        fake.simulateDrop();
+        expect(mesh.state, MeshConnState.reconnecting);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await settle();
+        expect(mesh.isConnected, isTrue);
+        // HELLO yeniden yapıldıysa kart SEND'i kabul eder.
+        await mesh.sendChat('22222222', quick: 1);
+        await settle();
+        expect(mesh.messages('22222222').single.state, MsgState.stored);
+      },
+    );
+
+    test(
+      'ACİL modda jeton biter: mesaj gönderilemedi, hazır mesaj serbest',
+      () async {
+        await mesh.connect();
+        await mesh.sendSos(needs: 0, people: 1); // ağı ACİL yapar
+        await settle();
+        for (var i = 0; i < 5; i++) {
+          await mesh.sendChat('22222222', text: 'mesaj $i');
+          await settle();
+        }
+        expect(mesh.tokensLeft, 0);
+        await mesh.sendChat('22222222', text: 'fazladan');
+        await settle();
+        expect(mesh.messages('22222222').last.state, MsgState.failed);
+        await mesh.sendChat('22222222', quick: 1);
+        await settle();
+        expect(mesh.messages('22222222').last.state, MsgState.stored);
+      },
+    );
+
+    test(
+      'Kart bağlıyken SOS hem karta hem (internet varsa) sunucuya gider',
+      () async {
+        final bodies = <Map<String, dynamic>>[];
+        mesh.serverReport = (b) async {
+          bodies.add(b);
+          return true;
+        };
+        await mesh.connect();
+        expect(await mesh.sendSos(needs: 0x11, people: 1), isNull);
+        expect(bodies.single['status'], 'NEED_HELP');
+        expect(bodies.single['needs'], ['ENKAZ', 'SU']);
+        expect(bodies.single['meshId'], mesh.personId);
+      },
+    );
+
+    test(
+      'Kart yokken internet varsa SOS ve Güvendeyim merkeze ulaşır',
+      () async {
+        final bodies = <Map<String, dynamic>>[];
+        final notices = <String>[];
+        final m =
+            MeshController(createReal: _NoCardLink.new, autoConnect: false)
+              ..location = _FixedLocation(const GeoPoint(39.75, 39.49))
+              ..serverReport = (b) async {
+                bodies.add(b);
+                return true;
+              };
+        final sub = m.notices.listen((n) => notices.add(n.text));
+
+        expect(await m.sendSos(needs: 0x02, people: 1), isNull);
+        await Future<void>.delayed(Duration.zero);
+        expect(notices.last, contains('internet'));
+        expect(bodies.single['lat'], 39.75);
+        expect(bodies.single['needs'], ['YARALI']);
+        expect(bodies.single['meshId'], hasLength(8));
+
+        // Aktif yardım çağrısı kartta da kapanmalı: kullanıcıya söylenir.
+        final safe = await m.markSafe();
+        expect(safe, contains('Karta bağlanınca'));
+        expect(bodies.last['status'], 'SAFE');
+
+        // İnternet de yoksa Türkçe hata.
+        m.serverReport = (_) async => false;
+        expect(await m.sendSos(needs: 0x02, people: 1), isNotNull);
+        await sub.cancel();
+        m.dispose();
+      },
+    );
+
+    test(
+      'Kart yok, SOS yok: Güvendeyim sunucuya gider ve durum güvende olur',
+      () async {
+        final m = MeshController(
+          createReal: _NoCardLink.new,
+          autoConnect: false,
+        )..serverReport = (_) async => true;
+        expect(await m.markSafe(), isNull);
+        expect(m.myStatus, MeshStatus.guvende);
+        m.dispose();
+      },
+    );
 
     test('Kart yoksa ya da izin yoksa çökmez, Türkçe hata verir', () async {
-      final m = MeshController(
-        createReal: _NoCardLink.new,
-        autoConnect: false,
-      );
+      final m = MeshController(createReal: _NoCardLink.new, autoConnect: false);
       expect(await m.connect(), isFalse);
       expect(m.state, MeshConnState.failed);
       expect(m.error, contains('kart'));
@@ -313,5 +416,27 @@ void main() {
 
 class _NoCardLink extends FakeMeshLink {
   @override
-  Future<List<CardAd>> scan({Duration timeout = const Duration(seconds: 4)}) async => const [];
+  Future<List<CardAd>> scan({
+    Duration timeout = const Duration(seconds: 4),
+  }) async => const [];
+}
+
+class _FixedLocation implements LocationProvider {
+  _FixedLocation(this.point);
+
+  final GeoPoint point;
+
+  @override
+  final ValueNotifier<LocationStatus> status = ValueNotifier(
+    LocationStatus.granted,
+  );
+
+  @override
+  Future<GeoPoint?> current({Duration timeout = Duration.zero}) async => point;
+
+  @override
+  Future<LocationStatus> requestPermission() async => status.value;
+
+  @override
+  Future<void> openSettings() async {}
 }

@@ -87,6 +87,11 @@ class MeshController extends ChangeNotifier {
   /// SOS'taki GPS konumu için.
   LocationProvider? location;
 
+  /// İnternet varsa yardım / güvendeyim kaydını sunucuya da gönderir
+  /// (`POST /api/safety-checks`). Ulaştıysa true. `main.dart` bağlar; testlerde ve
+  /// sunucusuz çalışmada null kalır. Kart yokken bile merkez çağrıyı görür.
+  Future<bool> Function(Map<String, dynamic> body)? serverReport;
+
   static const _kPerson = 'mesh_person';
   static const _kName = 'mesh_name';
   static const _kTc = 'mesh_tc_code';
@@ -771,15 +776,26 @@ class MeshController extends ChangeNotifier {
     _notify();
 
     // GPS ve bağlantı aynı anda: GPS en fazla 10 sn beklenir, yoksa `-` gider.
-    final locFuture =
-        location?.current(timeout: const Duration(seconds: 10)) ??
-        Future.value(null);
+    final locFuture = _currentLocation(const Duration(seconds: 10));
+    // İnternet yolu kartı beklemez: konum gelir gelmez sunucuya da gider.
+    final serverFuture = locFuture.then(
+      (loc) => _reportToServer('NEED_HELP', loc, needCodesFromMask(needs)),
+    );
     final connected = await _ensureSession();
-    GeoPoint? loc;
-    try {
-      loc = await locFuture;
-    } catch (_) {}
-    if (!connected) return _error ?? 'Karta bağlanılamadı.';
+    final loc = await locFuture;
+    if (!connected) {
+      if (await serverFuture) {
+        _emitNotice(
+          MeshNotice(
+            MeshNoticeKind.info,
+            'Karta bağlanılamadı ama yardım çağrın internet üzerinden merkeze ulaştı. '
+            'Kart bulunca tekrar gönder, kurtarıcılar da görsün.',
+          ),
+        );
+        return null;
+      }
+      return _error ?? 'Karta bağlanılamadı.';
+    }
 
     final reply = await _request(
       MeshCommands.sos(
@@ -797,16 +813,38 @@ class MeshController extends ChangeNotifier {
       (e) => e is SosOkLine,
     );
     if (reply is SosOkLine) return null;
+    final viaServer = await serverFuture;
     if (reply is ErrLine) {
-      return translateCardError(reply.message) ?? 'İşlem yapılamadı.';
+      final err = translateCardError(reply.message) ?? 'İşlem yapılamadı.';
+      return viaServer ? '$err Yardım çağrın internetle merkeze ulaştı.' : err;
     }
-    return 'Kart cevap vermedi. Yardım çağrın telefonda kayıtlı, tekrar gönder.';
+    return viaServer
+        ? 'Kart cevap vermedi ama yardım çağrın internetle merkeze ulaştı. Kartla tekrar gönder.'
+        : 'Kart cevap vermedi. Yardım çağrın telefonda kayıtlı, tekrar gönder.';
   }
 
   /// "Kurtarıldım / Güvendeyim". Aktif SOS varsa kapatma sırrı gider.
   Future<String?> markSafe() async {
     await init();
-    if (!await _ensureSession()) return _error ?? 'Karta bağlanılamadı.';
+    final serverFuture = _currentLocation(const Duration(seconds: 5))
+        .then((loc) => _reportToServer('SAFE', loc, const []));
+    if (!await _ensureSession()) {
+      if (await serverFuture) {
+        if (!hasActiveSos) {
+          _setMyStatus(MeshStatus.guvende, 1);
+          _emitNotice(
+            MeshNotice(
+              MeshNoticeKind.success,
+              'Güvende olduğun internet üzerinden merkeze iletildi.',
+            ),
+          );
+          return null;
+        }
+        return 'Merkeze "güvendeyim" iletildi. Karta bağlanınca tekrar bas ki '
+            'yardım çağrın kurtarıcıların listesinden de düşsün.';
+      }
+      return _error ?? 'Karta bağlanılamadı.';
+    }
     final secret = hasActiveSos ? _mySos!.secretHex : null;
     final reply = await _request(
       MeshCommands.safe(secret),
@@ -820,6 +858,36 @@ class MeshController extends ChangeNotifier {
       return translateCardError(reply.message) ?? 'İşlem yapılamadı.';
     }
     return 'Kart cevap vermedi. Tekrar dene.';
+  }
+
+  Future<GeoPoint?> _currentLocation(Duration timeout) async {
+    try {
+      return await location?.current(timeout: timeout);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Sunucuya kayıt; hata fırlatmaz. `meshId` sayesinde sunucu bu kaydı MERKEZ kartından
+  /// gelen kayıtla aynı kişi sayar (çift sayım olmaz).
+  Future<bool> _reportToServer(
+    String status,
+    GeoPoint? loc,
+    List<String> needs,
+  ) async {
+    final report = serverReport;
+    if (report == null) return false;
+    try {
+      return await report({
+        'status': status,
+        'lat': loc?.lat,
+        'lng': loc?.lng,
+        'needs': needs,
+        if (_person.isNotEmpty) 'meshId': _person,
+      });
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Kapanmış SOS kartını ekrandan kaldırır.
