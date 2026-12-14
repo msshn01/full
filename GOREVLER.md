@@ -161,7 +161,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [ ] P0 — Kriz görünümü:
   - Güvende / yardım bekleyen sayıları ve haritası
   - Acil talep kuyruğu
-- [ ] P1 — Duyuru yayınlama (`POST /api/announcements`)
+- [x] P1 — Duyuru yayınlama (`POST /api/announcements`)
 - [ ] P1 — İstatistikler: kategori dağılımı, mahalle bazlı yoğunluk
 
 ---

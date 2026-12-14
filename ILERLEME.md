@@ -18,7 +18,7 @@ Herkes yalnızca **kendi bölümünü** günceller. Bu dosya merge çakışmalar
 | Günlük kısım + arayüz | Emircan | ⏳ Başlamadı | |
 | İhbar | İzzet | ⏳ Başlamadı | |
 | Acil durum | Musa | ⏳ Başlamadı | |
-| Panel + LLM | Temel | ⏳ Başlamadı | |
+| Panel + LLM | Temel | 🔨 Devam ediyor | Asistan + duyurular hazır |
 
 Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Engellendi
 
@@ -73,9 +73,10 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 ## Temel — Web paneli + LLM
 
-**Şu an:** Asistan gerçek Gemini ile test edildi (8 demo sorusu, hepsi başarılı). AÇIK KONU: Spring AI araç kullanırken ayardaki ana modeli (gemini-2.5-flash) değil kendi varsayılanını (gemini-3.5-flash-lite) kullanıyordu; düzeltme yazıldı (model her istekte açıkça gönderiliyor) ama canlı testle doğrulanmadı. Sıradaki: bu doğrulama → Supabase bağlantısı (server/.env: DB_URL/DB_USER/DB_PASSWORD boş) → duyurular API + panel → RAG.
+**Şu an:** Duyurular (API + panel formu) bitti; model sorunu çözüldü. Sıradaki: Supabase bağlantısı (server/.env: DB_URL/DB_USER/DB_PASSWORD hâlâ boş/yer tutucu) → RAG → panel ihbar haritası → Günaydın brifingi.
 
 **Log:**
+- 13:33 — Duyurular: `GET /api/announcements?limit=` (herkese açık, en yeni önce), `POST /api/announcements` (`@AdminOnly`, `{title, body, level}`; WARNING/EMERGENCY tüm cihazlara push, push hatası yayını bozmaz). Panel: duyuru formu (seviye seçimi, push onayı) + son duyurular listesi. Model konusu çözüldü: Google `gemini-2.5-flash` isteklerini kendisi `gemini-3.5-flash-lite`'a yönlendiriyor (doğrudan API ile doğrulandı); varsayılan ana model artık `gemini-3.5-flash-lite`, yedek `gemini-3-flash-preview`. Model seçimi `defaultOptions.mutate().model(...)` ile; canlı testte ana/yedek geçişi (429 → yedek) doğrulandı. Sunucu 14, Flutter 4 test geçti.
 - 13:17 — Canlı Gemini testi (`AssistantGeminiLiveTest`, `-Dlive=true`, H2 ile, Supabase'siz): 8/8 soru yedeğe düşmeden cevaplandı. Düzeltilenler: anahtarsız sunucu açılmıyordu (embedding project-id hatası + ChatClient.Builder), Gemini 503'te tek soru 6+ dk sürüyordu (retry 2 deneme + yedek model zinciri `app.ai.fallback-models`), model ayarı `spring.ai.google.genai.chat.model`. Rapor: `server/target/live-assistant-report.md`.
 - 12:41 — Asistan veritabanı araçları (sadece okuma): `getRecentReports`, `getNearestAssemblyPoints` (kullanıcı konumuna göre mesafe + yol tarifi linki), `getAnnouncements`, `getCityStatus`; cevapta `sources[]` doluyor. Flutter: `core/location_service.dart`, asistan konum gönderiyor. `seed.sql` UTF-8 okuması düzeltildi. Sunucu 10 test geçti.
 - 12:36 — Asistan ekran yönlendirme: LLM araçları `suggestScreen`, `prepareReportDraft`, `suggestLink` → `actions[]` (NAVIGATE / OPEN_URL / CALL). Flutter: `core/app_navigator.dart` + kabukta sekme geçişi. Sunucu 6, Flutter 3 test geçti.
@@ -83,6 +84,7 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 - 11:47 — Ortak iskelet: `server/` (Spring Boot 4.2, common paketi, city-mode + devices uçları, schema/seed SQL), `app/` (Flutter: core, kabuk, alt menü, kriz teması, panel sayfasında kriz modu butonu), `triage/` (FastAPI + kural tabanlı triyaj + eğitim betiği).
 
 **Diğerlerine hazır olanlar:**
+- **YENİ — Duyurular:** `GET /api/announcements?limit=5` → `[{id, title, body, level: INFO|WARNING|EMERGENCY, createdAt}]`, en yeni önce. Emircan: ana sayfa banner'ı bunu kullanabilir. Spring içinden: `AnnouncementService.latest(limit)`. Flutter modeli: `features/panel/announcements/announcement.dart` (`Announcement.fromJson`).
 - Spring: `CityModeService.current()` / `isCrisis()`, `@AdminOnly`, `Headers.DEVICE_ID`, `PushService.broadcast(...)`, `GlobalExceptionHandler`
 - Flutter: `ApiClient.instance` (get/post/put/patch/multipart), `CityModeService` (provider), `Report` modeli, `ReportCategories`
 - Python: `POST /triage` kural tabanlı çalışıyor; model eğitilince otomatik yüklenir
