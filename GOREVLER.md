@@ -170,7 +170,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [x] P1 — Dijital ikiz A: yol durumu (buz / kar / ıslak), tahmini trafik, mahalle riski haritası (`GET /api/panel/twin`, `GET /api/map/layers`)
 - [x] P1 — Dijital ikiz B: deprem simülasyonu (1992 Erzincan + varsayımsal senaryolar, `POST /api/panel/twin/simulate`)
 - [x] P2 — Dijital ikiz C: geçmişi oynatma (`?at=` + `GET /api/panel/twin/timeline`, zaman çubuğu)
-- [ ] P2 — Dijital ikiz D: panelden elle yol işaretleme (kapalı / buzlu) + asistan aracı `getRoadConditions`
+- [x] P2 — Dijital ikiz D: panelden elle yol işaretleme (kapalı / buzlu) + asistan aracı `getRoadConditions`
 
 ---
 
