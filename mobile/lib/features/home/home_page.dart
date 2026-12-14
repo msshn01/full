@@ -123,7 +123,9 @@ class _HomePageState extends State<HomePage> {
       onRefresh: _refresh,
       child: ListView(
         controller: _scrollController,
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
         padding: const EdgeInsets.only(bottom: AppSpacing.xl),
         children: [
           ErzincanHeroHeader(
@@ -137,27 +139,34 @@ class _HomePageState extends State<HomePage> {
             prayerFuture: _prayer,
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              0,
+            ),
             child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 340),
+              // Kısa ve hafif geçiş: büyük içerikte ölçekleme (Scale) kasma yapıyordu.
+              duration: const Duration(milliseconds: 220),
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeInCubic,
+              // Eski içerik üstte kalmasın, yeni içerik hemen yerleşsin.
+              layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.topCenter,
+                children: [...previous, ?current],
+              ),
               transitionBuilder: (child, animation) {
                 final isIncoming = child.key == ValueKey(_selected);
-                final dx = isIncoming ? 0.08 * _slideDirection : -0.05 * _slideDirection;
+                final dx = isIncoming
+                    ? 0.05 * _slideDirection
+                    : -0.03 * _slideDirection;
                 final slide = Tween<Offset>(
                   begin: Offset(dx, 0),
                   end: Offset.zero,
-                ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic));
-                final scale = Tween<double>(begin: 0.985, end: 1.0).animate(
-                  CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-                );
+                ).animate(animation);
                 return FadeTransition(
                   opacity: animation,
-                  child: SlideTransition(
-                    position: slide,
-                    child: ScaleTransition(scale: scale, child: child),
-                  ),
+                  child: SlideTransition(position: slide, child: child),
                 );
               },
               child: KeyedSubtree(
@@ -176,9 +185,8 @@ class _HomePageState extends State<HomePage> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Önemli duyuru ve hava uyarıları (varsa en üstte görünür)
-          AnnouncementsBanner(future: _announcements),
-          WeatherWarnings(future: _weather),
+          // Tek uyarı alanı: duyuru ve hava uyarılarından yalnız en önemlisi, bir kez.
+          HomeAlert(announcements: _announcements, weather: _weather),
           // Sade, tek bakışta okunabilir özet kartları
           HomeOverviewGrid(
             now: now,
@@ -213,34 +221,26 @@ class _HomePageState extends State<HomePage> {
         ...switch (_selected) {
           HomeCategory.overview => const <Widget>[],
           HomeCategory.weather => [
-              WeatherWarnings(future: _weather),
-              WeatherCard(future: _weather, onRetry: _reload),
-              const SizedBox(height: AppSpacing.md),
-              AirQualityCard(future: _air, onRetry: _reload),
-            ],
-          HomeCategory.roads => [
-              RoadsCard(future: _roads, onRetry: _reload),
-            ],
-          HomeCategory.outages => [
-              OutagesCard(future: _outages),
-            ],
+            WeatherWarnings(future: _weather),
+            WeatherCard(future: _weather, onRetry: _reload),
+            const SizedBox(height: AppSpacing.md),
+            AirQualityCard(future: _air, onRetry: _reload),
+          ],
+          HomeCategory.roads => [RoadsCard(future: _roads, onRetry: _reload)],
+          HomeCategory.outages => [OutagesCard(future: _outages)],
           HomeCategory.quakes => [
-              EarthquakeCard(future: _quakes, onRetry: _reload),
-            ],
-          HomeCategory.transit => [
-              TransitCard(future: _transit),
-            ],
-          HomeCategory.pharmacies => [
-              PharmaciesCard(future: _pharmacies),
-            ],
+            EarthquakeCard(future: _quakes, onRetry: _reload),
+          ],
+          HomeCategory.transit => [TransitCard(future: _transit)],
+          HomeCategory.pharmacies => [PharmaciesCard(future: _pharmacies)],
           HomeCategory.prayer => [
-              PrayerCard(future: _prayer, onRetry: _reload),
-            ],
+            PrayerCard(future: _prayer, onRetry: _reload),
+          ],
           HomeCategory.city => [
-              EventsCard(future: _events),
-              const SizedBox(height: AppSpacing.md),
-              NewsCard(future: _news, onRetry: _reload),
-            ],
+            EventsCard(future: _events),
+            const SizedBox(height: AppSpacing.md),
+            NewsCard(future: _news, onRetry: _reload),
+          ],
         },
       ],
     );
@@ -275,11 +275,18 @@ class _FocusedCategoryBar extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.arrow_back_rounded, size: 19, color: scheme.primary),
+                  Icon(
+                    Icons.arrow_back_rounded,
+                    size: 19,
+                    color: scheme.primary,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Özete dön',
-                    style: text.labelLarge?.copyWith(color: scheme.primary, fontSize: 14.5),
+                    style: text.labelLarge?.copyWith(
+                      color: scheme.primary,
+                      fontSize: 14.5,
+                    ),
                   ),
                 ],
               ),

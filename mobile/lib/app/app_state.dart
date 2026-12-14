@@ -74,6 +74,7 @@ class AppState extends ChangeNotifier {
   static const _nameKey = 'user_name';
   static const _phoneKey = 'user_phone';
   static const _skippedKey = 'register_skipped';
+  static const _seenAnnouncementsKey = 'seen_announcements';
   static const _neighborhoodKey = 'user_neighborhood';
   static const _bloodTypeKey = 'user_blood_type';
   static const _iceNameKey = 'ice_name';
@@ -95,6 +96,13 @@ class AppState extends ChangeNotifier {
   bool _notifyQuakes = true;
   bool _notifyWeather = true;
   bool _notifyOutages = true;
+
+  // Ana sayfa uyarıları "bir kez" gösterilir:
+  // - Önceki açılışlarda gösterilmiş duyurular bir daha çıkmaz (acil duyurular hariç).
+  // - Kapatılan uyarı bu oturumda bir daha çıkmaz (kategori değişince geri gelmez).
+  Set<String> _announcementsSeenBefore = {};
+  final Set<String> _shownThisSession = {};
+  final Set<String> _dismissedAlerts = {};
 
   CityMode get cityMode => _cityMode;
   bool get isCrisis => _cityMode == CityMode.crisis;
@@ -133,14 +141,22 @@ class AppState extends ChangeNotifier {
       );
       final name = _prefs?.getString(_nameKey);
       final phone = _prefs?.getString(_phoneKey);
-      if (name != null && phone != null) _user = UserProfile(name: name, phone: phone);
+      if (name != null && phone != null) {
+        _user = UserProfile(name: name, phone: phone);
+      }
       _skippedRegister = _prefs?.getBool(_skippedKey) ?? false;
+      _announcementsSeenBefore =
+          (_prefs?.getStringList(_seenAnnouncementsKey) ?? const <String>[])
+              .toSet();
 
       _neighborhood = _prefs?.getString(_neighborhoodKey);
       _bloodType = _prefs?.getString(_bloodTypeKey);
       final iceName = _prefs?.getString(_iceNameKey);
       final icePhone = _prefs?.getString(_icePhoneKey);
-      if (iceName != null && icePhone != null && iceName.isNotEmpty && icePhone.isNotEmpty) {
+      if (iceName != null &&
+          icePhone != null &&
+          iceName.isNotEmpty &&
+          icePhone.isNotEmpty) {
         _emergencyContact = EmergencyContact(name: iceName, phone: icePhone);
       }
       _notifyQuakes = _prefs?.getBool(_notifyQuakesKey) ?? true;
@@ -226,6 +242,31 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Bu duyuru/uyarı ana sayfada gösterilebilir mi?
+  bool canShowAlert(String key, {bool urgent = false}) {
+    if (urgent) return true; // acil duyuru her zaman görünür, kapatılamaz
+    if (_dismissedAlerts.contains(key)) return false;
+    return !_announcementsSeenBefore.contains(key);
+  }
+
+  /// Duyuru ekranda gösterildi: sonraki açılışlarda bir daha çıkmaz.
+  void markAlertShown(String key) {
+    if (!_shownThisSession.add(key)) return;
+    final all = {..._announcementsSeenBefore, ..._shownThisSession}.toList();
+    // Liste sınırsız büyümesin.
+    _prefs?.setStringList(
+      _seenAnnouncementsKey,
+      all.length > 200 ? all.sublist(all.length - 200) : all,
+    );
+  }
+
+  /// Kullanıcı uyarıyı kapattı: bu oturumda da bir daha çıkmaz.
+  void dismissAlert(String key) {
+    _dismissedAlerts.add(key);
+    markAlertShown(key);
+    notifyListeners();
+  }
+
   /// Kayıt bilgilerini siler ve kayıt ekranına döner.
   void signOut() {
     _user = null;
@@ -237,6 +278,11 @@ class AppState extends ChangeNotifier {
     _prefs?.remove(_phoneKey);
     _prefs?.remove(_skippedKey);
     _prefs?.remove(_neighborhoodKey);
+    // Yeni kayıtta uyarılar yine birer kez gösterilsin.
+    _prefs?.remove(_seenAnnouncementsKey);
+    _announcementsSeenBefore = {};
+    _shownThisSession.clear();
+    _dismissedAlerts.clear();
     _prefs?.remove(_bloodTypeKey);
     _prefs?.remove(_iceNameKey);
     _prefs?.remove(_icePhoneKey);
