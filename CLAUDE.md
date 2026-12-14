@@ -200,8 +200,8 @@ Ekranını yönlendirmeye hazır hale getirmek her ekran sahibinin işidir (Emir
 
 ```
 POST /triage
-istek: { "text": "...", "imageUrl": "...?", "lat": 39.75, "lng": 39.49, "mode": "NORMAL" | "CRISIS" }
-cevap: { "category": "...", "urgency": 1-5, "department": "...", "confidence": 0.0-1.0, "reasons": ["..."] }
+istek: { "text": "...", "imageUrl": "...?", "lat": 39.75, "lng": 39.49, "mode": "NORMAL" | "CRISIS", "emergency": false }
+cevap: { "category": "...", "urgency": 1-5, "department": "...", "confidence": 0.0-1.0, "reasons": ["..."], "source": "MODEL" | "LLM" | "RULES", "reviewRequired": false }
 
 GET /health → { "status": "ok" }
 ```
@@ -216,6 +216,7 @@ GET /health → { "status": "ok" }
 - `reasons[]` alanında neden bu puanın verildiği yazılır. Jüriye açıklanabilirlik gösterilir.
 
 **Yedekleme zinciri** (Spring tarafında; demo çökmez):
+0. Kriz modu, `emergency: true` veya tehlike ifadesi: Python servisi yerel Gemma 3 4B ile sınıflandırır. Bu yol `source: "LLM"`, kalibre edilmemiş `confidence: 0` döner; Spring bunu düşük güvenli klasik model tahmini sanmamalı. Ollama yoksa Python kurallara döner ve `reviewRequired: true` yapar.
 1. Python modeli çalışıyorsa ve `confidence` ≥ 0.6 ise onun sonucu kullanılır. `source: "MODEL"`
 2. Python servisi kapalıysa ya da güven düşükse Gemini sınıflandırması kullanılır. `source: "LLM"`
 3. O da olmazsa anahtar kelime kuralları devreye girer. `source: "RULES"`
@@ -229,8 +230,9 @@ GET /health → { "status": "ok" }
 ## LLM asistan tasarımı
 
 - **Sağlayıcı değiştirilebilir:** `application.yml` içinde `app.ai.provider: gemini` var.
-  - **Yerel model (Ollama, `qwen2.5:3b`) eklendi.** Kullanıcı asistan ekranından **Gemini** ya da **Yerel model** seçer. **KVKK** gerekçesiyle veri dışarı çıkmasın istenirse yerel model kullanılır.
-  - İkisini birden açmak için: `AI_CHAT=google-genai` + `OLLAMA_ENABLED=true` (önce `ollama pull qwen2.5:3b`).
+  - **Yerel asistan modeli (Ollama, `gemma3:4b`) eklendi.** Kullanıcı asistan ekranından **Gemini** ya da **Yerel model** seçer. **KVKK** gerekçesiyle veri dışarı çıkmasın istenirse yerel model kullanılır. Acil triyaj da aynı modeli kullanır.
+  - İkisini birden açmak için: `AI_CHAT=google-genai` + `OLLAMA_ENABLED=true` (önce `ollama pull gemma3:4b`).
+  - Gemma 3'ün Ollama sürümü native araç çağrısı kabul etmediğinden yerel asistan ilgili salt okunur şehir verisini önce sunucudan alır ve isteme ekler; Gemini araçları kullanmaya devam eder.
   - Gemini seçiliyse ve hata verirse sırayla yedek Gemini modeli, sonra yerel model denenir. Yerel model seçiliyse Gemini'ye **hiç** geçilmez.
   - Kodda sağlayıcıya özel bağımlılık olmaz. Spring AI'ın `ChatClient` soyutlaması kullanılır.
 - **Araçlar (function calling):** Diğer alanların Spring servis metotları `@Tool` olarak sarılır.

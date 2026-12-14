@@ -10,7 +10,7 @@ import '../ui/tokens.dart';
 import '../ui/widgets.dart';
 
 /// Dijital ikizde deprem senaryosu: hazır senaryo ya da büyüklük / derinlik / saat / merkez üssü seçilir,
-/// sunucu (`POST /api/panel/twin/simulate`) mahalle mahalle şiddet, hasar ve ihtiyaç tahmini döner.
+/// sunucu (`POST /api/panel/twin/simulate`) mahalle bazında doğrulanmamış demo göstergeleri döner.
 /// Hiçbir şey kaydedilmez, vatandaşlara bildirim gitmez.
 class QuakeView extends StatefulWidget {
   const QuakeView({super.key, required this.twin, required this.client});
@@ -56,7 +56,8 @@ class _QuakeViewState extends State<QuakeView> {
       'localHour': _hour,
     };
     try {
-      final json = await widget.client.post('/api/panel/twin/simulate', body) as Map<String, dynamic>;
+      final json = await widget.client.post('/api/panel/twin/simulate', body)
+          as Map<String, dynamic>;
       if (!mounted) return;
       setState(() {
         _result = QuakeResult.fromJson(json);
@@ -66,7 +67,9 @@ class _QuakeViewState extends State<QuakeView> {
       if (!mounted) return;
       setState(() {
         _running = false;
-        _error = e is ApiException ? 'Senaryo çalıştırılamadı: ${e.message}' : 'Sunucuya ulaşılamadı.';
+        _error = e is ApiException
+            ? 'Senaryo çalıştırılamadı: ${e.message}'
+            : 'Sunucuya ulaşılamadı.';
       });
     }
   }
@@ -97,7 +100,8 @@ class _QuakeViewState extends State<QuakeView> {
     final r = _result;
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 980;
-      final side = SizedBox(width: wide ? 360 : double.infinity, child: _side(r));
+      final side =
+          SizedBox(width: wide ? 360 : double.infinity, child: _side(r));
       final map = _map(r);
       final bodyHeight = wide ? math.max(c.maxHeight - 40, 560.0) : 1100.0;
       return SingleChildScrollView(
@@ -113,7 +117,11 @@ class _QuakeViewState extends State<QuakeView> {
               child: wide
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [Expanded(child: map), const SizedBox(width: Pt.gap), side],
+                      children: [
+                        Expanded(child: map),
+                        const SizedBox(width: Pt.gap),
+                        side
+                      ],
                     )
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -137,39 +145,37 @@ class _QuakeViewState extends State<QuakeView> {
     final s = r?.scenario;
     final tiles = [
       KpiTile(
-        label: 'Şehir merkezinde şiddet',
+        label: 'Temsili şiddet göstergesi',
         value: s == null ? '—' : s.cityCenterRoman,
         hint: s == null
             ? 'Hesaplanıyor'
-            : 'MMI ${s.cityCenterMmi.toStringAsFixed(1)} · ${t.severeNeighborhoods} mahallede VIII+',
+            : 'Demo ölçeği ${s.cityCenterMmi.toStringAsFixed(1)} · doğrulanmamış',
         tone: s == null ? null : quakeColor(s.cityCenterMmi),
         icon: Icons.vibration,
       ),
       KpiTile(
-        label: 'Enkaz altında kalma riski',
+        label: 'Enkaz etkisi · demo',
         value: r == null ? '—' : '≈${approx(t.trapped)}',
-        hint: 'Arama kurtarma gerektirebilecek kişi',
+        hint: 'Varsayımsal kişi sayısı; saha tahmini değil',
         tone: t.trapped > 0 ? Pt.danger : null,
         icon: Icons.construction_outlined,
       ),
       KpiTile(
-        label: 'Yaralı (tahmini)',
+        label: 'Yaralı sayısı · demo',
         value: r == null ? '—' : '≈${approx(t.injured)}',
-        hint: 'Sağlık ekipleri için ön hesap',
+        hint: 'Doğrulanmamış senaryo varsayımı',
         tone: t.injured > 0 ? Pt.warning : null,
         icon: Icons.healing_outlined,
       ),
       KpiTile(
-        label: 'Barınma ihtiyacı',
+        label: 'Barınma ihtiyacı · demo',
         value: r == null ? '—' : '≈${approx(t.needShelter)}',
-        hint: t.shelterGap > 0
-            ? 'Toplanma alanları ${t.shelterCapacity} kişilik · ≈${approx(t.shelterGap)} eksik'
-            : 'Toplanma alanları yeterli',
-        tone: t.shelterGap > 0 ? Pt.danger : null,
+        hint: 'Barınma kapasitesi / açığı bilinmiyor',
+        tone: null,
         icon: Icons.night_shelter_outlined,
       ),
       KpiTile(
-        label: 'Enkaz riskli yol',
+        label: 'İnceleme adayı yol · demo',
         value: r == null ? '—' : '${t.roadsHighRisk}',
         hint: '${widget.twin.roads.length} ana yol parçasından',
         tone: t.roadsHighRisk > 0 ? Pt.danger : null,
@@ -189,7 +195,9 @@ class _QuakeViewState extends State<QuakeView> {
   // ---------------------------------------------------------------- Harita
 
   Widget _map(QuakeResult? r) {
-    final hoodImpact = {for (final h in r?.neighborhoods ?? const <QuakeHood>[]) h.id: h};
+    final hoodImpact = {
+      for (final h in r?.neighborhoods ?? const <QuakeHood>[]) h.id: h
+    };
     final areas = [
       for (final n in widget.twin.neighborhoods)
         if (hoodImpact[n.id] case final h?)
@@ -205,10 +213,22 @@ class _QuakeViewState extends State<QuakeView> {
       for (final road in widget.twin.roads)
         if (road.points.length >= 2)
           switch (r?.roads[road.id]?.risk) {
-            'HIGH' =>
-              MapLine(id: road.id, points: road.points, color: const Color(0xFF7A1010), width: 2.5, dashed: true),
-            'MEDIUM' => MapLine(id: road.id, points: road.points, color: const Color(0xFFE5730F), width: 3),
-            _ => MapLine(id: road.id, points: road.points, color: const Color(0xFF8C9196), width: 2.5),
+            'HIGH' => MapLine(
+                id: road.id,
+                points: road.points,
+                color: const Color(0xFF7A1010),
+                width: 2.5,
+                dashed: true),
+            'MEDIUM' => MapLine(
+                id: road.id,
+                points: road.points,
+                color: const Color(0xFFE5730F),
+                width: 3),
+            _ => MapLine(
+                id: road.id,
+                points: road.points,
+                color: const Color(0xFF8C9196),
+                width: 2.5),
           },
     ];
     final pins = <MapPin>[
@@ -216,17 +236,23 @@ class _QuakeViewState extends State<QuakeView> {
         MapPin(
           lat: a.point.latitude,
           lng: a.point.longitude,
-          color: (a.loadRatio ?? 0) > 1 ? Pt.danger : Pt.success,
+          color: a.loadRatio == null
+              ? Pt.ink3
+              : a.loadRatio! > 1
+                  ? Pt.danger
+                  : Pt.success,
           square: true,
           size: 13,
-          tooltip: '${a.name}\n${a.demand} kişi bekleniyor · kapasite ${a.capacity ?? '?'}',
+          tooltip:
+              '${a.name}\n${a.demand} temsili yük · toplanma kapasitesi ${a.capacity ?? '?'}',
         ),
       MapPin(
         lat: _epicenter.latitude,
         lng: _epicenter.longitude,
         color: Pt.ink,
         size: 20,
-        tooltip: 'Merkez üssü · M${_magnitude.toStringAsFixed(1)}, ${_depth.round()} km',
+        tooltip:
+            'Merkez üssü · M${_magnitude.toStringAsFixed(1)}, ${_depth.round()} km',
       ),
     ];
     final legend = Column(
@@ -236,18 +262,29 @@ class _QuakeViewState extends State<QuakeView> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (v, l) in const [(5.5, '≤V'), (6.5, 'VI'), (7.5, 'VII'), (8.5, 'VIII'), (9.5, 'IX+')])
+            for (final (v, l) in const [
+              (5.5, '≤V'),
+              (6.5, 'VI'),
+              (7.5, 'VII'),
+              (8.5, 'VIII'),
+              (9.5, 'IX+')
+            ])
               LegendItem(color: quakeColor(v), label: l, square: true),
           ],
         ),
         const SizedBox(height: 5),
-        const Row(
-          mainAxisSize: MainAxisSize.min,
+        const Wrap(
+          spacing: 6,
+          runSpacing: 6,
           children: [
             LegendItem(color: Pt.ink, label: 'Merkez üssü'),
-            LegendItem(color: Color(0xFF7A1010), label: 'Enkaz riski', line: true),
+            LegendItem(
+                color: Color(0xFF7A1010),
+                label: 'İnceleme adayı · demo',
+                line: true),
             LegendItem(color: Color(0xFFE5730F), label: 'Kısmi', line: true),
-            LegendItem(color: Pt.danger, label: 'Dolu alan', square: true),
+            LegendItem(
+                color: Pt.danger, label: 'Kapasite aşımı · demo', square: true),
           ],
         ),
       ],
@@ -263,7 +300,10 @@ class _QuakeViewState extends State<QuakeView> {
           if (_running)
             const Padding(
               padding: EdgeInsets.only(right: 10),
-              child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              child: SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2)),
             ),
           _picking
               ? FilledButton.icon(
@@ -307,14 +347,20 @@ class _QuakeViewState extends State<QuakeView> {
                   dark: true,
                   radius: Pt.radiusPill,
                   blur: 18,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.my_location_rounded, color: Colors.white, size: 15),
+                      Icon(Icons.my_location_rounded,
+                          color: Colors.white, size: 15),
                       SizedBox(width: 8),
-                      Text('Depremin merkez üssü için haritada bir noktaya tıklayın',
-                          style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500)),
+                      Text(
+                          'Depremin merkez üssü için haritada bir noktaya tıklayın',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500)),
                     ],
                   ),
                 ),
@@ -328,7 +374,9 @@ class _QuakeViewState extends State<QuakeView> {
   // ---------------------------------------------------------------- Yan panel
 
   Widget _side(QuakeResult? r) {
-    final hood = _selectedHood == null ? null : r?.neighborhoods.where((h) => h.id == _selectedHood).firstOrNull;
+    final hood = _selectedHood == null
+        ? null
+        : r?.neighborhoods.where((h) => h.id == _selectedHood).firstOrNull;
     return Surface(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
       child: ListView(
@@ -336,16 +384,22 @@ class _QuakeViewState extends State<QuakeView> {
           _controls(),
           const Divider(height: 28, color: Pt.border),
           if (_error != null) ...[
-            Text(_error!, style: const TextStyle(color: Pt.danger, fontSize: 12.5)),
+            Text(_error!,
+                style: const TextStyle(color: Pt.danger, fontSize: 12.5)),
             const SizedBox(height: 10),
           ],
-          if (hood != null) _hoodDetail(hood) else if (r != null) _priorities(r),
+          if (hood != null)
+            _hoodDetail(hood)
+          else if (r != null)
+            _priorities(r),
           if (r != null) ...[
             const SizedBox(height: 14),
             for (final n in r.notes)
               Padding(
                 padding: const EdgeInsets.only(top: 3),
-                child: Text('• $n', style: const TextStyle(fontSize: 11, color: Pt.ink3, height: 1.35)),
+                child: Text('• $n',
+                    style: const TextStyle(
+                        fontSize: 11, color: Pt.ink3, height: 1.35)),
               ),
           ],
         ],
@@ -357,7 +411,8 @@ class _QuakeViewState extends State<QuakeView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Senaryo', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+        const Text('Senaryo',
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
         const SizedBox(height: 8),
         Wrap(
           spacing: 6,
@@ -380,25 +435,57 @@ class _QuakeViewState extends State<QuakeView> {
           ],
         ),
         const SizedBox(height: 12),
-        _slider('Büyüklük', 'M${_magnitude.toStringAsFixed(1)}', _magnitude, 4.5, 7.8, 33,
-            (v) => setState(() => _magnitude = v), (v) => _custom(() => _magnitude = v)),
-        _slider('Derinlik', '${_depth.round()} km', _depth, 2, 40, 38, (v) => setState(() => _depth = v),
+        _slider(
+            'Büyüklük',
+            'M${_magnitude.toStringAsFixed(1)}',
+            _magnitude,
+            4.5,
+            7.8,
+            33,
+            (v) => setState(() => _magnitude = v),
+            (v) => _custom(() => _magnitude = v)),
+        _slider(
+            'Derinlik',
+            '${_depth.round()} km',
+            _depth,
+            2,
+            40,
+            38,
+            (v) => setState(() => _depth = v),
             (v) => _custom(() => _depth = v)),
-        _slider('Saat', '${_hour.toString().padLeft(2, '0')}:00', _hour.toDouble(), 0, 23, 23,
-            (v) => setState(() => _hour = v.round()), (v) => _custom(() => _hour = v.round())),
+        _slider(
+            'Saat',
+            '${_hour.toString().padLeft(2, '0')}:00',
+            _hour.toDouble(),
+            0,
+            23,
+            23,
+            (v) => setState(() => _hour = v.round()),
+            (v) => _custom(() => _hour = v.round())),
         Text(
           'Merkez üssü: ${_epicenter.latitude.toStringAsFixed(3)}, ${_epicenter.longitude.toStringAsFixed(3)}',
-          style: const TextStyle(fontSize: 11.5, color: Pt.ink3, fontFeatures: Pt.tabular),
+          style: const TextStyle(
+              fontSize: 11.5, color: Pt.ink3, fontFeatures: Pt.tabular),
         ),
       ],
     );
   }
 
-  Widget _slider(String label, String value, double v, double min, double max, int divisions,
-      ValueChanged<double> onChanged, ValueChanged<double> onChangeEnd) {
+  Widget _slider(
+      String label,
+      String value,
+      double v,
+      double min,
+      double max,
+      int divisions,
+      ValueChanged<double> onChanged,
+      ValueChanged<double> onChangeEnd) {
     return Row(
       children: [
-        SizedBox(width: 66, child: Text(label, style: const TextStyle(fontSize: 12.5, color: Pt.ink2))),
+        SizedBox(
+            width: 66,
+            child: Text(label,
+                style: const TextStyle(fontSize: 12.5, color: Pt.ink2))),
         Expanded(
           child: Slider(
             value: v.clamp(min, max),
@@ -413,18 +500,25 @@ class _QuakeViewState extends State<QuakeView> {
           width: 52,
           child: Text(value,
               textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, fontFeatures: Pt.tabular)),
+              style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: Pt.tabular)),
         ),
       ],
     );
   }
 
   Widget _priorities(QuakeResult r) {
-    final top = r.neighborhoods.where((h) => h.trapped > 0 || h.mmi >= 7).take(6).toList();
+    final top = r.neighborhoods
+        .where((h) => h.trapped > 0 || h.mmi >= 7)
+        .take(6)
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Öncelikler', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+        const Text('Öncelikler',
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
         const SizedBox(height: 6),
         for (final (i, p) in r.priorities.indexed)
           Padding(
@@ -436,19 +530,27 @@ class _QuakeViewState extends State<QuakeView> {
                   width: 20,
                   height: 20,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: Pt.dangerSoft, borderRadius: BorderRadius.circular(5)),
+                  decoration: BoxDecoration(
+                      color: Pt.dangerSoft,
+                      borderRadius: BorderRadius.circular(5)),
                   child: Text('${i + 1}',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Pt.danger)),
+                      style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Pt.danger)),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: Text(p, style: const TextStyle(fontSize: 12.5, height: 1.4))),
+                Expanded(
+                    child: Text(p,
+                        style: const TextStyle(fontSize: 12.5, height: 1.4))),
               ],
             ),
           ),
         if (top.isNotEmpty) ...[
           const SizedBox(height: 14),
-          const Text('En çok etkilenen mahalleler',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Pt.ink2)),
+          const Text('Temsili inceleme sırası',
+              style: TextStyle(
+                  fontWeight: FontWeight.w600, fontSize: 13, color: Pt.ink2)),
           const SizedBox(height: 4),
           for (final h in top)
             InkWell(
@@ -459,9 +561,15 @@ class _QuakeViewState extends State<QuakeView> {
                   children: [
                     _MmiBadge(h.mmi, h.mmiRoman),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(h.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
-                    Text('≈${approx(h.trapped)} kişi',
-                        style: const TextStyle(fontSize: 12, color: Pt.ink3, fontFeatures: Pt.tabular)),
+                    Expanded(
+                        child: Text(h.name,
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w500))),
+                    Text('≈${approx(h.trapped)} kişi · demo',
+                        style: const TextStyle(
+                            fontSize: 12,
+                            color: Pt.ink3,
+                            fontFeatures: Pt.tabular)),
                     const Icon(Icons.chevron_right, size: 16, color: Pt.ink3),
                   ],
                 ),
@@ -476,13 +584,20 @@ class _QuakeViewState extends State<QuakeView> {
     final rows = <(String, String)>[
       ('Merkez üssüne uzaklık', '${h.distanceKm.toStringAsFixed(1)} km'),
       ('Nüfus (tahmini)', '${h.population}'),
-      ('Ağır hasarlı bina payı', '%${(h.heavyDamageShare * 100).toStringAsFixed(1)}'),
-      ('Orta hasarlı bina payı', '%${(h.moderateDamageShare * 100).toStringAsFixed(1)}'),
-      ('Enkaz altında kalma riski', '≈${approx(h.trapped)} kişi'),
-      ('Yaralı', '≈${approx(h.injured)} kişi'),
-      ('Barınma ihtiyacı', '≈${approx(h.needShelter)} kişi'),
-      if (h.assignedAssembly != null) ('Yönlendirilecek alan', h.assignedAssembly!),
-      ('Öncelik sırası', '${h.rank}.'),
+      (
+        'Ağır hasar payı · varsayım',
+        '%${(h.heavyDamageShare * 100).toStringAsFixed(1)}'
+      ),
+      (
+        'Orta hasar payı · varsayım',
+        '%${(h.moderateDamageShare * 100).toStringAsFixed(1)}'
+      ),
+      ('Enkaz etkisi · demo', '≈${approx(h.trapped)} kişi · demo'),
+      ('Yaralı · demo', '≈${approx(h.injured)} kişi'),
+      ('Barınma ihtiyacı · demo', '≈${approx(h.needShelter)} kişi'),
+      if (h.assignedAssembly != null)
+        ('Kuş uçuşu en yakın alan', h.assignedAssembly!),
+      ('Temsili inceleme sırası', '${h.rank}.'),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -495,8 +610,11 @@ class _QuakeViewState extends State<QuakeView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${h.name} Mahallesi', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                  Text('Şiddet ${h.mmiRoman} (MMI ${h.mmi.toStringAsFixed(1)})',
+                  Text('${h.name} Mahallesi',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 15)),
+                  Text(
+                      'Temsili gösterge ${h.mmiRoman} (${h.mmi.toStringAsFixed(1)})',
                       style: const TextStyle(fontSize: 12, color: Pt.ink3)),
                 ],
               ),
@@ -516,11 +634,17 @@ class _QuakeViewState extends State<QuakeView> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: Text(k, style: const TextStyle(fontSize: 12.5, color: Pt.ink3))),
+                Expanded(
+                    child: Text(k,
+                        style:
+                            const TextStyle(fontSize: 12.5, color: Pt.ink3))),
                 Flexible(
                   child: Text(v,
                       textAlign: TextAlign.right,
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, fontFeatures: Pt.tabular)),
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: Pt.tabular)),
                 ),
               ],
             ),
@@ -559,11 +683,18 @@ class _MmiBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: quakeColor(mmi),
         borderRadius: BorderRadius.circular(11),
-        boxShadow: [BoxShadow(color: quakeColor(mmi).withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
+        boxShadow: [
+          BoxShadow(
+              color: quakeColor(mmi).withValues(alpha: 0.35),
+              blurRadius: 8,
+              offset: const Offset(0, 3))
+        ],
       ),
       child: Text(roman,
           style: TextStyle(
-              color: mmi >= 7 ? Colors.white : Pt.ink, fontWeight: FontWeight.w700, fontSize: large ? 15 : 12)),
+              color: mmi >= 7 ? Colors.white : Pt.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: large ? 15 : 12)),
     );
   }
 }
@@ -586,8 +717,8 @@ class _Banner extends StatelessWidget {
           SizedBox(width: 8),
           Expanded(
             child: Text(
-              'SENARYO: gerçek bir deprem değil. Planlama ve tatbikat için kaba tahmin. Hiçbir şey kaydedilmez, '
-              'vatandaşlara bildirim gitmez.',
+              'TEMSİLİ MODEL · Bilimsel doğrulama ve bina envanteri yok. Sayılar demo varsayımlarıdır; '
+              'bina dayanıklılığı, gerçek hasar veya yol güvenliği sonucu vermez.',
               style: TextStyle(fontSize: 12.5, color: Pt.ink2),
             ),
           ),

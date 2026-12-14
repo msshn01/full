@@ -41,7 +41,12 @@ public class KnowledgeTools {
     public List<KnowledgeResult> searchKnowledge(
             @ToolParam(description = "Aranacak konu, kısa Türkçe ifade. Örn. 'deprem çantası', 'gaz kokusu ne yapmalı'")
             String query) {
-        List<Chunk> hits = knowledgeBase.search(query, 4);
+        return searchKnowledge(query, 4);
+    }
+
+    /** Yerel modelin kısa bağlamı için aynı aramanın sınırlı sürümü. */
+    public List<KnowledgeResult> searchKnowledge(String query, int limit) {
+        List<Chunk> hits = knowledgeBase.search(query, limit);
         for (Chunk c : hits) {
             sources.putIfAbsent(c.docId(), new Source(c.docTitle(), c.url(), formatDate(c.updated())));
         }

@@ -32,7 +32,8 @@ public class QuakeSimulation {
     }
 
     public record Totals(int population, int trapped, int injured, int needShelter, int severeNeighborhoods,
-                         int roadsHighRisk, int shelterCapacity, int shelterGap) {
+                         int roadsHighRisk, Integer shelterCapacity, Integer shelterGap,
+                         int knownAssemblyCapacity, boolean assemblyCapacityComplete) {
     }
 
     /** severity: LOW, MEDIUM, HIGH, SEVERE (şiddet VI altı, VI-VII, VII-VIII, VIII üstü). */
@@ -50,15 +51,16 @@ public class QuakeSimulation {
     }
 
     public record Result(Scenario scenario, Totals totals, List<HoodImpact> neighborhoods, List<RoadImpact> roads,
-                         List<AssemblyLoad> assemblyPoints, List<String> priorities, List<String> notes) {
+                         List<AssemblyLoad> assemblyPoints, List<String> priorities, List<String> notes,
+                         String modelStatus) {
     }
 
     public static final List<Preset> PRESETS = List.of(
-            new Preset("ERZINCAN_1992", "1992 Erzincan depremi (Ms 6.8)",
+            new Preset("ERZINCAN_1992", "1992 konum/büyüklük girdili temsili senaryo",
                     "13 Mart 1992, 19:18. Kuzey Anadolu Fayı, şehrin güneydoğusu. Merkez üssü kaynaklara göre yaklaşık.",
                     39.71, 39.63, 6.8, 10, 19),
             new Preset("NAF_72_NIGHT", "Şehrin altında M7.2, gece (varsayımsal)",
-                    "En kötü durum tatbikatı: fay şehir merkezinin hemen altında kırılıyor, saat 03:00.",
+                    "Varsayımsal merkez ve büyüklük; bir en kötü durum sınırı veya fay modeli değildir. Saat 03:00.",
                     39.745, 39.50, 7.2, 12, 3),
             new Preset("MODERATE_58", "Batıda M5.8, gündüz (varsayımsal)",
                     "Orta büyüklükte deprem, şehrin ~17 km batısında, saat 14:00.",
@@ -143,9 +145,9 @@ public class QuakeSimulation {
             double mmi = QuakeModel.mmi(mag, Geo.distanceM(lat, lng, mid[0], mid[1]) / 1000, depth);
             String risk = mmi >= 8.5 ? "HIGH" : mmi >= 7.5 ? "MEDIUM" : "LOW";
             String reason = switch (risk) {
-                case "HIGH" -> "Şiddet " + QuakeModel.roman(mmi) + ": yıkılan binalar ve yol hasarı yolu kapatabilir";
-                case "MEDIUM" -> "Şiddet " + QuakeModel.roman(mmi) + ": kısmi enkaz, yavaş geçiş";
-                default -> "Şiddet " + QuakeModel.roman(mmi) + ": büyük olasılıkla açık";
+                case "HIGH" -> "Temsili gösterge " + QuakeModel.roman(mmi) + ": yol/bina envanteri olmadan kapanma tahmini yapılamaz; inceleme adayı";
+                case "MEDIUM" -> "Temsili gösterge " + QuakeModel.roman(mmi) + ": yolun geçilebilirliği bilinmiyor";
+                default -> "Temsili gösterge " + QuakeModel.roman(mmi) + ": düşük gösterge yolun açık olduğunu kanıtlamaz";
             };
             if ("HIGH".equals(risk)) {
                 highRoads.add(r);
@@ -158,20 +160,20 @@ public class QuakeSimulation {
         int capacity = 0;
         for (AssemblyRow a : assembly) {
             int d = demand.getOrDefault(a.id(), 0);
-            capacity += a.capacity() == null ? 0 : a.capacity();
+            capacity += a.capacity() == null ? 0 : Math.max(0, a.capacity());
             loads.add(new AssemblyLoad(a.id(), a.name(), a.lat(), a.lng(), a.capacity(), d,
-                    a.capacity() == null || a.capacity() == 0 ? null : round2(d / (double) a.capacity())));
+                    a.capacity() == null || a.capacity() <= 0 ? null : round2(d / (double) a.capacity())));
         }
         loads.sort(Comparator.comparing((AssemblyLoad l) -> l.loadRatio() == null ? 0 : l.loadRatio()).reversed());
 
         double centerMmi = QuakeModel.mmi(mag, Geo.distanceM(lat, lng, CITY_LAT, CITY_LNG) / 1000, depth);
         int severe = (int) ranked.stream().filter(h -> "SEVERE".equals(h.severity())).count();
-        Totals totals = new Totals(pop, trapped, injured, shelter, severe, highRoads.size(), capacity,
-                Math.max(0, shelter - capacity));
+        Totals totals = new Totals(pop, trapped, injured, shelter, severe, highRoads.size(), null, null, capacity,
+                !assembly.isEmpty() && assembly.stream().allMatch(a -> a.capacity() != null && a.capacity() > 0));
         Scenario scenario = new Scenario(presetId, label, lat, lng, mag, depth, hour, round1(centerMmi),
                 QuakeModel.roman(centerMmi));
         return new Result(scenario, totals, ranked, roads, loads, priorities(ranked, loads, totals, highRoads, hour),
-                notes());
+                notes(), "ILLUSTRATIVE_UNVALIDATED");
     }
 
     private static List<String> priorities(List<HoodImpact> hoods, List<AssemblyLoad> loads, Totals totals,
@@ -179,58 +181,54 @@ public class QuakeSimulation {
         List<String> out = new ArrayList<>();
         List<HoodImpact> sar = hoods.stream().filter(h -> h.trapped() > 0).limit(3).toList();
         if (!sar.isEmpty()) {
-            out.add("Arama kurtarma önceliği: " + String.join(", ", sar.stream()
-                    .map(h -> h.name() + " (≈" + approx(h.trapped()) + " kişi, şiddet " + h.mmiRoman() + ")")
+            out.add("Temsili senaryoda inceleme sırası: " + String.join(", ", sar.stream()
+                    .map(h -> h.name() + " (≈" + approx(h.trapped()) + " demo kişi, temsili gösterge " + h.mmiRoman() + ")")
                     .toList()) + ".");
         }
-        if (totals.needShelter() > 0) {
-            if (totals.shelterGap() > 0) {
-                out.add("Barınma: ≈" + approx(totals.needShelter()) + " kişi evine giremeyebilir; toplanma alanları "
-                        + totals.shelterCapacity() + " kişilik. ≈" + approx(totals.shelterGap())
-                        + " kişilik ek çadır / yurt alanı gerekli.");
-            } else {
-                out.add("Barınma: ≈" + approx(totals.needShelter()) + " kişi; toplanma alanı kapasitesi yeterli.");
-            }
-        }
+        out.add("Barınma kapasitesi ve açığı bilinmiyor: geçici barınma tesislerinin doğrulanmış envanteri yok. "
+                + "Toplanma alanı kapasitesi barınma kapasitesi yerine kullanılamaz.");
+        out.add("Bilinen toplanma alanı kapasitesi: " + totals.knownAssemblyCapacity() + " kişi. "
+                + (totals.assemblyCapacityComplete() ? "" : "Kapasite envanteri eksik. ")
+                + "Alan yükleri, senaryo sayısının en yakın alana dağıtıldığı temsili bir denemedir; gerçek tahliye planı değildir.");
         List<AssemblyLoad> over = loads.stream().filter(l -> l.loadRatio() != null && l.loadRatio() > 1).limit(2)
                 .toList();
         for (AssemblyLoad l : over) {
             out.add(l.name() + " kapasitesinin %" + Math.round(l.loadRatio() * 100)
-                    + "'i kadar kişi bekleniyor: yakındaki açık alanlara yönlendirme gerekli.");
+                    + "'i kadar temsili yük: alternatif kapasite ve erişim sahada incelenmeli.");
         }
         if (!highRoads.isEmpty()) {
             List<String> names = highRoads.stream()
                     .sorted(Comparator.comparingInt(QuakeSimulation::classRank).reversed())
                     .map(Road::name).filter(n -> !GENERIC_ROAD_NAMES.contains(n)).distinct().limit(3).toList();
-            out.add(highRoads.size() + " yol parçasında enkaz riski."
+            out.add(highRoads.size() + " yol parçası temsili senaryoda inceleme adayı; gerçek hasar veya geçiş durumu bilinmiyor."
                     + (names.isEmpty() ? "" : " Önce kontrol edilecek ana yollar: " + String.join(", ", names) + "."));
         }
         if (QuakeModel.indoorShare(hour) >= 0.85) {
-            out.add("Gece saati: insanların çoğu evde, enkaz altında kalma riski en yüksek seviyede.");
+            out.add("Gece senaryosunda içeride bulunma oranı varsayımsal olarak artırılmıştır; gerçek kişi dağılımı bilinmiyor.");
         }
-        if (out.isEmpty()) {
-            out.add("Bu senaryoda ağır hasar beklenmiyor. Hasar tespiti ve vatandaşların güvende bildirimi yeterli.");
+        if (sar.isEmpty()) {
+            out.add("Temsili hesap düşük çıktı; gerçek hasar yokluğu veya müdahalenin yeterli olduğu sonucu çıkarılamaz.");
         }
         return out;
     }
 
     private static List<String> notes() {
         return List.of(
-                "SENARYO: gerçek bir deprem değil. Planlama ve tatbikat için kaba tahmindir.",
-                "Şiddet: Bakun ve Wentworth (1997) azalım bağıntısı + Erzincan havzası için +1 zemin etkisi "
-                        + "(1992'de şehirde gözlenen IX şiddete göre ayarlandı).",
-                "Hasar ve insan etkisi basit oranlarla hesaplanır; bina stoku, yapım yılı ve kat sayısı bilinmiyor.",
-                "Nüfuslar ve mahalle sınırları tahminidir (OSM mahalle noktaları).");
+                "TEMSİLİ SENARYO: gerçek deprem tahmini, hasar tespiti veya operasyon talimatı değildir.",
+                "Model ILLUSTRATIVE_UNVALIDATED: katsayılar ve hasar/insan etkisi oranları doğrulanmamış demo varsayımlarıdır. Bilimsel kaynak veya 1992 kalibrasyonu iddiası yoktur.",
+                "Bina stoku, yapım yılı, taşıyıcı sistem, malzeme, zemin etüdü ve mühendislik incelemesi yok; bina dayanıklılığı belirlenemez.",
+                "Nüfuslar ve mahalle sınırları tahminidir. 1992 seçeneği yalnızca yaklaşık girdi örneğidir; geçmiş olayın yeniden üretimi değildir.",
+                "Toplanma alanı ile geçici barınma tesisi farklıdır. Barınma kapasitesi/açığı hesaplanmamıştır.");
     }
 
     private static void validate(double lat, double lng, double mag, double depth, int hour) {
-        if (lat < 39.3 || lat > 40.2 || lng < 38.9 || lng > 40.1) {
+        if (!Double.isFinite(lat) || !Double.isFinite(lng) || lat < 39.3 || lat > 40.2 || lng < 38.9 || lng > 40.1) {
             throw new IllegalArgumentException("Merkez üssü Erzincan çevresinde olmalı (enlem 39.3-40.2, boylam 38.9-40.1)");
         }
-        if (mag < 4 || mag > 8) {
+        if (!Double.isFinite(mag) || mag < 4 || mag > 8) {
             throw new IllegalArgumentException("Büyüklük 4.0 ile 8.0 arasında olmalı");
         }
-        if (depth < 2 || depth > 50) {
+        if (!Double.isFinite(depth) || depth < 2 || depth > 50) {
             throw new IllegalArgumentException("Derinlik 2 ile 50 km arasında olmalı");
         }
         if (hour < 0 || hour > 23) {

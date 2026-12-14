@@ -43,13 +43,14 @@ Flutter web (panel) ──────┘        │
 
 ## Kurulum
 
-Gereksinimler: JDK 17+, Flutter 3.27+, Python 3.11+.
+Gereksinimler: JDK 17+, Flutter 3.27+, Python 3.11+, acil triyaj için Ollama.
 
 ```powershell
 # 1) Sunucu: server/.env.example dosyasını server/.env olarak kopyala ve doldur
 cd server; .\mvnw spring-boot:run
 
-# 2) Triyaj servisi
+# 2) Triyaj servisi: acil mesajlar için yerel Gemma modeli
+ollama pull gemma3:4b
 cd triage; python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt; uvicorn app.main:app --port 8000
 
 # 3) Mobil uygulama (Android emülatör)
@@ -58,6 +59,8 @@ cd app; flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 # 4) Web paneli
 cd app; flutter run -d chrome -t lib/main_panel.dart --dart-define=API_BASE_URL=http://localhost:8080 --dart-define=ADMIN_KEY=dev-admin-key
 ```
+
+Triyajdaki `POST /triage`, `mode: "CRISIS"`, `emergency: true` veya metinde tehlike ifadesi olduğunda Gemma'yı çağırır. Ollama kapalıysa kurallar devreye girer ve sonuç `reviewRequired: true` döner. Yerel üretici modelin olasılık puanı kalibre edilmediğinden bu yolda `confidence: 0`, `source: "LLM"` kullanılır. Model adı `EMERGENCY_LLM_MODEL`, adresi `OLLAMA_BASE_URL` ile ayarlanır. Fotoğraf alanı henüz bu sınıflandırma yolunda kullanılmaz.
 
 ## Emircan'ın mobil uygulaması (Flutter) — `mobile/`
 
@@ -111,11 +114,13 @@ _TODO_
 - **Yapay zekâ araçları (geliştirme):** Claude (Anthropic) — planlama, proje iskeleti ve kod yardımı
 - **Spring Initializr** — sunucu proje iskeleti
 - **Google Gemini API** — LLM asistan, yedek sınıflandırma
-- **Ollama** (ollama.com) + **Qwen2.5 3B** (Alibaba, Apache 2.0) — yerel dil modeli: asistan ekranında "Yerel model" seçilince veri laptoptan çıkmaz (KVKK seçeneği)
+- **Ollama** (ollama.com) + **Gemma 3 4B** (Google, [Gemma kullanım koşulları](https://ai.google.dev/gemma/terms)) — asistan ekranında "Yerel model" seçilince veri laptoptan çıkmaz (KVKK seçeneği)
+- Gemma 3'ün Ollama sürümü native araç çağrısı almadığı için yerel asistana ilgili salt okunur şehir verileri sunucu tarafından bağlam olarak eklenir. Gemini'nin araç çağrısı yolu aynı şekilde çalışır.
+- **Gemma 3 4B** (Google, [Gemma kullanım koşulları](https://ai.google.dev/gemma/terms)) — acil durum mesajlarını yerel Ollama üzerinden sınıflandırır. `EMERGENCY_LLM_MODEL` ile değiştirilebilir. `triage/model/compare_local_llms.py` küçük karşılaştırma betiğidir; saha doğruluğu ölçümü değildir.
 - **Open-Meteo** — hava durumu / hava kalitesi
 - **OpenStreetMap** — harita karoları; dijital ikizdeki yol ve mahalle verisi Overpass API ile OSM'den indirildi (© OpenStreetMap katkıcıları, ODbL). Mahalle sınırları OSM merkez noktalarından yaklaşık olarak üretildi, nüfuslar tahminidir (`server/tools/twin/README.md`).
 - **Open-Meteo** — dijital ikizde yol durumu için zemin sıcaklığı, yağış ve kar
-- **Deprem senaryosu modeli** — şiddet: Bakun, W. H. ve Wentworth, C. M. (1997), *Estimating earthquake location and magnitude from seismic intensity data*, BSSA 87(6); hasar ve insan etkisi oranları ekibin kaba kabulüdür (bilimsel tahmin değildir). 1992 Erzincan depremi bilgileri (13 Mart 1992, Ms 6.8, şehirde IX şiddet) genel kaynaklardan; merkez üssü yaklaşıktır.
+- **Deprem senaryosu modeli** — doğrulanmamış, temsili demo (`ILLUSTRATIVE_UNVALIDATED`). Şiddet göstergesi, hasar ve insan etkisi sayıları bilimsel tahmin veya bina güvenliği değerlendirmesi değildir. 1992 seçeneği yaklaşık girdi örneğidir; tarihsel doğrulama iddiası yoktur. Toplanma kapasitesi barınma kapasitesi yerine kullanılmaz. Ayrıntı: [doğruluk ve veri sınırları](docs/DIJITAL_IKIZ_DOGRULUK.md).
 - **H2 Database** — testler ve Supabase'siz yerel demo sunucusu
 - **Triyaj eğitim verisi** — sentetik; Gemini ve Claude ile üretildi. Üslup için Şikayetvar'daki herkese açık şikayetler incelendi, metinleri eğitimde kullanılmadı. Ayrıntı: `triage/data/README.md`
 - **Triyaj dil modeli** — `intfloat/multilingual-e5-base` (Hugging Face, MIT lisansı). Cümle vektörleri için hazır kullanıldı, üstündeki sınıflandırıcıyı biz eğittik. Kütüphaneler: scikit-learn, sentence-transformers, FastAPI
@@ -130,3 +135,23 @@ _TODO_
 - **e-Devlet TİTCK nöbetçi eczane sorgulama** — resmî liste bağlantısı
 - **Deprem anı rehberi** (mobil Acil sekmesi) — AFAD'ın deprem anında ve sonrasında yapılması gerekenler önerilerinden Claude yardımıyla özetlendi; acil numaralar 112, 185, 186, 187. **Yol tarifi** bağlantısı Google Haritalar'a açılır (anahtar gerekmez).
 - _TODO: Kandilli…_
+
+## Akıllı operasyonlar
+
+Panelde **Akıllı operasyonlar** sayfası eklendi:
+
+- Durak kişi sayımı (kamera/video/elle) → kapasite açığı → örnek araç ataması → 30 dakikalık ek seferli/sefersiz karşılaştırma.
+- Yol ve ihbar verilerinden açıklanabilir tuzlama öncelikleri.
+- Ayrı saha sayımıyla toplanma alanı kapasitesi ve alternatif alan önerileri.
+- Yakın konumda, aynı kategoride ve farklı günlerde tekrarlayan ihbarların analizi.
+
+**Sunum senaryosunu başlat** ile dört özellik sentetik verilerle denenebilir. Ulaşım araçları ve
+sefer onayları simülasyondur; gerçek belediye seferi çıkarılmaz. Doluluk, “Güvendeyim” bildirimlerinden
+türetilmez. Kamera görüntüsü kaydedilmez veya sunucuya gönderilmez. Mobil toplu taşıma kartında
+aynı sefer simülasyonunun vatandaş görünümü bulunur.
+
+[Kurulum, kamera kullanımı, demo akışı ve API sözleşmesi](docs/AKILLI_OPERASYONLAR.md).
+
+Ek kaynaklar: Ultralytics YOLO (hazır insan algılama modeli, varsayılan `yolo11n.pt`), ByteTrack,
+OpenCV. Ulaşım/kuyruk ve karar kuralları ekibin demo varsayımlarıdır; doğrulanmış gerçek ulaşım tahmini değildir.
+Geliştirme desteği: OpenAI Codex. Model bu projede eğitilmemiştir.

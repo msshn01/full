@@ -10,6 +10,7 @@ Dil modeli bilgisayarda çalışır, veri dışarı çıkmaz. Bir kez indirilir 
 İndirilmemişse servis çökmez, yalnızca harf/kelime modeliyle devam eder.
 """
 import logging
+import os
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -21,13 +22,25 @@ from model.cogalt import cogalt
 
 DIL_MODELI = "intfloat/multilingual-e5-base"
 _kodlayici = None
+_kodlayici_error = None
 
 
 def kodlayici_yukle(indir=False):
-    global _kodlayici
+    global _kodlayici, _kodlayici_error
     if _kodlayici is None:
-        from sentence_transformers import SentenceTransformer
-        _kodlayici = SentenceTransformer(DIL_MODELI, device="cpu", local_files_only=not indir)
+        if _kodlayici_error is not None and not indir:
+            raise _kodlayici_error
+        try:
+            if not indir:
+                os.environ.setdefault("HF_HUB_OFFLINE", "1")
+                from huggingface_hub import try_to_load_from_cache
+                if not isinstance(try_to_load_from_cache(DIL_MODELI, "config.json"), str):
+                    raise FileNotFoundError(f"{DIL_MODELI} yerel önbellekte yok")
+            from sentence_transformers import SentenceTransformer
+            _kodlayici = SentenceTransformer(DIL_MODELI, device="cpu", local_files_only=not indir)
+        except Exception as error:
+            _kodlayici_error = error
+            raise
     return _kodlayici
 
 

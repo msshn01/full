@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 
 import '../../app/theme.dart';
 import '../../data/transit.dart';
+import '../../core/services.dart';
 import '../../utils/launch.dart';
 import '../../utils/tr_format.dart';
 import '../../widgets/ui.dart';
 import 'transit_map.dart';
+import 'transit_operations.dart';
 
 /// Toplu taşıma kartı: interaktif Erzincan hat haritası + seçilebilir hat listesi
 /// + her hattın açılır durak zaman çizelgesi ve sonraki seferleri.
@@ -58,6 +60,7 @@ class _TransitCardState extends State<TransitCard> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              TransitOperations(load: (demo) => ServicesScope.of(context).api.get('/api/transit/operations?demo=$demo')),
               ErzincanTransitMap(
                 lines: d.lines,
                 selectedLineCode: _selectedCode,

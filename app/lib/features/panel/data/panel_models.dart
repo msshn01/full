@@ -1,5 +1,28 @@
 import '../../../core/models/report.dart';
 
+class SafetyMessage {
+  const SafetyMessage({required this.deviceId, required this.status,
+    required this.needs, this.categories = const [], this.lat, this.lng, this.createdAt});
+
+  final String deviceId;
+  final String status;
+  final List<String> needs;
+  final List<String> categories;
+  final double? lat;
+  final double? lng;
+  final DateTime? createdAt;
+
+  factory SafetyMessage.fromJson(Map<String, dynamic> j) => SafetyMessage(
+    deviceId: j['deviceId'] as String,
+    status: j['status'] as String,
+    needs: (j['needs'] as List).cast<String>(),
+    categories: (j['categories'] as List? ?? const []).cast<String>(),
+    lat: (j['lat'] as num?)?.toDouble(),
+    lng: (j['lng'] as num?)?.toDouble(),
+    createdAt: DateTime.tryParse(j['createdAt']?.toString() ?? ''),
+  );
+}
+
 /// Toplanma alanı (`GET /api/assembly-points`).
 class AssemblyPoint {
   const AssemblyPoint({

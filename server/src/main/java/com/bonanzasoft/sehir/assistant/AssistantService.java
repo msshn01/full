@@ -19,8 +19,10 @@ import com.bonanzasoft.sehir.common.citymode.CityModeService.CityStateDto;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -138,10 +140,29 @@ public class AssistantService {
             KnowledgeTools knowledge = new KnowledgeTools(knowledgeBase);
             RoadTools roads = new RoadTools(twinService);
             try {
+                String question = lastQuestion(request.messages());
+                if (option.local()) {
+                    String safeReply = safeLocalReply(question, navigation);
+                    if (safeReply != null) {
+                        if (onDelta != null) {
+                            onDelta.accept(safeReply);
+                        }
+                        return new ChatResponse(safeReply, List.of(),
+                                mergeActions(navigation.actions(), actions), city.mode().name(), false, option.id());
+                    }
+                }
+                // Gemma 3'ün Ollama sürümü native tool çağrısı kabul etmiyor (HTTP 400).
+                // Aynı salt okunur araçlardan ilgili bilgileri önceden alıp isteme ekle.
+                String prompt = option.local()
+                        ? localPrompt(crisis, city.message(),
+                                localFacts(question, crisis, cityData, knowledge, roads, navigation))
+                        : system;
                 ChatClient.ChatClientRequestSpec spec = option.client().prompt()
-                        .system(system)
-                        .messages(messages)
-                        .tools(cityData, knowledge, navigation, roads);
+                        .system(prompt)
+                        .messages(messages);
+                if (!option.local()) {
+                    spec = spec.tools(cityData, knowledge, navigation, roads);
+                }
                 if (model != null && option.defaultOptions() != null) {
                     // Varsayılan ayarların kopyası (sıcaklık vb. korunur), sadece model adı değişir.
                     ChatOptions.Builder<?> options = option.defaultOptions().mutate().model(model);
@@ -242,5 +263,108 @@ public class AssistantService {
             messages.add("assistant".equals(m.role()) ? new AssistantMessage(m.content()) : new UserMessage(m.content()));
         }
         return messages;
+    }
+
+    private static String lastQuestion(List<ChatMessage> history) {
+        for (int i = history.size() - 1; i >= 0; i--) {
+            if ("user".equals(history.get(i).role())) {
+                return history.get(i).content();
+            }
+        }
+        return "";
+    }
+
+    /** Yanlış ihbar ve doğrulanmamış anlık yol bilgisi özellikle tehlikeli: bu cevaplar sabit. */
+    private static String safeLocalReply(String question, NavigationTools navigation) {
+        String q = normalize(question);
+        if (containsAny(q, "kemah", "sakaltutan", "kizildag")
+                && containsAny(q, "yol", "cikilir", "acik", "kapali", "ulasim")) {
+            return "Bu güzergâh için doğrulanmış anlık yol durumum yok. Yola çıkmadan önce KGM'nin güncel yol durumu "
+                    + "bilgisini ve resmi uyarıları kontrol edin. Acil tehlikede 112'yi arayın.";
+        }
+        if (containsAny(q, "lamba", "aydinlatma")
+                && containsAny(q, "yanmiyor", "bozuk", "patladi", "ariza")) {
+            navigation.prepareReportDraft("ARIZA", "AYDINLATMA", question);
+            return "Aydınlatma arızası için ihbar formunu açıp konumu paylaşabilirsiniz. Henüz ihbar gönderilmedi.";
+        }
+        return null;
+    }
+
+    private static String normalize(String value) {
+        return value.toLowerCase(Locale.forLanguageTag("tr"))
+                .replace('ı', 'i').replace('ş', 's').replace('ğ', 'g').replace('ü', 'u')
+                .replace('ö', 'o').replace('ç', 'c');
+    }
+
+    private static String localPrompt(boolean crisis, String cityMessage, String facts) {
+        return "Sen Erzincan şehir asistanısın. Kısa ve açık Türkçe yanıt ver. "
+                + "Güncel şehir bilgisini yalnızca aşağıdaki yerel verilerden al; veri yoksa uydurma. "
+                + "Hayati tehlikede önce 112'yi öner. Kullanıcı adına ihbar gönderme veya başvuru yaptığını söyleme. "
+                + "Araç, fonksiyon ve buton adlarını yanıtında yazma; ekrandaki butonlar ayrıca gösterilir. "
+                + "Şehir içi yol verisinden şehirlerarası yolun anlık durumunu çıkarma. "
+                + "Mod: " + (crisis ? "KRİZ. Kısa, sakin ve adım adım konuş; önce en yakın toplanma alanını söyle"
+                        : "NORMAL") + ". "
+                + (cityMessage == null ? "" : "Yetkili mesajı: " + cityMessage + ". ")
+                + facts;
+    }
+
+    private static String localFacts(String question, boolean crisis, CityDataTools cityData,
+                                     KnowledgeTools knowledge, RoadTools roads, NavigationTools navigation) {
+        String q = normalize(question);
+        StringBuilder facts = new StringBuilder("\n\nGüncel yerel veriler (yalnızca aşağıdakileri canlı bilgi say; "
+                + "olmayan veriyi uydurma):\n");
+        if (containsAny(q, "sehir durumu", "kriz modu", "afet modu")) {
+            appendFact(facts, "Şehir durumu", () -> {
+                var status = cityData.getCityStatus();
+                return status.mode() + (status.message() == null ? "" : "; yetkili mesajı: " + status.message());
+            });
+        }
+        appendFact(facts, "Bilgi tabanı", () -> knowledge.searchKnowledge(question, 2).stream()
+                .map(hit -> hit.document() + " / " + hit.section() + ": " + hit.text()).toList());
+        // Kriz modunda en yakın toplanma alanı her cevapta verilir (CLAUDE.md: kriz rehberi önce onu söyler).
+        if (crisis || containsAny(q, "toplanma", "guvenli alan")) {
+            appendFact(facts, "Toplanma alanları", () -> cityData.getNearestAssemblyPoints().stream()
+                    .map(point -> point.name() + " (" + point.neighborhood() + ", "
+                            + point.distanceKm() + " km, kapasite " + point.capacity() + ")").toList());
+            navigation.suggestScreen("ASSEMBLY_POINTS", null, null, "Toplanma alanlarını gör");
+        }
+        if (containsAny(q, "duyuru", "kesinti", "elektrik", "sular")) {
+            appendFact(facts, "Duyurular", cityData::getAnnouncements);
+        }
+        if (containsAny(q, "ihbar", "ariza", "sikayet", "mahalle")) {
+            appendFact(facts, "Son ihbarlar", () -> cityData.getRecentReports(null, null, true));
+        }
+        if (containsAny(q, "kemah", "sakaltutan", "kizildag")) {
+            facts.append("Şehirlerarası güzergâh için canlı yol verisi yok; açık, kapalı veya buzlu diye kesin söyleme.\n");
+        } else if (containsAny(q, "yol", "trafik", "buz", "karli", "cadde", "sokak")) {
+            appendFact(facts, "Yol durumu", () -> roads.getRoadConditions(null));
+        }
+        if (containsAny(q, "lamba") && containsAny(q, "yanmiyor", "bozuk", "patladi")) {
+            navigation.prepareReportDraft("ARIZA", "AYDINLATMA", question);
+        }
+        if (containsAny(q, "bildirmek istiyorum", "ihbar etmek istiyorum", "sikayet etmek istiyorum")) {
+            navigation.prepareReportDraft("IHBAR", "DIGER", question);
+        }
+        return facts.toString();
+    }
+
+    private static boolean containsAny(String text, String... terms) {
+        for (String term : terms) {
+            if (text.contains(term)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void appendFact(StringBuilder facts, String title, Supplier<?> source) {
+        try {
+            String value = String.valueOf(source.get());
+            if (!value.equals("null") && !value.equals("[]")) {
+                facts.append(title).append(": ").append(value, 0, Math.min(value.length(), 700)).append('\n');
+            }
+        } catch (RuntimeException e) {
+            log.debug("Yerel veri alınamadı ({}): {}", title, e.toString());
+        }
     }
 }

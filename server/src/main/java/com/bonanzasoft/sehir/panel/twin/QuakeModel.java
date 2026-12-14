@@ -1,26 +1,18 @@
 package com.bonanzasoft.sehir.panel.twin;
 
 /**
- * Deprem senaryosu için KABA, açıklanabilir bir model. Planlama ve tatbikat içindir, bilimsel tahmin değildir.
- *
- * <ul>
- *   <li><b>Şiddet (MMI):</b> Bakun ve Wentworth (1997) azalım bağıntısı: {@code 3.67 + 1.17·M − 3.19·log10(R)},
- *       R = hiposantr uzaklığı (km). Erzincan yumuşak zeminli bir havzada: +{@value #BASIN_AMPLIFICATION} şiddet
- *       eklenir. Bu değerle 1992 depremi için şehir merkezinde ~IX çıkar; 1992'de gözlenen şiddet de IX idi.</li>
- *   <li><b>Hasar oranları:</b> şiddete göre ağır ve orta hasarlı bina payı (basit kırılganlık eğrisi, doğrusal
- *       ara değer).</li>
- *   <li><b>İnsan etkisi:</b> içeride bulunma oranı (gece yüksek) × hasar payı. Enkaz altında kalma riski, yaralı ve
- *       barınma ihtiyacı bu oranlardan çıkar.</li>
- * </ul>
+ * Illustrative scenario arithmetic only. Coefficients are unvalidated demo assumptions.
+ * No published attenuation relation, local calibration or building fragility model is claimed.
+ * Internal MMI names are retained for API compatibility; outputs are illustrative scale values,
+ * not measured/predicted physical intensities or an assessment of any building.
  */
 public final class QuakeModel {
 
     private QuakeModel() {
     }
 
-    public static final double BASIN_AMPLIFICATION = 1.0;
 
-    /** Şiddet → [ağır hasar payı, orta hasar payı]. */
+    /** Temsili gösterge → varsayımsal hasar payları. Bina stoku verisi veya doğrulama yoktur. */
     private static final double[][] FRAGILITY = {
             // MMI, ağır, orta
             {5.5, 0.000, 0.000},
@@ -33,7 +25,7 @@ public final class QuakeModel {
 
     public static double mmi(double magnitude, double epicentralKm, double depthKm) {
         double r = Math.max(1, Math.hypot(epicentralKm, depthKm));
-        double v = 3.67 + 1.17 * magnitude - 3.19 * Math.log10(r) + BASIN_AMPLIFICATION;
+        double v = 3.67 + 1.17 * magnitude - 3.19 * Math.log10(r);
         return Math.max(1, Math.min(10, v));
     }
 

@@ -49,7 +49,9 @@ BASE_URGENCY = {
 
 def rule_category(text: str, mode: str) -> tuple[str, float, list[str]]:
     t = text.lower()
-    allowed = {cat for cat in KEYWORDS if moda_uygun(cat, mode)}
+    allowed = [cat for cat in KEYWORDS if mode == "ANY" or moda_uygun(cat, mode)]
+    if mode == "ANY":
+        allowed.sort(key=lambda cat: -BASE_URGENCY.get(cat, 2))
     scores = {cat: sum(1 for kw in KEYWORDS[cat] if kw in t) for cat in allowed}
     best = max(scores, key=scores.get) if scores else "DIGER"
     if scores.get(best, 0) == 0:

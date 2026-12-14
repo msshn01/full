@@ -8,6 +8,7 @@ import 'pages/announcements_page.dart';
 import 'pages/crisis_page.dart';
 import 'pages/overview_page.dart';
 import 'pages/twin_page.dart';
+import 'pages/operations_page.dart';
 import 'pages/reports_page.dart';
 import 'pages/system_page.dart';
 import 'ui/tokens.dart';
@@ -18,6 +19,7 @@ enum PanelSection {
   overview('Genel bakış', Icons.space_dashboard_rounded),
   reports('İhbarlar', Icons.inbox_rounded),
   twin('Dijital ikiz', Icons.layers_rounded),
+  operations('Akıllı operasyonlar', Icons.auto_graph_rounded),
   crisis('Kriz yönetimi', Icons.emergency_rounded),
   announcements('Duyurular', Icons.campaign_rounded),
   system('Sistem', Icons.tune_rounded);
@@ -152,6 +154,7 @@ class _ShellState extends State<_Shell> {
                     PanelSection.overview => const OverviewPage(),
                     PanelSection.reports => const ReportsPage(),
                     PanelSection.twin => const TwinPage(),
+                    PanelSection.operations => const OperationsPage(),
                     PanelSection.crisis => const CrisisPage(),
                     PanelSection.announcements => const AnnouncementsPage(),
                     PanelSection.system => const SystemPage(),

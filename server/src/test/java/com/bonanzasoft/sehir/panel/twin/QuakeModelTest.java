@@ -12,11 +12,11 @@ import org.junit.jupiter.api.Test;
 class QuakeModelTest {
 
     @Test
-    void intensityMatches1992ObservationAndFallsWithDistance() {
-        // 1992: merkez üssü şehir merkezine ~13 km, 10 km derinlik → şehirde gözlenen şiddet IX
+    void illustrativeIndicatorFallsWithDistanceAndGrowsWithMagnitude() {
+        // Yalnızca demo davranışını sınar; geçmiş olaya uyum testi veya bilimsel doğrulama değildir.
         double city = QuakeModel.mmi(6.8, 12.8, 10);
-        assertThat(city).isBetween(8.5, 9.4);
-        assertThat(QuakeModel.roman(city)).isEqualTo("IX");
+        assertThat(city).isBetween(1.0, 10.0);
+        assertThat(QuakeModel.mmi(5, 12.8, 10)).isLessThan(city);
         assertThat(QuakeModel.mmi(6.8, 40, 10)).isLessThan(city);
         assertThat(QuakeModel.mmi(8, 0, 2)).isEqualTo(10);
     }
@@ -37,20 +37,24 @@ class QuakeModelTest {
     }
 
     @Test
-    void scenario1992ProducesPrioritiesAndShelterGap() {
+    void illustrativeScenarioDoesNotConfuseAssemblyAndShelter() {
         var r = sim(List.of(new AssemblyRow(1, "Alan A", null, 39.75, 39.49, 2000)))
                 .run(new QuakeSimulation.Request("ERZINCAN_1992", null, null, null, null, null));
         assertThat(r.scenario().preset()).isEqualTo("ERZINCAN_1992");
         assertThat(r.scenario().cityCenterRoman()).isIn("VIII", "IX");
         assertThat(r.totals().trapped()).isPositive();
-        assertThat(r.totals().shelterGap()).isPositive();
+        assertThat(r.totals().shelterGap()).isNull();
+        assertThat(r.totals().shelterCapacity()).isNull();
+        assertThat(r.totals().knownAssemblyCapacity()).isEqualTo(2000);
+        assertThat(r.totals().assemblyCapacityComplete()).isTrue();
+        assertThat(r.modelStatus()).isEqualTo("ILLUSTRATIVE_UNVALIDATED");
         assertThat(r.neighborhoods().get(0).rank()).isEqualTo(1);
         assertThat(r.neighborhoods().get(0).trapped()).isGreaterThanOrEqualTo(r.neighborhoods().get(1).trapped());
         assertThat(r.roads()).hasSize(new TwinGeoData().roads().size());
         assertThat(r.assemblyPoints().get(0).loadRatio()).isGreaterThan(1);
-        assertThat(r.priorities()).anyMatch(p -> p.startsWith("Arama kurtarma önceliği"))
-                .anyMatch(p -> p.contains("ek çadır"));
-        assertThat(r.notes().get(0)).startsWith("SENARYO");
+        assertThat(r.priorities()).anyMatch(p -> p.startsWith("Temsili senaryoda inceleme sırası"))
+                .anyMatch(p -> p.contains("Barınma kapasitesi ve açığı bilinmiyor"));
+        assertThat(r.notes().get(0)).startsWith("TEMSİLİ SENARYO");
     }
 
     @Test
@@ -59,7 +63,11 @@ class QuakeModelTest {
         var small = s.run(new QuakeSimulation.Request(null, 39.9, 39.9, 4.5, 20.0, 12));
         assertThat(small.scenario().preset()).isEqualTo("CUSTOM");
         assertThat(small.totals().trapped()).isZero();
-        assertThat(small.priorities()).anyMatch(p -> p.contains("ağır hasar beklenmiyor"));
+        assertThat(small.totals().shelterGap()).isNull();
+        assertThat(small.totals().assemblyCapacityComplete()).isFalse();
+        assertThat(small.priorities()).noneMatch(p -> p.contains("hasar beklenmiyor"));
+        assertThatThrownBy(() -> s.run(new QuakeSimulation.Request(null, Double.NaN, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class);
         // boş istek: 1992
         assertThat(s.run(null).scenario().preset()).isEqualTo("ERZINCAN_1992");
         assertThatThrownBy(() -> s.run(new QuakeSimulation.Request(null, null, null, 9.5, null, null)))
