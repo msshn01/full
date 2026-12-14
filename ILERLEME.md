@@ -53,6 +53,9 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 - **Duyurular:** `Announcement.fromMap(id, data)` Firestore `announcements` belgesini okur (createdAt: Timestamp ya da ISO).
 - Ortak arayüz parçaları: `mobile/lib/widgets/ui.dart` → `InfoCard`, `StatusChip`, `AlertBox`, `LoadingBlock`, `ErrorBlock`, `SourceLine`; renkler/ölçüler `mobile/lib/app/theme.dart`.
 
+- 18:30 — Engelli modu (Ayarlar): görme (büyük yazı, yüksek kontrast, sesli okuma), işitme (kriz titreşimi + yanıp sönen uyarı), bedensel (büyük butonlar, tek dokunuşla SOS). SOS'a "Engelli birey" ve not otomatik eklenir.
+- 18:50 — Bildir ekranı sadeleşti: tür sorusu kalktı, kategoriler ikonlu kutular, yazınca triyaj tahmini, fotoğraf (kamera/galeri), "Bildirimlerim" durum takibi. `CEVRE_DUZENI` mobilde ve panelde ("Çevre Düzeni / Kaldırım İşgali").
+
 **Engeller / ihtiyaçlar:**
 - Firebase kurulumu (ortak görev): duyurular ve kriz modu şimdilik örnek veri / önizleme anahtarıyla çalışıyor.
 

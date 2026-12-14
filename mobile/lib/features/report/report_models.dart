@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 // İhbar formunun veri tipleri. Kodlar (IHBAR, ALTYAPI_YOL, ...) CLAUDE.md'deki sabit listedir;
 // Flutter, Spring ve Python triyaj servisi aynı değerleri kullanır.
 
@@ -39,6 +41,7 @@ class ReportCategory {
     ReportCategory('PARK_BAHCE', 'Park / bahçe'),
     ReportCategory('GURULTU', 'Gürültü'),
     ReportCategory('GUVENLIK', 'Güvenlik'),
+    ReportCategory('CEVRE_DUZENI', 'Kaldırım işgali'),
     ReportCategory('KAR_BUZLANMA', 'Kar / buzlanma'),
     ReportCategory('SOSYAL_YARDIM', 'Sosyal yardım'),
     ReportCategory('DIGER', 'Diğer'),
@@ -55,6 +58,21 @@ class ReportCategory {
   ];
 
   static const all = <ReportCategory>[...normal, ...crisisList];
+
+  /// Kategoriden ihbar türü: kullanıcıya ayrıca "tür" sorulmaz.
+  ReportType get type => switch (code) {
+    _ when crisis => ReportType.acil,
+    'SOSYAL_YARDIM' => ReportType.yardim,
+    'AYDINLATMA' || 'SU_KANALIZASYON' || 'TRAFIK' => ReportType.ariza,
+    _ => ReportType.ihbar,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReportCategory && other.code == code;
+
+  @override
+  int get hashCode => code.hashCode;
 
   static ReportCategory? fromCode(Object? code) {
     final c = '${code ?? ''}'.trim().toUpperCase();
@@ -84,6 +102,7 @@ class ReportDraft {
     this.type = ReportType.ihbar,
     this.category,
     this.description = '',
+    this.photo,
   });
 
   /// Asistanın `NAVIGATE REPORT_FORM` butonundaki `prefill = {type, category, description}`.
@@ -97,6 +116,9 @@ class ReportDraft {
   final ReportType type;
   final ReportCategory? category;
   final String description;
+
+  /// İsteğe bağlı fotoğraf (JPEG, küçültülmüş).
+  final Uint8List? photo;
 
   /// Gönderilebilir mi: kısa da olsa bir açıklama şart.
   bool get isValid => description.trim().length >= 5;
@@ -119,4 +141,107 @@ class ReportReceipt {
   final String? id;
   final int? urgency;
   final String? department;
+}
+
+/// `POST /api/reports/classify` cevabı: gönderilmeden önce triyaj tahmini.
+class ReportPrediction {
+  const ReportPrediction({
+    required this.category,
+    this.urgency,
+    this.department,
+    this.confidence,
+    this.source,
+  });
+
+  /// Kategori tanınmıyorsa null döner (ekranda tahmin gösterilmez).
+  static ReportPrediction? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final category = ReportCategory.fromCode(json['category']);
+    if (category == null) return null;
+    final urgency = json['urgency'];
+    final confidence = json['confidence'];
+    return ReportPrediction(
+      category: category,
+      urgency: urgency is num ? urgency.toInt() : null,
+      department: json['department']?.toString(),
+      confidence: confidence is num ? confidence.toDouble() : null,
+      source: json['source']?.toString(),
+    );
+  }
+
+  final ReportCategory category;
+  final int? urgency;
+  final String? department;
+  final double? confidence;
+
+  /// MODEL | LLM | RULES
+  final String? source;
+
+  String get sourceLabel => switch (source) {
+    'MODEL' => 'kendi modelimiz',
+    'LLM' => 'yapay zekâ yedeği',
+    'RULES' => 'anahtar kelime kuralları',
+    _ => 'otomatik',
+  };
+}
+
+/// İhbarın belediyedeki durumu.
+enum ReportStatus {
+  received('RECEIVED', 'Alındı'),
+  inProgress('IN_PROGRESS', 'İnceleniyor'),
+  resolved('RESOLVED', 'Çözüldü');
+
+  const ReportStatus(this.code, this.label);
+  final String code;
+  final String label;
+
+  static ReportStatus fromCode(Object? code) => values.firstWhere(
+    (s) => s.code == '${code ?? ''}'.toUpperCase(),
+    orElse: () => ReportStatus.received,
+  );
+}
+
+/// "Bildirimlerim" listesindeki bir ihbar (`GET /api/reports?mine=true`).
+class MyReport {
+  const MyReport({
+    required this.id,
+    required this.category,
+    required this.description,
+    required this.status,
+    this.photoUrl,
+    this.neighborhood,
+    this.urgency,
+    this.department,
+    this.supportCount = 0,
+    this.createdAt,
+  });
+
+  static MyReport? fromJson(Object? json) {
+    if (json is! Map || json['id'] == null) return null;
+    final urgency = json['urgency'];
+    final support = json['supportCount'];
+    return MyReport(
+      id: json['id'].toString(),
+      category: ReportCategory.fromCode(json['category']),
+      description: '${json['description'] ?? ''}',
+      status: ReportStatus.fromCode(json['status']),
+      photoUrl: json['photoUrl']?.toString(),
+      neighborhood: json['neighborhood']?.toString(),
+      urgency: urgency is num ? urgency.toInt() : null,
+      department: json['department']?.toString(),
+      supportCount: support is num ? support.toInt() : 0,
+      createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}')?.toLocal(),
+    );
+  }
+
+  final String id;
+  final ReportCategory? category;
+  final String description;
+  final ReportStatus status;
+  final String? photoUrl;
+  final String? neighborhood;
+  final int? urgency;
+  final String? department;
+  final int supportCount;
+  final DateTime? createdAt;
 }
