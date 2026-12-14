@@ -22,12 +22,20 @@ class FadeSlideIn extends StatefulWidget {
   State<FadeSlideIn> createState() => _FadeSlideInState();
 }
 
-class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(vsync: this, duration: widget.duration);
-  late final Animation<double> _opacity = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
-  late final Animation<double> _slide = Tween<double>(begin: widget.offsetY, end: 0).animate(
-    CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
+class _FadeSlideInState extends State<FadeSlideIn>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
   );
+  late final Animation<double> _opacity = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOutCubic,
+  );
+  late final Animation<double> _slide = Tween<double>(
+    begin: widget.offsetY,
+    end: 0,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
   Timer? _timer;
 
   @override
@@ -51,16 +59,15 @@ class _FadeSlideInState extends State<FadeSlideIn> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) => Opacity(
-        opacity: _opacity.value,
-        child: Transform.translate(
-          offset: Offset(0, _slide.value),
-          child: child,
-        ),
+    // FadeTransition + AnimatedBuilder(yalnız Transform): içerik her karede yeniden kurulmaz.
+    return FadeTransition(
+      opacity: _opacity,
+      child: AnimatedBuilder(
+        animation: _slide,
+        builder: (context, child) =>
+            Transform.translate(offset: Offset(0, _slide.value), child: child),
+        child: widget.child,
       ),
-      child: widget.child,
     );
   }
 }
@@ -89,9 +96,15 @@ class _PressableScaleState extends State<PressableScale> {
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: widget.onTap == null ? null : (_) => setState(() => _pressed = true),
-      onTapUp: widget.onTap == null ? null : (_) => setState(() => _pressed = false),
-      onTapCancel: widget.onTap == null ? null : () => setState(() => _pressed = false),
+      onTapDown: widget.onTap == null
+          ? null
+          : (_) => setState(() => _pressed = true),
+      onTapUp: widget.onTap == null
+          ? null
+          : (_) => setState(() => _pressed = false),
+      onTapCancel: widget.onTap == null
+          ? null
+          : () => setState(() => _pressed = false),
       onTap: widget.onTap,
       child: AnimatedScale(
         scale: _pressed ? widget.pressedScale : 1.0,
@@ -114,11 +127,29 @@ class PulseDot extends StatefulWidget {
   State<PulseDot> createState() => _PulseDotState();
 }
 
-class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin {
+class _PulseDotState extends State<PulseDot>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1300),
-  )..repeat(reverse: true);
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Telefonda "animasyonları kapat" açıksa nabız hiç başlamaz.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+      return;
+    }
+    if (!_started) {
+      _started = true;
+      // Dikkat çekmek için 3 kez atar, sonra sabit kalır. Sonsuz nabız ekranı
+      // saniyede 90 kez yeniden çizdiriyor, pili ve telefonu yoruyordu.
+      _controller.repeat(reverse: true, count: 6);
+    }
+  }
 
   @override
   void dispose() {
@@ -128,43 +159,53 @@ class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final t = Curves.easeInOut.transform(_controller.value);
-        return SizedBox(
-          width: widget.size * 2,
-          height: widget.size * 2,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: widget.size * (1.2 + t * 0.8),
-                height: widget.size * (1.2 + t * 0.8),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: widget.color.withValues(alpha: 0.35 * (1 - t * 0.65)),
+    // RepaintBoundary: nabız yalnız kendi küçük alanını yeniden çizer, bütün sayfayı değil.
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final t = Curves.easeInOut.transform(_controller.value);
+          return SizedBox(
+            width: widget.size * 2,
+            height: widget.size * 2,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: widget.size * (1.2 + t * 0.8),
+                  height: widget.size * (1.2 + t * 0.8),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: widget.color.withValues(
+                      alpha: 0.35 * (1 - t * 0.65),
+                    ),
+                  ),
                 ),
-              ),
-              Container(
-                width: widget.size,
-                height: widget.size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: widget.color,
+                Container(
+                  width: widget.size,
+                  height: widget.size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: widget.color,
+                  ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
 
 /// Yükleniyor durumunda sade ve akıcı parıltılı iskelet (shimmer) çubuğu.
 class ShimmerBar extends StatefulWidget {
-  const ShimmerBar({super.key, this.width = double.infinity, this.height = 16, this.radius = 10});
+  const ShimmerBar({
+    super.key,
+    this.width = double.infinity,
+    this.height = 16,
+    this.radius = 10,
+  });
 
   final double width;
   final double height;
@@ -174,7 +215,8 @@ class ShimmerBar extends StatefulWidget {
   State<ShimmerBar> createState() => _ShimmerBarState();
 }
 
-class _ShimmerBarState extends State<ShimmerBar> with SingleTickerProviderStateMixin {
+class _ShimmerBarState extends State<ShimmerBar>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
@@ -189,19 +231,22 @@ class _ShimmerBarState extends State<ShimmerBar> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final alpha = 0.45 + Curves.easeInOut.transform(_controller.value) * 0.45;
-        return Container(
-          width: widget.width,
-          height: widget.height,
-          decoration: BoxDecoration(
-            color: base.withValues(alpha: alpha),
-            borderRadius: BorderRadius.circular(widget.radius),
-          ),
-        );
-      },
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final alpha =
+              0.45 + Curves.easeInOut.transform(_controller.value) * 0.45;
+          return Container(
+            width: widget.width,
+            height: widget.height,
+            decoration: BoxDecoration(
+              color: base.withValues(alpha: alpha),
+              borderRadius: BorderRadius.circular(widget.radius),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -215,9 +260,12 @@ class MunzurMountainBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      painter: _MunzurPainter(isCrisis: isCrisis),
-      size: Size.infinite,
+    // Sabit çizim: üstündeki animasyonlar yüzünden tekrar tekrar boyanmasın.
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: _MunzurPainter(isCrisis: isCrisis),
+        size: Size.infinite,
+      ),
     );
   }
 }
@@ -284,7 +332,8 @@ class _MunzurPainter extends CustomPainter {
         center: const Alignment(0.85, -0.7),
         radius: 0.9,
         colors: [
-          (isCrisis ? const Color(0xFFFF8A80) : const Color(0xFFE8934A)).withValues(alpha: 0.24),
+          (isCrisis ? const Color(0xFFFF8A80) : const Color(0xFFE8934A))
+              .withValues(alpha: 0.24),
           Colors.transparent,
         ],
       ).createShader(Rect.fromLTWH(0, 0, w, h));
@@ -292,5 +341,6 @@ class _MunzurPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MunzurPainter oldDelegate) => oldDelegate.isCrisis != isCrisis;
+  bool shouldRepaint(covariant _MunzurPainter oldDelegate) =>
+      oldDelegate.isCrisis != isCrisis;
 }

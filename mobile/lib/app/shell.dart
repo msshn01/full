@@ -22,9 +22,29 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell>
+    with SingleTickerProviderStateMixin {
   int _index = AppShell.homeTab;
   bool? _wasCrisis;
+
+  // Sekme geçiş animasyonu. Sayfalar (IndexedStack) hiç yeniden kurulmaz;
+  // yalnızca yeni sekme hafifçe belirir. Önceden anahtar değişimi bütün sayfaları
+  // silip baştan kuruyordu: ana sayfa her geçişte yeniden yükleniyor ve kasıyordu.
+  late final AnimationController _tabAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+    value: 1,
+  );
+  late final Animation<double> _tabFade = Tween<double>(
+    begin: 0.6,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _tabAnim, curve: Curves.easeOut));
+
+  @override
+  void dispose() {
+    _tabAnim.dispose();
+    super.dispose();
+  }
 
   static const _pages = <Widget>[
     HomePage(),
@@ -48,6 +68,7 @@ class _AppShellState extends State<AppShell> {
     if (_index == next) return;
     HapticFeedback.selectionClick();
     setState(() => _index = next);
+    _tabAnim.forward(from: 0);
   }
 
   @override
@@ -82,7 +103,10 @@ class _AppShellState extends State<AppShell> {
               height: 42,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: 0.45), width: 1.5),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.45),
+                  width: 1.5,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.25),
@@ -97,7 +121,11 @@ class _AppShellState extends State<AppShell> {
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(
                     color: AppColors.alpineTeal,
-                    child: const Icon(Icons.location_city_rounded, color: Colors.white, size: 22),
+                    child: const Icon(
+                      Icons.location_city_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
                   ),
                 ),
               ),
@@ -118,7 +146,9 @@ class _AppShellState extends State<AppShell> {
                       ],
                       Flexible(
                         child: Text(
-                          state.isCrisis ? 'Erzincan · KRİZ MODU' : 'Erzincan Akıllı Şehir',
+                          state.isCrisis
+                              ? 'Erzincan · KRİZ MODU'
+                              : 'Erzincan Akıllı Şehir',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: text.bodySmall?.copyWith(
@@ -143,9 +173,16 @@ class _AppShellState extends State<AppShell> {
             child: initial != null
                 ? Text(
                     initial,
-                    style: text.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                    style: text.titleSmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
                   )
-                : const Icon(Icons.settings_rounded, color: Colors.white, size: 22),
+                : const Icon(
+                    Icons.settings_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
           ),
           const SizedBox(width: 12),
         ],
@@ -160,18 +197,8 @@ class _AppShellState extends State<AppShell> {
                 : const SizedBox.shrink(),
           ),
           Expanded(
-            child: TweenAnimationBuilder<double>(
-              key: ValueKey(_index),
-              tween: Tween(begin: 0.0, end: 1.0),
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              builder: (context, t, child) => Opacity(
-                opacity: 0.65 + 0.35 * t,
-                child: Transform.translate(
-                  offset: Offset(0, (1 - t) * 8),
-                  child: child,
-                ),
-              ),
+            child: FadeTransition(
+              opacity: _tabFade,
               child: IndexedStack(index: _index, children: _pages),
             ),
           ),
@@ -204,16 +231,14 @@ class _HeaderActionButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: highlighted ? AppColors.copper.withValues(alpha: 0.92) : Colors.white.withValues(alpha: 0.14),
+        color: highlighted
+            ? AppColors.copper.withValues(alpha: 0.92)
+            : Colors.white.withValues(alpha: 0.14),
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(child: child),
-          ),
+          child: SizedBox(width: 44, height: 44, child: Center(child: child)),
         ),
       ),
     );
@@ -291,12 +316,15 @@ class _CanMobilNavBar extends StatelessWidget {
             color: AppColors.cardSurface,
             borderRadius: BorderRadius.circular(26),
             border: Border.all(
-              color: isCrisis ? AppColors.crisis.withValues(alpha: 0.45) : scheme.outlineVariant,
+              color: isCrisis
+                  ? AppColors.crisis.withValues(alpha: 0.45)
+                  : scheme.outlineVariant,
               width: isCrisis ? 1.5 : 1,
             ),
             boxShadow: [
               BoxShadow(
-                color: (isCrisis ? AppColors.crisis : AppColors.brandDeep).withValues(alpha: 0.12),
+                color: (isCrisis ? AppColors.crisis : AppColors.brandDeep)
+                    .withValues(alpha: 0.12),
                 blurRadius: 22,
                 offset: const Offset(0, 8),
               ),
@@ -338,8 +366,12 @@ class _NavBarItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final activeColor = isCrisis ? AppColors.crisis : spec.accent;
     final bgColor = selected
-        ? (spec.isEmergency ? AppColors.crisis : activeColor.withValues(alpha: 0.13))
-        : (spec.isEmergency ? AppColors.dangerBg.withValues(alpha: 0.65) : Colors.transparent);
+        ? (spec.isEmergency
+              ? AppColors.crisis
+              : activeColor.withValues(alpha: 0.13))
+        : (spec.isEmergency
+              ? AppColors.dangerBg.withValues(alpha: 0.65)
+              : Colors.transparent);
     final iconColor = selected
         ? (spec.isEmergency ? Colors.white : activeColor)
         : (spec.isEmergency ? AppColors.crisis : const Color(0xFF53687E));
@@ -438,7 +470,10 @@ class _CrisisBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 message ?? 'Acil durum ilan edildi. Acil sekmesindeki talimatları izleyin.',
-                style: text.bodyMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                style: text.bodyMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],

@@ -12,17 +12,17 @@ class AssistantPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const _TabPreview(
-        icon: Icons.auto_awesome_rounded,
-        title: 'Erzincan Şehir Asistanı',
-        subtitle: 'Yapay zekâ destekli canlı şehir rehberi',
-        description: 'Hava, geçit yolları, kesintiler, nöbetçi eczaneler ve acil durumlar hakkında doğal dilde soru sorun.',
-        accent: AppColors.alpineTeal,
-        highlights: [
-          '“Bugün Sakaltutan Geçidi açık mı?”',
-          '“Mahallemde su veya elektrik kesintisi var mı?”',
-          '“En yakın nöbetçi eczane nerede?”',
-        ],
-      );
+    icon: Icons.auto_awesome_rounded,
+    title: 'Erzincan Şehir Asistanı',
+    subtitle: 'Yapay zekâ destekli canlı şehir rehberi',
+    description: 'Hava, geçit yolları, kesintiler, nöbetçi eczaneler ve acil durumlar hakkında doğal dilde soru sorun.',
+    accent: AppColors.alpineTeal,
+    highlights: [
+      '“Bugün Sakaltutan Geçidi açık mı?”',
+      '“Mahallemde su veya elektrik kesintisi var mı?”',
+      '“En yakın nöbetçi eczane nerede?”',
+    ],
+  );
 }
 
 /// Bildir — İzzet
@@ -31,17 +31,17 @@ class ReportPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const _TabPreview(
-        icon: Icons.campaign_rounded,
-        title: 'Sorun ve Yardım Bildir',
-        subtitle: 'Fotoğraf + konum ile belediyeye anında ulaştırın',
-        description: 'Yol çukuru, arıza, sokak aydınlatması veya sosyal yardım taleplerini saniyeler içinde iletin.',
-        accent: AppColors.copper,
-        highlights: [
-          'Yapay zekâ ile otomatik kategori ve aciliyet analizi',
-          'Haritadan tek dokunuşla konum seçimi',
-          'Bildirimlerinizin anlık durum takibi',
-        ],
-      );
+    icon: Icons.campaign_rounded,
+    title: 'Sorun ve Yardım Bildir',
+    subtitle: 'Fotoğraf + konum ile belediyeye anında ulaştırın',
+    description: 'Yol çukuru, arıza, sokak aydınlatması veya sosyal yardım taleplerini saniyeler içinde iletin.',
+    accent: AppColors.copper,
+    highlights: [
+      'Yapay zekâ ile otomatik kategori ve aciliyet analizi',
+      'Haritadan tek dokunuşla konum seçimi',
+      'Bildirimlerinizin anlık durum takibi',
+    ],
+  );
 }
 
 /// Acil — Musa
@@ -50,17 +50,17 @@ class EmergencyPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const _TabPreview(
-        icon: Icons.sos_rounded,
-        title: 'Acil Durum ve Kriz Merkezi',
-        subtitle: 'Deprem ve afet anında hayat kurtaran mod',
-        description: 'Kriz anında en yakın toplanma alanı, tek dokunuşla "Güvendeyim" bildirimi ve acil yardım hattı.',
-        accent: AppColors.crisis,
-        highlights: [
-          'En yakın AFAD toplanma alanına yol tarifi',
-          'Tek dokunuşla “Güvendeyim” / “Yardım Lazım”',
-          '112, AFAD ve İtfaiye hızlı erişim + çevrimdışı rehber',
-        ],
-      );
+    icon: Icons.sos_rounded,
+    title: 'Acil Durum ve Kriz Merkezi',
+    subtitle: 'Deprem ve afet anında hayat kurtaran mod',
+    description: 'Kriz anında en yakın toplanma alanı, tek dokunuşla "Güvendeyim" bildirimi ve acil yardım hattı.',
+    accent: AppColors.crisis,
+    highlights: [
+      'En yakın AFAD toplanma alanına yol tarifi',
+      'Tek dokunuşla “Güvendeyim” / “Yardım Lazım”',
+      '112, AFAD ve İtfaiye hızlı erişim + çevrimdışı rehber',
+    ],
+  );
 }
 
 class _TabPreview extends StatelessWidget {
@@ -121,9 +121,17 @@ class _TabPreview extends StatelessWidget {
                     child: Icon(icon, size: 34, color: Colors.white),
                   ),
                   const SizedBox(height: 14),
-                  Text(title, style: text.headlineSmall?.copyWith(color: Colors.white)),
+                  Text(
+                    title,
+                    style: text.headlineSmall?.copyWith(color: Colors.white),
+                  ),
                   const SizedBox(height: 4),
-                  Text(subtitle, style: text.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.9))),
+                  Text(
+                    subtitle,
+                    style: text.bodyMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -146,7 +154,11 @@ class _TabPreview extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.check_circle_rounded, color: accent, size: 20),
+                          Icon(
+                            Icons.check_circle_rounded,
+                            color: accent,
+                            size: 20,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(child: Text(item, style: text.bodyMedium)),
                         ],
@@ -154,19 +166,30 @@ class _TabPreview extends StatelessWidget {
                     ),
                   const SizedBox(height: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.09),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.construction_rounded, size: 18, color: accent),
+                        Icon(
+                          Icons.construction_rounded,
+                          size: 18,
+                          color: accent,
+                        ),
                         const SizedBox(width: 8),
-                        Text(
-                          'Bu bölüm ekip entegrasyonu için hazırlanıyor.',
-                          style: text.bodySmall?.copyWith(color: accent, fontWeight: FontWeight.w700),
+                        Flexible(
+                          child: Text(
+                            'Bu bölüm ekip entegrasyonu için hazırlanıyor.',
+                            style: text.bodySmall?.copyWith(
+                              color: accent,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ],
                     ),
