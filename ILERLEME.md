@@ -55,6 +55,7 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 - 18:30 — Engelli modu (Ayarlar): görme (büyük yazı, yüksek kontrast, sesli okuma), işitme (kriz titreşimi + yanıp sönen uyarı), bedensel (büyük butonlar, tek dokunuşla SOS). SOS'a "Engelli birey" ve not otomatik eklenir.
 - 18:50 — Bildir ekranı sadeleşti: tür sorusu kalktı, kategoriler ikonlu kutular, yazınca triyaj tahmini, fotoğraf (kamera/galeri), "Bildirimlerim" durum takibi. `CEVRE_DUZENI` mobilde ve panelde ("Çevre Düzeni / Kaldırım İşgali").
+- 19:10 — "Ben de yaşıyorum": kategori ve konum belli olunca yakındaki (100 m) açık, başkasına ait aynı ihbar kartta çıkar; tek dokunuşla destek (`POST /api/reports/{id}/support`). Kriz modunda ve kriz / güvenlik / sosyal yardım / diğer kategorilerinde sorulmaz. "İhbarı gönder" her zaman çalışır.
 
 **Engeller / ihtiyaçlar:**
 - Firebase kurulumu (ortak görev): duyurular ve kriz modu şimdilik örnek veri / önizleme anahtarıyla çalışıyor.

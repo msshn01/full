@@ -100,7 +100,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [x] P0 — Gönderimden önce triyaj: `POST /api/reports/classify`. Yazınca tahmin (kategori, aciliyet, birim, kaynak) gösterilir, kullanıcı "Seç" ya da başka kutu seçer — `mobile/` (Emircan)
 - [x] P0 — "Bildirimlerim" ekranı: durum takibi (alındı / işlemde / çözüldü) — `mobile/` (Emircan)
 - [ ] P1 — Yakındaki bildirimler haritası
-- [ ] P1 — "Ben de yaşıyorum" desteği (`support_count`)
+- [x] P1 — "Ben de yaşıyorum" desteği (`support_count`) — mobil: Bildir formunda yakındaki (100 m) aynı ihbar kartı, tek dokunuşla destek (Emircan)
 - [ ] P1 — Yardım talebi + gönüllü eşleştirme. Örnek: yaşlıya market alışverişi, kar küreme.
 
 **Spring servisleri (`report/`)**

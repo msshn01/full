@@ -66,6 +66,64 @@ class _FakeReports implements ReportRepository {
     if (fail != null) throw fail!;
     return myReports;
   }
+
+  List<MyReport> nearbyReports = const [];
+  bool nearbyFails = false;
+  final nearbyCalls = <String>[];
+
+  @override
+  Future<List<MyReport>> nearby(ReportCategory category, GeoPoint at) async {
+    nearbyCalls.add(category.code);
+    if (nearbyFails) throw Exception('sunucu yok');
+    return nearbyReports;
+  }
+
+  ApiException? supportFail;
+  final supported = <String>[];
+
+  @override
+  Future<MyReport?> support(String id) async {
+    if (supportFail != null) throw supportFail!;
+    supported.add(id);
+    final r = nearbyReports.firstWhere((r) => r.id == id);
+    return MyReport(
+      id: r.id,
+      category: r.category,
+      description: '',
+      status: r.status,
+      supportCount: r.supportCount + 1,
+    );
+  }
+}
+
+/// Yakında açık bir çukur ihbarı (başkasının: açıklaması boş gelir).
+MyReport _pothole({
+  String id = '9',
+  ReportStatus status = ReportStatus.inProgress,
+  String description = '',
+}) => MyReport(
+  id: id,
+  category: ReportCategory.fromCode('ALTYAPI_YOL'),
+  description: description,
+  status: status,
+  supportCount: 2,
+);
+
+/// Bildir ekranını konumla açar ve "Yol / altyapı" kutusunu seçer.
+Future<void> _pickPothole(WidgetTester tester, _FakeReports reports) async {
+  _tallPhone(tester);
+  final services = AppServices(
+    config: ServerConfig(deviceId: 'test-cihaz'),
+    location: _FakeLocation(_erzincan),
+  );
+  await tester.pumpWidget(_host(services, ReportPage(repository: reports)));
+  await tester.pump();
+  await tester.enterText(find.byType(TextField), 'Yolda büyük çukur var');
+  await tester.tap(find.text('Yol / altyapı'));
+  await tester.pump();
+  await tester.pump(
+    const Duration(milliseconds: 800),
+  ); // kartın açılış animasyonu
 }
 
 /// Tek cevap veren sahte asistan.
@@ -289,6 +347,63 @@ void main() {
       expect(list.single.category?.code, 'ALTYAPI_YOL');
     });
 
+    test(
+      'yakındaki ihbarlar: near, radius, category gider; hata olursa boş',
+      () async {
+        late http.Request sent;
+        final repo = ServerReportRepository(
+          _api((req) async {
+            sent = req;
+            return _json([
+              {
+                'id': 9,
+                'category': 'ALTYAPI_YOL',
+                'status': 'RECEIVED',
+                'supportCount': 2,
+              },
+            ]);
+          }),
+        );
+        final list = await repo.nearby(
+          ReportCategory.fromCode('ALTYAPI_YOL')!,
+          _erzincan,
+        );
+        expect(sent.url.queryParameters['near'], '39.7467,39.4914');
+        expect(sent.url.queryParameters['radius'], '100');
+        expect(sent.url.queryParameters['category'], 'ALTYAPI_YOL');
+        expect(list.single.peopleCount, 3);
+        expect(list.single.isMine, isFalse);
+
+        final down = ServerReportRepository(
+          _api((req) async => http.Response('', 500)),
+        );
+        expect(
+          await down.nearby(ReportCategory.fromCode('ALTYAPI_YOL')!, _erzincan),
+          isEmpty,
+        );
+      },
+    );
+
+    test('destek: POST /support, güncel ihbar döner; hata fırlatır', () async {
+      late http.Request sent;
+      final repo = ServerReportRepository(
+        _api((req) async {
+          sent = req;
+          return _json({'id': 9, 'status': 'RECEIVED', 'supportCount': 3});
+        }),
+      );
+      final r = await repo.support('9');
+      expect(sent.method, 'POST');
+      expect(sent.url.path, '/api/reports/9/support');
+      expect(sent.headers['X-Device-Id'], 'test-cihaz');
+      expect(r?.supportCount, 3);
+
+      final down = ServerReportRepository(
+        _api((req) async => http.Response('', 500)),
+      );
+      expect(down.support('9'), throwsA(isA<ApiException>()));
+    });
+
     test('tür kategoriden çıkar', () {
       expect(ReportCategory.fromCode('SOSYAL_YARDIM')!.type, ReportType.yardim);
       expect(ReportCategory.fromCode('AYDINLATMA')!.type, ReportType.ariza);
@@ -353,6 +468,132 @@ void main() {
         expect(find.text('Durumunu takip et'), findsOneWidget);
       },
     );
+
+    testWidgets('yakında açık ihbar varsa "Ben de yaşıyorum" kartı çıkar', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final reports = _FakeReports()..nearbyReports = [_pothole()];
+      await _pickPothole(tester, reports);
+
+      expect(reports.nearbyCalls, ['ALTYAPI_YOL']);
+      expect(find.text('Bu sorun yakınında bildirilmiş'), findsOneWidget);
+      expect(find.text('Yol / altyapı · 3 kişi · İnceleniyor'), findsOneWidget);
+      expect(
+        find.text('Farklı bir sorunsa aşağıdan ihbarını gönderebilirsin.'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .getSize(find.widgetWithText(FilledButton, 'Ben de yaşıyorum'))
+            .height,
+        greaterThanOrEqualTo(56),
+      );
+      await tester.ensureVisible(find.text('Ben de yaşıyorum'));
+      await tester.pump();
+      expect(
+        find.bySemanticsLabel(RegExp('^Ben de yaşıyorum')),
+        findsOneWidget,
+      );
+      semantics.dispose();
+
+      // Aynı kategori ve konumda tekrar sorulmaz.
+      await tester.enterText(
+        find.byType(TextField),
+        'Yolda büyük çukur var, derin',
+      );
+      await tester.pump();
+      expect(reports.nearbyCalls, hasLength(1));
+
+      await tester.ensureVisible(find.text('Ben de yaşıyorum'));
+      await tester.tap(find.text('Ben de yaşıyorum'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(reports.supported, ['9']);
+      expect(reports.sent, isEmpty);
+      expect(find.text('Desteğin eklendi'), findsOneWidget);
+      expect(find.text('Bu sorunu toplam 4 kişi bildirdi'), findsOneWidget);
+
+      await tester.tap(find.text('Yeni ihbar'));
+      await tester.pump();
+      expect(find.text('Ne oldu?'), findsOneWidget);
+      expect(find.text('Yolda büyük çukur var, derin'), findsNothing);
+    });
+
+    for (final (name, list) in [
+      ('çözülmüş ihbar', [_pothole(status: ReportStatus.resolved)]),
+      ('kendi ihbarı', [_pothole(description: 'Benim yazdığım çukur')]),
+      ('boş liste', <MyReport>[]),
+    ]) {
+      testWidgets('$name için kart çıkmaz', (tester) async {
+        final reports = _FakeReports()..nearbyReports = list;
+        await _pickPothole(tester, reports);
+        expect(reports.nearbyCalls, ['ALTYAPI_YOL']);
+        expect(find.text('Bu sorun yakınında bildirilmiş'), findsNothing);
+      });
+    }
+
+    testWidgets('güvenlik gibi kategorilerde yakındaki ihbar sorulmaz', (
+      tester,
+    ) async {
+      _tallPhone(tester);
+      final reports = _FakeReports()..nearbyReports = [_pothole()];
+      final services = AppServices(
+        config: ServerConfig(deviceId: 'test-cihaz'),
+        location: _FakeLocation(_erzincan),
+      );
+      await tester.pumpWidget(_host(services, ReportPage(repository: reports)));
+      await tester.pump();
+      for (final label in ['Güvenlik', 'Sosyal yardım', 'Diğer']) {
+        await tester.tap(find.text(label));
+        await tester.pump();
+      }
+      expect(reports.nearbyCalls, isEmpty);
+      expect(find.text('Bu sorun yakınında bildirilmiş'), findsNothing);
+    });
+
+    testWidgets('yakındaki ihbar sorgusu hata verirse form normal çalışır', (
+      tester,
+    ) async {
+      final reports = _FakeReports()..nearbyFails = true;
+      await _pickPothole(tester, reports);
+      expect(find.text('Bu sorun yakınında bildirilmiş'), findsNothing);
+
+      await tester.ensureVisible(find.text('İhbarı gönder'));
+      await tester.tap(find.text('İhbarı gönder'));
+      await tester.pump();
+      await tester.pump();
+      expect(reports.sent.single.$1.category?.code, 'ALTYAPI_YOL');
+      expect(find.text('İhbarınız alındı'), findsOneWidget);
+    });
+
+    testWidgets('destek gönderilemezse yazılanlar silinmez', (tester) async {
+      final reports = _FakeReports()
+        ..nearbyReports = [_pothole()]
+        ..supportFail = ApiException('yok');
+      await _pickPothole(tester, reports);
+
+      await tester.ensureVisible(find.text('Ben de yaşıyorum'));
+      await tester.tap(find.text('Ben de yaşıyorum'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        find.text(
+          'Destek gönderilemedi, ihbarını normal şekilde gönderebilirsin.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Yolda büyük çukur var'), findsOneWidget);
+      expect(find.text('Desteğin eklendi'), findsNothing);
+      // İhbar yine gönderilebilir.
+      await tester.ensureVisible(find.text('İhbarı gönder'));
+      await tester.tap(find.text('İhbarı gönder'));
+      await tester.pump();
+      await tester.pump();
+      expect(reports.sent, hasLength(1));
+    });
 
     testWidgets('Bildirimlerim durumlarla listelenir', (tester) async {
       _tallPhone(tester);
