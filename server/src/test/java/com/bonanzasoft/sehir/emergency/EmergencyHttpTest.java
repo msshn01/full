@@ -15,7 +15,7 @@ import org.springframework.test.context.jdbc.SqlConfig;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** Güvendeyim / yardım bildirimleri uçtan uca: uygulama + LoRa MERKEZ kartı → özet. */
+/** Acil durum uçları uçtan uca: güvendeyim / yardım bildirimleri (uygulama + LoRa MERKEZ kartı) ve toplanma alanları. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:safety;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa",
@@ -30,7 +30,7 @@ import tools.jackson.databind.ObjectMapper;
 })
 @Sql(scripts = "/safety-test-schema.sql", config = @SqlConfig(encoding = "UTF-8"),
         executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS)
-class SafetyCheckHttpTest {
+class EmergencyHttpTest {
 
     @Value("${local.server.port}")
     int port;
@@ -88,6 +88,26 @@ class SafetyCheckHttpTest {
         assertThat(regions.toString()).contains("\"name\":\"Fatih\",\"safe\":1,\"needHelp\":1");
         assertThat(regions.toString()).contains("\"name\":\"Kazım Karabekir\",\"safe\":1,\"needHelp\":0");
         assertThat(regions.toString()).contains("\"name\":\"Konum yok\",\"safe\":0,\"needHelp\":1");
+    }
+
+    @Test
+    void nearestAssemblyPointsAreSortedByDistance() throws Exception {
+        HttpResponse<String> res = get("/api/assembly-points?lat=39.7305&lng=39.5105", null);
+        assertThat(res.statusCode()).isEqualTo(200);
+        JsonNode list = json.readTree(res.body());
+        assertThat(list.size()).isEqualTo(2);
+        assertThat(list.get(0).get("name").asString()).isEqualTo("Kazım Karabekir Meydanı");
+        assertThat(list.get(0).get("distanceKm").asDouble()).isLessThan(0.2);
+        assertThat(list.get(1).get("distanceKm").asDouble()).isGreaterThan(2.0);
+        assertThat(list.get(0).get("directionsUrl").asString())
+                .startsWith("https://www.google.com/maps/dir/?api=1&destination=39.730000,39.510000");
+
+        // Konumsuz: tüm alanlar, mesafesiz
+        JsonNode all = json.readTree(get("/api/assembly-points", null).body());
+        assertThat(all.size()).isEqualTo(2);
+        assertThat(all.get(0).get("distanceKm").isNull()).isTrue();
+        assertThat(json.readTree(get("/api/assembly-points?lat=39.73&lng=39.51&limit=1", null).body()).size())
+                .isEqualTo(1);
     }
 
     private HttpResponse<String> post(String deviceId, String body) throws Exception {
