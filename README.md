@@ -112,6 +112,7 @@ _TODO_
 - **Open-Meteo** — hava durumu / hava kalitesi
 - **OpenStreetMap** — harita karoları; dijital ikizdeki yol ve mahalle verisi Overpass API ile OSM'den indirildi (© OpenStreetMap katkıcıları, ODbL). Mahalle sınırları OSM merkez noktalarından yaklaşık olarak üretildi, nüfuslar tahminidir (`server/tools/twin/README.md`).
 - **Open-Meteo** — dijital ikizde yol durumu için zemin sıcaklığı, yağış ve kar
+- **Deprem senaryosu modeli** — şiddet: Bakun, W. H. ve Wentworth, C. M. (1997), *Estimating earthquake location and magnitude from seismic intensity data*, BSSA 87(6); hasar ve insan etkisi oranları ekibin kaba kabulüdür (bilimsel tahmin değildir). 1992 Erzincan depremi bilgileri (13 Mart 1992, Ms 6.8, şehirde IX şiddet) genel kaynaklardan; merkez üssü yaklaşıktır.
 - **H2 Database** — testler ve Supabase'siz yerel demo sunucusu
 - **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
 - **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, url_launcher, xml, flutter_localizations), Material Icons
