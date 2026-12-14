@@ -1,6 +1,7 @@
 package com.bonanzasoft.sehir.panel;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -76,5 +77,20 @@ class AnnouncementServiceTest {
 
         verify(push).broadcast("Artçı uyarısı", "Hasarlı binalara girmeyin.", "NORMAL");
         assertThat(service.latest(5)).hasSize(1);
+    }
+
+    @Test
+    void announcementKeepsOwnImageAndRejectsForeignUrl() {
+        String own = "/api/announcements/images/123e4567-e89b-12d3-a456-426614174000.jpg";
+
+        AnnouncementDto saved = service.publish("Yol çalışması", "Ana cadde kapalı.", AnnouncementLevel.INFO, own);
+
+        assertThat(saved.imageUrl()).isEqualTo(own);
+        assertThat(service.latest(1).get(0).imageUrl()).isEqualTo(own);
+        assertThat(service.publish("Fotoğrafsız", "Metin", null, "  ").imageUrl()).isNull();
+        assertThatThrownBy(() -> service.publish("x", "y", null, "https://kotu.example/resim.jpg"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.publish("x", "y", null, "/api/announcements/images/../../etc/passwd"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

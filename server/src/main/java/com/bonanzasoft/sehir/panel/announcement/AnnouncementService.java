@@ -35,8 +35,20 @@ public class AnnouncementService {
 
     /** Duyuruyu kaydeder; WARNING / EMERGENCY ise tüm cihazlara push gönderir. Push hatası yayını bozmaz. */
     public AnnouncementDto publish(String title, String body, AnnouncementLevel level) {
+        return publish(title, body, level, null);
+    }
+
+    /**
+     * Fotoğraflı duyuru. {@code imageUrl} yalnızca bu sunucuya yüklenmiş bir fotoğraf olabilir
+     * ({@link AnnouncementImageStore#isOwnUrl}); değilse {@link IllegalArgumentException}.
+     */
+    public AnnouncementDto publish(String title, String body, AnnouncementLevel level, String imageUrl) {
+        String image = imageUrl == null || imageUrl.isBlank() ? null : imageUrl.strip();
+        if (image != null && !AnnouncementImageStore.isOwnUrl(image)) {
+            throw new IllegalArgumentException("Geçersiz fotoğraf adresi. Fotoğrafı önce panelden yükleyin.");
+        }
         AnnouncementLevel lvl = level == null ? AnnouncementLevel.INFO : level;
-        AnnouncementDto saved = repository.insert(title.strip(), body.strip(), lvl);
+        AnnouncementDto saved = repository.insert(title.strip(), body.strip(), lvl, image);
         if (lvl.pushes()) {
             try {
                 push.broadcast(saved.title(), saved.body(), cityMode.current().mode().name());

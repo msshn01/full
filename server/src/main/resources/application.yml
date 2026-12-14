@@ -76,6 +76,7 @@ spring:
 
 app:
   admin-key: ${ADMIN_KEY:dev-admin-key}
+  uploads-dir: ${UPLOADS_DIR:uploads}   # Duyuru fotoğrafları laptopta burada durur (git'e girmez)
   triage-url: ${TRIAGE_URL:http://localhost:8000}
   ai:
     provider: ${AI_PROVIDER:gemini}   # İleride: ollama (yerel model, KVKK seçeneği)
