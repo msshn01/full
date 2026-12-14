@@ -88,4 +88,15 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 Veri sözleşmesi, teknoloji veya kapsamla ilgili ortak kararlar buraya yazılır.
 
-- Teknoloji: React + Vite + TS + Tailwind, Firebase, Gemini, Leaflet
+- **Mobil uygulama:** Flutter (Android öncelikli).
+- **Web paneli:** Flutter web. Mobil ile aynı proje, giriş noktası `main_panel.dart`.
+- **Sunucu:** Spring Boot 3 + Java 21. Render'da ücretsiz çalışacak, UptimeRobot sunucunun uyumasını önleyecek. Sunum günü laptopta yedek sunucu hazır olacak.
+- **Veritabanı:** Supabase PostgreSQL + pgvector. İhbar fotoğrafları Supabase Storage'da.
+- **Push bildirim:** Kriz modu için Firebase Cloud Messaging (FCM). Firebase yalnızca push için kullanılıyor.
+- **LLM:** Gemini, Spring AI üzerinden; function calling (araçlar) ve RAG (pgvector).
+  - Sağlayıcı ayardan değiştirilebilir.
+  - Zaman kalırsa Ollama ile yerel bir model (Gemma) eklenecek. Yetkililer KVKK gerekçesiyle isterse bu model kullanılabilecek.
+- **İhbar triyajı:** Kendi modelimiz olacak. Python + FastAPI mikroservisi (`triage/`), sahibi İzzet.
+  - Spring bu servisi çağırır.
+  - Yedekleme zinciri: model → Gemini → anahtar kelime kuralları.
+- **Kimlik:** Hesap yok. Cihaz kimliği (`X-Device-Id`) kullanılacak. Panel `X-Admin-Key` ile korunacak.

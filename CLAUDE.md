@@ -28,7 +28,12 @@ Bu dosya, projede çalışan herkesin (ve herkesin Claude'unun) ortak referansı
   | `musa` | Musa |
   | `temel` | Temel |
 
-- **`main`:** Ortak kurulum (iskelet, `shared/`, `lib/firebase.ts`) ilk iş olarak `main`'e girer. Herkes kendi branch'ini `main`'den açar.
+- **`main`:** Ortak kurulum ilk iş olarak `main`'e girer. Ortak kurulum şunlardan oluşur:
+  - Flutter ve Spring iskeletleri
+  - `core/` ve `common/` paketleri
+  - Veritabanı şeması
+
+  Herkes kendi branch'ini `main`'den açar.
 - **Kendi branch'ini güncel tut:** Düzenli olarak `git pull origin main` ile çek. Çakışmayı kendi branch'inde çöz.
 - **Merge:** Çalışan ve bozuk olmayan özellikler `main`'e Pull Request ile merge edilir. Gün içinde sık merge et, en sona bırakma.
 - **Push:** Kendi branch'ine sık push et. Hem yedek olur hem commit geçmişi düzenli görünür.
@@ -40,7 +45,7 @@ Hackathon'26 (GDG on Campus EBYÜ) — Tema: **Akıllı şehir, hayatı kolayla�
 Erzincan için tek bir şehir uygulaması. Uygulamanın dört parçası var:
 
 1. **Günlük kısım:** hava durumu, hava kalitesi, yol durumu, kesintiler, nöbetçi eczaneler, haberler, etkinlikler, son depremler.
-2. **LLM asistan:** uygulamanın canlı verisini kullanarak şehirle ilgili soruları yanıtlar (Gemini + function calling).
+2. **LLM asistan:** uygulamanın canlı verisini (araçlar) ve kurumsal dokümanları (RAG) kullanarak şehirle ilgili soruları yanıtlar.
 3. **İhbar kısmı:** ihbar, arıza, tamir ve yardım talepleri. Fotoğraflar yapay zekâyla sınıflandırılır, aciliyet puanı verilir.
 4. **Acil durum kısmı:** kriz modu açılınca (örneğin deprem) uygulamanın tamamı kriz uygulamasına dönüşür.
 
@@ -48,88 +53,213 @@ Belediye ve AFAD tarafı için ayrıca bir **web paneli** var: bildirimler, hari
 
 **Ana mesaj:** "Her gün kullandığınız şehir uygulaması, deprem anında hayat kurtaran uygulamaya dönüşür. Kriz anında kimse yeni uygulama indirmez."
 
-## Ekip ve sorumluluk alanları
-
-| Kişi | Alan | Klasör |
-|---|---|---|
-| Emircan | Günlük kısım + uygulama arayüzü (kabuk, alt menü, tema) | `src/features/daily/`, `src/app/` |
-| İzzet | İhbar kısmı | `src/features/report/` |
-| Musa | Acil durum kısmı / kriz modu | `src/features/emergency/` |
-| Temel | Web paneli + LLM asistan | `src/features/panel/`, `src/features/assistant/`, `src/lib/ai/` |
-
-**Kural:** Herkes kendi klasöründe çalışır. Ortak dosyalara (`src/shared/`, `src/lib/firebase.ts`, `CLAUDE.md`) dokunmadan önce ekibe haber verilir.
-
 ## Teknoloji
 
-- **Ön yüz:** React + Vite + TypeScript + Tailwind CSS
-- **Routing:** `/` vatandaş uygulaması (mobil görünüm), `/panel` belediye/AFAD paneli
-- **Harita:** Leaflet + OpenStreetMap (API anahtarı gerekmez)
-- **Veri:** Firebase (Firestore, Auth, Storage)
-- **Yapay zekâ:** Google Gemini API (sohbet, function calling, görsel sınıflandırma)
-- **Dış veri:**
-  - Open-Meteo (hava durumu + hava kalitesi, anahtarsız)
-  - AFAD/Kandilli (son depremler)
-  - RSS (haberler)
-  - Gerçek kaynak bulunamayan veriler için seed verisi
+| Katman | Teknoloji |
+|---|---|
+| Mobil uygulama (vatandaş) | **Flutter** (Android öncelikli) |
+| Web paneli (belediye/AFAD) | **Flutter web**: aynı Flutter projesi, ayrı giriş noktası (`main_panel.dart`) |
+| Sunucu | **Spring Boot 3 + Java 21** (REST API) |
+| Veritabanı | **Supabase PostgreSQL** (ücretsiz), RAG için **pgvector** eklentisi |
+| Dosya (ihbar fotoğrafları) | **Supabase Storage** |
+| Push bildirim (kriz modu) | **Firebase Cloud Messaging (FCM)**: sadece push için |
+| LLM | **Google Gemini** (Flash), **Spring AI** üzerinden: function calling (araçlar) + RAG |
+| İhbar triyaj modeli | **Python + FastAPI** mikroservisi (`triage/`): kendi modelimiz. Kategori, aciliyet ve birim tahmini yapar. Spring bu servisi HTTP ile çağırır. |
+| Harita | `flutter_map` + OpenStreetMap (API anahtarı gerekmez) |
+| Dış veri | Open-Meteo (hava + hava kalitesi, anahtarsız), AFAD/Kandilli (deprem), RSS (haber). Kaynak bulunamayan veriler için seed verisi. |
+| Deploy | Render (ücretsiz) + UptimeRobot ile 5 dakikada bir ping (sunucu uyumasın). **Yedek:** Sunum günü Spring laptopta da çalışır. Telefon laptopun hotspot'una bağlanır ya da ngrok kullanılır. |
 
 ## Klasör yapısı
 
 ```
-src/
-  app/                  # Uygulama kabuğu, alt menü, routing (Emircan)
-  features/
-    daily/              # Günlük kısım (Emircan)
-    report/             # İhbar (İzzet)
-    emergency/          # Acil durum / kriz modu (Musa)
-    assistant/          # LLM asistan arayüzü (Sen)
-    panel/              # Belediye/AFAD web paneli (Sen)
+app/                                  # Flutter projesi (mobil + web panel)
   lib/
-    firebase.ts         # Firebase bağlantısı (ortak)
-    ai/                 # Gemini çağrıları, araç (tool) tanımları (Sen)
-    data/               # Dış veri servisleri: hava, deprem, RSS (Emircan)
-  shared/
-    types.ts            # Ortak veri tipleri — VERİ SÖZLEŞMESİ
-    CityModeContext.tsx # mode: "normal" | "crisis" (ortak, Musa sahibi)
-seed/                   # Demo verisi: mahalleler, toplanma alanları, örnek ihbarlar
+    main.dart                         # Vatandaş uygulaması giriş noktası
+    main_panel.dart                   # Web paneli giriş noktası (Temel)
+    app/                              # Kabuk, alt menü, tema, router (Emircan)
+    core/                             # ORTAK: API istemcisi, modeller, CityMode servisi, cihaz kimliği
+    features/
+      daily/                          # Günlük kısım (Emircan)
+      report/                         # İhbar (İzzet)
+      emergency/                      # Acil durum / kriz modu (Musa)
+      assistant/                      # LLM asistan ekranı (Temel)
+      panel/                          # Web paneli ekranları (Temel)
+server/                               # Spring Boot projesi
+  src/main/java/com/bonanzasoft/sehir/
+    common/                           # ORTAK: config, CityMode, hata yönetimi, DTO'lar, FCM servisi
+    daily/                            # Günlük veri servisleri + endpoint'ler (Emircan)
+    report/                           # İhbar servisleri + endpoint'ler (İzzet)
+    emergency/                        # Acil durum servisleri + endpoint'ler (Musa)
+    assistant/                        # LLM: sohbet, araçlar (tools), RAG (Temel)
+    panel/                            # Panel'e özel endpoint'ler (Temel)
+  src/main/resources/
+    application.yml
+    db/                               # Şema + seed SQL (mahalleler, toplanma alanları, örnek ihbarlar)
+    rag-docs/                         # RAG dokümanları (AFAD rehberleri, belediye hizmetleri, acil numaralar)
+triage/                               # Python triyaj servisi (İzzet)
+  app/main.py                         # FastAPI: POST /triage, GET /health
+  model/                              # Eğitim betiği + kaydedilmiş model dosyası
+  data/                               # Eğitim verisi (kaynağı README'de belirtilir)
+  requirements.txt
+docs/                                 # Sunum, mimari diyagram
 ```
 
-## Veri sözleşmesi (Firestore)
+**Kural:**
+- Herkes kendi `features/<alan>` ve `server/.../<alan>` klasörlerinde çalışır.
+- Ortak klasörlere (`app/lib/core/`, `server/.../common/`, `db/` şeması, `CLAUDE.md`) dokunmadan önce ekibe haber verilir.
 
-Ekip birbirine yalnızca bu yapılar üzerinden bağlıdır. **Bunları değiştirmeden önce herkese haber ver.**
+## Ekip ve sorumluluk alanları
 
-```ts
-// cityState/current
-{ mode: "normal" | "crisis"; message?: string; updatedAt: Timestamp }
+Herkes kendi özelliğini **uçtan uca** yapar: Flutter ekranı + Spring endpoint'i + tablo.
 
-// reports/{id}
-{ type: "ihbar" | "ariza" | "yardim" | "acil";
-  category: string;              // altyapi, trafik, cevre, guvenlik, enkaz, saglik, su, barinma...
-  description: string;
-  photoUrl?: string;
-  location: { lat: number; lng: number };
-  neighborhood?: string;
-  urgency: 1 | 2 | 3 | 4 | 5;    // AI tarafından atanır
-  department?: string;           // AI tarafından atanır (Fen İşleri, Zabıta, ...)
-  status: "alindi" | "islemde" | "cozuldu";
-  userId: string;
-  createdAt: Timestamp }
+| Kişi | Alan | Flutter | Spring |
+|---|---|---|---|
+| Emircan | Günlük kısım + uygulama arayüzü (kabuk, alt menü, tema) | `app/lib/app/`, `app/lib/features/daily/` | `server/.../daily/` |
+| İzzet | İhbar + triyaj modeli | `app/lib/features/report/` | `server/.../report/` + `triage/` (Python) |
+| Musa | Acil durum / kriz modu | `app/lib/features/emergency/` | `server/.../emergency/` |
+| Temel | Web paneli + LLM asistan | `app/lib/main_panel.dart`, `app/lib/features/assistant/`, `app/lib/features/panel/` | `server/.../assistant/`, `server/.../panel/` |
 
-// safetyChecks/{id}
-{ userId: string; status: "guvende" | "yardim";
-  location: { lat: number; lng: number }; needs?: string[]; createdAt: Timestamp }
+## API sözleşmesi (REST)
 
-// announcements/{id}
-{ title: string; body: string; level: "info" | "uyari" | "acil"; createdAt: Timestamp }
+Ekip birbirine yalnızca bu uçlar ve tablolar üzerinden bağlıdır. **Bunları değiştirmeden önce herkese haber ver.**
 
-// assemblyPoints/{id}
-{ name: string; neighborhood: string; location: { lat: number; lng: number }; capacity?: number }
+**Genel kurallar:**
+- Tüm uçlar `/api` altındadır. JSON alan adları camelCase, tarihler ISO-8601 formatındadır.
+- **Kimlik:** Hackathon için hesap yok. Mobil uygulama ilk açılışta bir UUID üretir ve her istekte `X-Device-Id` başlığıyla gönderir.
+- **Panel uçları:** `X-Admin-Key` başlığı ister. Değeri ortam değişkeninden okunur.
+
+| Uç | Açıklama | Sahibi |
+|---|---|---|
+| `GET /api/city-mode` | `{ mode: "NORMAL" \| "CRISIS", message, updatedAt }` | ortak |
+| `PUT /api/city-mode` | Kriz modunu aç/kapat (panel). Tüm cihazlara FCM push gönderir. | Temel |
+| `POST /api/devices` | FCM token kaydı: `{ deviceId, fcmToken }` | ortak |
+| `GET /api/daily/weather` · `/air-quality` · `/earthquakes` · `/outages` · `/pharmacies` · `/roads` · `/news` · `/events` | Günlük veriler | Emircan |
+| `GET /api/daily/briefing` | LLM ile üretilen "Günaydın" özeti | Temel |
+| `POST /api/reports` | Yeni ihbar (multipart: `photo` + `data` JSON) | İzzet |
+| `GET /api/reports?mine=true&type=&status=&near=lat,lng` | İhbar listesi | İzzet |
+| `GET /api/reports/{id}` · `POST /api/reports/{id}/support` | Detay / "ben de yaşıyorum" desteği | İzzet |
+| `PATCH /api/reports/{id}/status` | Durum güncelleme (panel) | İzzet |
+| `POST /api/reports/classify` | Metin (+ fotoğraf) → `{ category, urgency, department, confidence, source }`. Önce Python triyaj servisi, gerekirse yedekler (bkz. "İhbar triyajı"). | İzzet |
+| `POST /api/safety-checks` | `{ status: "SAFE" \| "NEED_HELP", lat, lng, needs[] }` | Musa |
+| `GET /api/safety-checks/summary` | Bölge bazlı güvende / yardım bekleyen sayıları | Musa |
+| `GET /api/assembly-points?lat=&lng=` | En yakın toplanma alanları (mesafeye göre) | Musa |
+| `GET /api/announcements` · `POST /api/announcements` | Duyurular (POST: panel) | Temel |
+| `POST /api/assistant/chat` | `{ messages: [{role, content}], lat, lng }` → `{ reply, sources[], actions[] }` | Temel |
+
+**Kriz modu nasıl yayılır:**
+1. Uygulama açıkken `GET /api/city-mode` adresini 5 saniyede bir yoklar (polling).
+2. Uygulama kapalı ya da arka plandayken FCM push gelir.
+
+İkisi birlikte kullanılır, böylece Wi-Fi'da bir sorun olsa bile demo çalışır.
+
+## Veritabanı (PostgreSQL)
+
+| Tablo | Kolonlar |
+|---|---|
+| `city_state` | `id`, `mode`, `message`, `updated_at` |
+| `reports` | `id`, `type` (IHBAR / ARIZA / YARDIM / ACIL), `category`, `description`, `photo_url`, `lat`, `lng`, `neighborhood`, `urgency` (1-5), `department`, `status` (RECEIVED / IN_PROGRESS / RESOLVED), `support_count`, `device_id`, `created_at`, `updated_at` |
+| `safety_checks` | `id`, `device_id`, `status`, `lat`, `lng`, `needs` (text[]), `created_at` |
+| `assembly_points` | `id`, `name`, `neighborhood`, `lat`, `lng`, `capacity` |
+| `announcements` | `id`, `title`, `body`, `level` (INFO / WARNING / EMERGENCY), `created_at` |
+| `devices` | `device_id`, `fcm_token`, `updated_at` |
+| `vector_store` | RAG için Spring AI (pgvector) tarafından yönetilir |
+
+**Notlar:**
+- Şema ve seed verisi `server/src/main/resources/db/` altında tutulur.
+- Seed verisi Erzincan'ın gerçek mahallelerini ve toplanma alanlarını kullanır. Koordinatlar doğrulanmalı.
+
+## İhbar triyajı (Python servisi)
+
+**Akış:** Mobil uygulama → Spring `POST /api/reports/classify` → Python `POST {TRIAGE_URL}/triage`.
+
+**Python sözleşmesi:**
+
+```
+POST /triage
+istek: { "text": "...", "imageUrl": "...?", "lat": 39.75, "lng": 39.49, "mode": "NORMAL" | "CRISIS" }
+cevap: { "category": "...", "urgency": 1-5, "department": "...", "confidence": 0.0-1.0, "reasons": ["..."] }
+
+GET /health → { "status": "ok" }
 ```
 
-**Kim neyi okuyor/yazıyor:**
-- **İzzet** `reports` koleksiyonuna yazar. Panel ve asistan bu koleksiyonu okur.
-- **Panel** (`/panel`) `cityState.mode` alanını yazar. **Musa'nın** kriz modu bu alanı dinler.
-- **Musa** `safetyChecks` koleksiyonuna ve `reports` (type: "acil") koleksiyonuna yazar.
-- **Emircan'ın** `src/lib/data/` altındaki fonksiyonları, asistanın araçları (tools) olarak da kullanılır. Bu yüzden saf fonksiyon olmalı ve JSON döndürmeli.
+**Kategoriler** (sabit liste, Flutter, Spring ve Python aynı değerleri kullanır):
+- **Normal mod:** `ALTYAPI_YOL`, `AYDINLATMA`, `SU_KANALIZASYON`, `COP_CEVRE`, `TRAFIK`, `PARK_BAHCE`, `GURULTU`, `GUVENLIK`, `KAR_BUZLANMA`, `SOSYAL_YARDIM`, `DIGER`
+- **Kriz modu:** `ENKAZ`, `YARALI`, `SU_GIDA`, `BARINMA`, `ILAC_SAGLIK`, `YANGIN`, `GAZ_KACAGI`
+
+**Aciliyet (1-5):**
+- Model tahmini + kural tabanlı ayar.
+- Örnek kurallar: "çocuk", "yaşlı", "kan", "gaz kokusu", "mahsur" gibi kelimeler aciliyeti yükseltir. Kriz modunda taban aciliyet yükselir.
+- `reasons[]` alanında neden bu puanın verildiği yazılır. Jüriye açıklanabilirlik gösterilir.
+
+**Yedekleme zinciri** (Spring tarafında; demo çökmez):
+1. Python modeli çalışıyorsa ve `confidence` ≥ 0.6 ise onun sonucu kullanılır. `source: "MODEL"`
+2. Python servisi kapalıysa ya da güven düşükse Gemini sınıflandırması kullanılır. `source: "LLM"`
+3. O da olmazsa anahtar kelime kuralları devreye girer. `source: "RULES"`
+
+**Sunum mesajı:** Triyaj **kendi modelimiz**. Hızlı çalışıyor, maliyeti yok ve veri dışarı çıkmıyor (KVKK). LLM sadece yedek olarak kullanılıyor.
+
+**Eğitim verisi:**
+- Kullanılan veri kaynağı README'de açıkça yazılır.
+- Sentetik veri (örneğin LLM ile üretilmiş örnek ihbarlar) kullanıldıysa bu da belirtilir. Bu bir hackathon kuralı.
+
+## LLM asistan tasarımı
+
+- **Sağlayıcı değiştirilebilir:** `application.yml` içinde `app.ai.provider: gemini` var.
+  - İleride yerel model eklenirse `ollama` yapılır (örneğin Gemma). **KVKK** gerekçesiyle belediye/AFAD verinin dışarı çıkmasını istemezse bu seçenek kullanılır.
+  - Kodda sağlayıcıya özel bağımlılık olmaz. Spring AI'ın `ChatClient` soyutlaması kullanılır.
+- **Araçlar (function calling):** Diğer alanların Spring servis metotları `@Tool` olarak sarılır.
+  - `getWeather`, `getAirQuality`, `getEarthquakes`, `getOutages`, `getPharmacies`, `getRoads`, `getEvents` (Emircan'ın servisleri)
+  - `getReports`, `createReportDraft` (İzzet'in servisleri)
+  - `getNearestAssemblyPoint` (Musa'nın servisi)
+  - `getCityMode`
+- **Diğerlerinden beklenen:** Bu servis metotları saf olmalı, sade DTO döndürmeli ve HTTP'ye bağımlı olmamalı.
+- **RAG:** `rag-docs/` altındaki sabit dokümanlar (AFAD rehberleri, belediye hizmetleri, ihbar birimleri, acil numaralar) başlangıçta parçalara bölünür ve pgvector'e yüklenir. Canlı veri RAG'e **konmaz**, araçlarla alınır.
+- **Kaynak gösterme:** Asistan şehir bilgilerini yalnızca araç veya RAG sonucuna dayanarak verir ve cevapta kaynağı belirtir. Bilmiyorsa "bilmiyorum" der.
+- **Kriz modu:** System prompt değişir. Asistan kısa, sakin, adım adım konuşan bir kriz rehberi olur ve önce en yakın toplanma alanını verir.
+- **Yedek cevap:** Gemini hata verirse ya da kota aşılırsa:
+  - Normal modda: kibar bir hata mesajı + ilgili veri.
+  - Kriz modunda: **sabit, önceden yazılmış güvenlik rehberi** döner. Kriz anında asistan asla boş dönmemeli.
+
+## Ortam değişkenleri ve gizli bilgiler
+
+**Repo public! Hiçbir anahtar commit edilmez.**
+
+**Sunucu** (`server/.env` veya ortam değişkeni):
+- `GEMINI_API_KEY`
+- `DB_URL`, `DB_USER`, `DB_PASSWORD` (Supabase)
+- `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` (Storage)
+- `FCM_CREDENTIALS_PATH`: Firebase servis hesabı JSON dosyasının yolu. **Bu JSON asla repoya girmez.**
+- `ADMIN_KEY`
+- `TRIAGE_URL`: Python triyaj servisinin adresi (örn. `http://localhost:8000`)
+
+**Örnek dosyalar:** `server/.env.example` ve `server/src/main/resources/application-local.yml.example`.
+
+**Gitignore:** `.gitignore` içinde şunlar olmalı:
+- `.env`
+- `application-local.yml`
+- `*-firebase-adminsdk-*.json`
+- `google-services.json`
+- `triage/.venv/`
+
+**Flutter:** API adresi kod içine yazılmaz. `--dart-define=API_BASE_URL=...` ile verilir.
+
+## Çalıştırma
+
+```powershell
+# Sunucu
+cd server; ./mvnw spring-boot:run
+
+# Triyaj servisi (Python)
+cd triage; python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt; uvicorn app.main:app --port 8000
+
+# Mobil uygulama (emülatör / telefon)
+cd app; flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+
+# Web paneli
+cd app; flutter run -d chrome -t lib/main_panel.dart --dart-define=API_BASE_URL=http://localhost:8080
+```
+
+**Not:** `10.0.2.2` Android emülatöründen bilgisayara erişim adresidir. Gerçek telefonda laptopun yerel IP'si kullanılır.
 
 ## Çalışma kuralları (hackathon kuralları dahil)
 
@@ -137,13 +267,9 @@ Ekip birbirine yalnızca bu yapılar üzerinden bağlıdır. **Bunları değişt
   - Mesaj formatı: `[alan] kısa açıklama`. Örnek: `[report] fotoğraf yükleme eklendi`.
 - **Teslim:** 22:00'den sonra commit ve push kesinlikle yok (bkz. en üstteki kural).
 - **Branch:** Herkes kendi branch'inde çalışır. Ayrıntılar "Repo ve branch'ler" bölümünde.
-- **API anahtarları ASLA commit edilmez — repo public!**
-  - Anahtarlar `.env.local` dosyasına yazılır (`.gitignore`'da olmalı).
-  - Örnek değerler `.env.example` dosyasında tutulur.
-  - Değişken adları: `VITE_GEMINI_API_KEY`, `VITE_FIREBASE_*`
 - **Kaynak bildirimi:** Kullanılan her dış kaynak (API, kütüphane, hazır kod, yapay zekâ aracı — Claude dahil) README'deki "Kullanılan Kaynaklar" bölümüne eklenir. Bu bir hackathon kuralıdır.
-- **Dil:** Arayüz metinleri Türkçe. Kod (değişken ve fonksiyon adları) İngilizce olabilir.
-- **Demo:** Demo hiçbir koşulda çökmemeli.
+- **Dil:** Arayüz metinleri Türkçe. Kod (sınıf, değişken ve fonksiyon adları) İngilizce.
+- **Demo hiçbir koşulda çökmemeli:**
   - Dış API veya Gemini hata verirse seed verisi ya da kural tabanlı bir yedek devreye girer.
   - Yükleme ve hata durumları her ekranda ele alınır.
 - **Kendini anla:** Jüri soru soracak. Herkes kendi kısmının nasıl çalıştığını anlatabilmeli.
@@ -152,7 +278,7 @@ Ekip birbirine yalnızca bu yapılar üzerinden bağlıdır. **Bunları değişt
 
 - Oturum başında `GOREVLER.md` dosyasındaki kendi bölümünü ve `ILERLEME.md` dosyasını oku.
 - Sadece oturumu açan kişinin sorumluluk alanındaki klasörlerde değişiklik yap. Ortak dosyalara dokunman gerekiyorsa önce sor.
-- Veri sözleşmesine uy. Değiştirmek gerekiyorsa değişikliği öner, kendi başına uygulama.
+- API sözleşmesine ve veritabanı şemasına uy. Değiştirmek gerekiyorsa değişikliği öner, kendi başına uygulama.
 - Bir görev bittiğinde:
   - `ILERLEME.md` dosyasında ilgili kişinin bölümünü güncelle.
   - `GOREVLER.md` dosyasındaki kutucuğu işaretle (`[x]`).
