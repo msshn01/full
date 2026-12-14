@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'app_navigator.dart';
+import 'location/location_service.dart';
 import 'server/api_client.dart';
 import 'server/city_mode_sync.dart';
 import 'server/server_config.dart';
@@ -12,17 +13,22 @@ class AppServices {
     required this.config,
     ApiClient? api,
     CityModeSync? cityModeSync,
-  }) : api = api ?? ApiClient(config) {
+    LocationProvider? location,
+  }) : api = api ?? ApiClient(config),
+       location = location ?? NoLocationProvider() {
     this.cityModeSync =
         cityModeSync ?? CityModeSync(api: this.api, onChange: (_, _) {});
   }
 
-  /// Testler ve sunucusuz çalışma için: varsayılan adres, sabit cihaz kimliği.
+  /// Testler ve sunucusuz çalışma için: varsayılan adres, sabit cihaz kimliği, konum yok.
   factory AppServices.offline() =>
       AppServices(config: ServerConfig(deviceId: 'offline-device'));
 
   final ServerConfig config;
   final ApiClient api;
+
+  /// Telefonun konumu (asistan en yakın toplanma alanı için, ihbar konumu için).
+  final LocationProvider location;
 
   /// `main.dart` kriz modunu AppState'e bağlayan sürümle değiştirir.
   late CityModeSync cityModeSync;
