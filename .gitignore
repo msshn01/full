@@ -8,6 +8,9 @@ firebase-service-account*.json
 google-services.json
 GoogleService-Info.plist
 
+# === Yüklenen dosyalar (duyuru fotoğrafları) ===
+server/uploads/
+
 # === Python (triage/) ===
 .venv/
 venv/

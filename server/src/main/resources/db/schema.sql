@@ -64,8 +64,11 @@ CREATE TABLE IF NOT EXISTS announcements (
     title       VARCHAR(200) NOT NULL,
     body        TEXT NOT NULL,
     level       VARCHAR(16) NOT NULL DEFAULT 'INFO',   -- INFO | WARNING | EMERGENCY
+    image_url   TEXT,                                  -- isteğe bağlı fotoğraf (/api/announcements/images/...)
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Daha önce oluşturulmuş veritabanları için
+ALTER TABLE announcements ADD COLUMN IF NOT EXISTS image_url TEXT;
 
 -- Push bildirim için cihazlar
 CREATE TABLE IF NOT EXISTS devices (

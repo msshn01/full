@@ -48,7 +48,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
   - Toplanma alanları (gerçek konumlar)
   - Örnek ihbarlar, duyurular ve kesintiler
 - [ ] P1 — Firebase projesi (sadece FCM): Android uygulaması kaydı + servis hesabı
-- [ ] P1 — Render'a deploy + UptimeRobot ile ping
+- [ ] P0 — Demo ağı provası: laptop + telefon hotspot, laptop IP'si ile `API_BASE_URL`, güvenlik duvarında 8080/8000 izinleri
 
 ---
 
@@ -140,30 +140,29 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 ## 4. Temel — Web paneli + LLM asistan
 
 **LLM asistan (Spring `assistant/` + Flutter `features/assistant/`)**
-- [ ] P0 — Spring AI + Gemini kurulumu. Sağlayıcı ayardan seçilecek (`app.ai.provider`).
-- [ ] P0 — `POST /api/assistant/chat`: araçlar (`@Tool`) diğer servisleri sarar.
-- [ ] P0 — Normal ve kriz modu için ayrı system prompt'lar
-- [ ] P0 — Gemini hata verirse yedek: kriz modunda sabit güvenlik rehberi döner
+- [x] P0 — Spring AI + Gemini kurulumu. Sağlayıcı ayardan seçilecek (`app.ai.provider`).
+- [ ] P0 — `POST /api/assistant/chat`: araçlar (`@Tool`) diğer servisleri sarar. (Veritabanı araçları ✅: ihbarlar, toplanma alanları, duyurular, şehir durumu. Emircan'ın servisleri bekleniyor.)
+- [x] P0 — Normal ve kriz modu için ayrı system prompt'lar (`resources/prompts/`)
+- [x] P0 — Gemini hata verirse yedek: kriz modunda sabit güvenlik rehberi döner
 - [ ] P1 — Gemini ile yedek sınıflandırma servis metodu (`classifyWithLlm`). İzzet'in triyaj zincirinde ikinci adım olarak kullanılır. Kategori listesi `CLAUDE.md`'deki ile aynı olmalı.
-- [ ] P0 — Flutter sohbet ekranı + hazır soru önerileri. Örnek: "Bugün Kemah yoluna çıkılır mı?", "Mahallemde kesinti var mı?"
-- [ ] P1 — RAG:
-  - `rag-docs/` altındaki dokümanları topla: AFAD rehberleri, belediye hizmetleri, ihbar birimleri, acil numaralar
-  - pgvector'e yükle
-  - Cevaplarda kaynak göster
-- [ ] P1 — `GET /api/daily/briefing`: Günaydın özeti
-- [ ] P1 — Sohbetten ihbar: `createReportDraft` aracı + onay butonu (`actions[]`)
+- [x] P0 — Flutter sohbet ekranı + hazır soru önerileri. Örnek: "Bugün Kemah yoluna çıkılır mı?", "Mahallemde kesinti var mı?"
+- [x] P1 — RAG 4a: `rag-docs/` dokümanları (AFAD rehberleri, belediye hizmetleri, ihbar birimleri, acil numaralar) → pgvector. Değişiklik takibi: `knowledge_docs` tablosu (hash, kaynak, çekilme tarihi, geçerlilik). Cevaplarda kaynak + tarih.
+- [ ] P1 — RAG 4b: Panelden duyuru yayınlanınca anında bilgi tabanına eklenir + panelde "Bilgi tabanını güncelle" butonu (`POST /api/assistant/knowledge/refresh`)
+- [ ] P2 — RAG 4c: Açılışta ve sunucu açıkken günlük otomatik güncelleme: RSS ve resmi web kaynakları, sadece değişen içerik yeniden işlenir
+- [x] P1 — `GET /api/daily/briefing`: Günaydın özeti
+- [x] P1 — Sohbetten ihbar: `createReportDraft` aracı + onay butonu (`actions[]`)
 - [ ] P2 — Yerel model (Ollama + Gemma), KVKK seçeneği olarak
 - [ ] P2 — Streaming cevap (SSE), sesli soru
 
 **Web paneli (Flutter web, `main_panel.dart` + `features/panel/`)**
-- [ ] P0 — İhbar haritası + liste: aciliyete göre sıralı, filtreler
-- [ ] P0 — İhbar durumunu değiştirme (`PATCH /api/reports/{id}/status`)
-- [ ] P0 — **Kriz modu aç/kapat butonu** (`PUT /api/city-mode`)
-- [ ] P0 — Kriz görünümü:
+- [x] P0 — İhbar haritası + liste: aciliyete göre sıralı, filtreler
+- [x] P0 — İhbar durumunu değiştirme (`PATCH /api/reports/{id}/status`)
+- [x] P0 — **Kriz modu aç/kapat butonu** (`PUT /api/city-mode`)
+- [x] P0 — Kriz görünümü:
   - Güvende / yardım bekleyen sayıları ve haritası
   - Acil talep kuyruğu
-- [ ] P1 — Duyuru yayınlama (`POST /api/announcements`)
-- [ ] P1 — İstatistikler: kategori dağılımı, mahalle bazlı yoğunluk
+- [x] P1 — Duyuru yayınlama (`POST /api/announcements`)
+- [x] P1 — İstatistikler: kategori dağılımı, mahalle bazlı yoğunluk
 
 ---
 
@@ -190,4 +189,4 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [ ] P0 — Sunum slaytları:
   - Problem, çözüm, mimari diyagramı, gelecek vizyonu
   - Vizyon kısmında: yerel model / KVKK, AFAD entegrasyonu, çevrimdışı mod
-- [ ] P0 — Demo provası. Sunucu uyuyabileceği için laptopta yedek sunucu hazır olsun.
+- [ ] P0 — Demo provası: sunum laptopunda Spring + triyaj + panel çalışıyor, telefon hotspot üzerinden bağlı. APK telefona önceden kurulu.
