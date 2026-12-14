@@ -146,6 +146,29 @@ Ekip birbirine yalnızca bu uçlar ve tablolar üzerinden bağlıdır. **Bunlar�
 | `GET /api/announcements` · `POST /api/announcements` | Duyurular (POST: panel) | Temel |
 | `POST /api/assistant/chat` | `{ messages: [{role, content}], lat, lng }` → `{ reply, sources[], actions[] }` | Temel |
 
+### Asistan aksiyonları (ekranlara yönlendirme)
+
+Asistan cevabındaki `actions[]` butonlara dönüşür. `{ type, label, payload }`:
+
+| type | payload | Ne yapar |
+|---|---|---|
+| `NAVIGATE` | `screen` + isteğe bağlı `section`, `itemId`, `prefill` | Uygulamada ilgili ekrana gider |
+| `CALL` | `number` | Telefonda aramayı açar (ör. 112) |
+| `OPEN_URL` | `url` (https) | Haberin/duyurunun web sayfasını açar |
+
+**`screen` değerleri ve sahipleri:**
+- `DAILY` (Emircan): `section` ile kart seçilir: `weather`, `air_quality`, `earthquakes`, `outages`, `pharmacies`, `roads`, `news`, `events`, `announcements`. `itemId` varsa ilgili haber/duyuru açılır.
+- `REPORT_FORM` (İzzet): `prefill = { type, category, description }` ile form önceden dolu açılır. Asistan ihbarı **göndermez**, kullanıcı kontrol edip gönderir.
+- `MY_REPORTS` (İzzet): kullanıcının ihbarları.
+- `EMERGENCY`, `ASSEMBLY_POINTS` (Musa): acil durum ekranı, en yakın toplanma alanları.
+
+**Flutter'da nasıl çalışır:** `core/app_navigator.dart`. Asistan butonu `AppNavigator.go(...)` çağırır, kabuk ilgili sekmeye geçer. Hedef ekran isteği kendisi alır:
+```dart
+final req = context.read<AppNavigator>().take({AppScreen.reportForm});
+if (req != null) { /* req.prefill / req.section / req.itemId ile ekranı ayarla */ }
+```
+Ekranını yönlendirmeye hazır hale getirmek her ekran sahibinin işidir (Emircan: bölüme kaydırma, İzzet: formu doldurma, Musa: toplanma alanı haritası).
+
 **Kriz modu nasıl yayılır:**
 1. Uygulama açıkken `GET /api/city-mode` adresini 5 saniyede bir yoklar (polling).
 2. Uygulama kapalı ya da arka plandayken FCM push gelir.
