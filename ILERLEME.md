@@ -14,11 +14,11 @@ Herkes yalnızca **kendi bölümünü** günceller. Bu dosya merge çakışmalar
 
 | Alan | Kişi | Durum | Not |
 |---|---|---|---|
-| Ortak kurulum | Herkes | 🔨 Devam ediyor | İskelet + klasörler + .env.example hazır (`emir`). Kalan: Firebase, `shared/types.ts`, `CityModeContext`, seed |
-| Günlük kısım + arayüz | Emircan | ✅ Bitti | Flutter uygulaması (`mobile/`): kabuk, tema, 11 ana sayfa kartı, 11 asistan aracı. Firebase gelince: duyurular + kriz modu bağlantısı |
+| Ortak kurulum | Herkes | 🔨 Devam ediyor | İskelet `main`'de. Kalan: Supabase, Gemini anahtarı, gerçek seed, FCM |
+| Günlük kısım + arayüz | Emircan | ✅ Bitti | Flutter uygulaması (`mobile/`): kabuk, tema, ana sayfa kartları, fotoğraflı haberler, kayıt ve ayarlar. Kalan: `app/` ile birleştirme ve Spring API bağlantısı |
 | İhbar | İzzet | ⏳ Başlamadı | |
 | Acil durum | Musa | ⏳ Başlamadı | |
-| Panel + LLM | Temel | ⏳ Başlamadı | |
+| Panel + LLM | Temel | 🔨 Devam ediyor | Asistan + duyurular hazır |
 
 Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Engellendi
 
@@ -42,11 +42,8 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 - 12:18 — Toplu taşıma kartı (hatlar + sonraki seferler), 37 test
 
 **Diğerlerine hazır olanlar:**
-- Proje iskeleti: `npm install` → `npm run dev`. Kısayol: `@/` = `src/` (örnek: `import x from '@/lib/data/weather'`)
-- Router: `src/app/router.tsx`. Panel hazır olunca `PanelPlaceholder` yerine kendi sayfanı bağla (Temel)
-- Android: `npm run android:sync` (telefona kopyala), `npm run android:open` (Android Studio), `npm run android:apk` (APK üret), `npm run android:live` (USB'deki telefonda canlı yenileme, önce `npm run dev`)
-- **İzzet / Musa:** Konum ve kamera izinleri Android'de tanımlı. `navigator.geolocation` ve `<input type="file" accept="image/*" capture>` uygulamada doğrudan çalışır.
-- Güvenli alan sınıfları: `pt-safe`, `pb-safe`, `px-safe` (çentik ve alt gezinme çubuğu için, `src/index.css`)
+- **YENİ — Konum:** `LocationService.current()` (`app/lib/core/location_service.dart`). İzin ister, olmazsa `null` döner, çökmez. İzzet ve Musa doğrudan kullanabilir.
+- **YENİ — Ekran yönlendirme:** `AppNavigator.take({AppScreen.xxx})` ile asistandan gelen isteği alın (bkz. CLAUDE.md → "Asistan aksiyonları"). İzzet: `REPORT_FORM` prefill + `MY_REPORTS`. Emircan: `DAILY` section/itemId. Musa: `EMERGENCY`, `ASSEMBLY_POINTS`.
 - **Flutter mobil uygulama (`mobile/`):** `cd mobile && flutter run`. Sekmeler `mobile/lib/app/shell.dart` içindeki `_pages` listesinde; şimdilik geçici sayfalar `mobile/lib/features/placeholders.dart`'ta. Kendi ekranını yazınca oradaki yer tutucuyu değiştir (İzzet: Bildir, Musa: Acil, Temel: Asistan).
 - **Temel (asistan):** `mobile/lib/data/tools.dart` → `geminiFunctionDeclarations()` (Gemini `tools` alanı) ve `runCityTool(ad)` (JSON döner, hata fırlatmaz). 11 araç: `getWeather, getAirQuality, getEarthquakes, getOutages, getPharmacies, getRoads, getNews, getEvents, getAnnouncements, getTransit, getPrayerTimes`.
 - **Musa (kriz modu):** `AppScope.read(context).setCityMode(CityMode.crisis, message: ...)` → tüm uygulama kırmızı temaya geçer, üstte uyarı bandı çıkar ve Acil sekmesi açılır. Firebase gelince `cityState/current` dinleyicisi bunu çağıracak.
@@ -90,13 +87,26 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 ## Temel — Web paneli + LLM
 
-**Şu an:**
+**Şu an:** Admin paneli yenilendi (5 sayfa). Günaydın brifingi bitti. Sıradaki — panel/sunucu: Supabase bağlantısı → pgvector doğrulama; LLM: `classifyWithLlm` (İzzet'in triyaj zincirinin 2. adımı) → Emircan'ın servisleri gelince asistan araçları + brifing kaynağı → demo provası. Panel, İzzet'in ihbar uçları ve Musa'nın güvenlik bildirimi uçları gelince otomatik canlı veriye geçer.
 
 **Log:**
--
+- 14:37 — Duyurulara fotoğraf: `announcements.image_url` sütunu (schema.sql'de `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`, mevcut kodu bozmaz). `POST /api/announcements/images` (@AdminOnly, multipart `photo`, en fazla 10 MB; tür dosya baytlarından anlaşılır, JPEG/PNG/WebP/GIF) → `{imageUrl}`; `GET /api/announcements/images/{ad}` (herkese açık). Fotoğraflar laptopta `server/uploads/` altında (git'e girmez, `UPLOADS_DIR` ile değişir). `POST /api/announcements` artık isteğe bağlı `imageUrl` alır; sadece bu sunucuya yüklenmiş adres kabul edilir. Panel: fotoğraf ekle / değiştir / kaldır, önizlemede görünür, listede küçük resim, tıklayınca büyür. Sol menü daraltılabilir (sadece simgeler). Sunucu 22, Flutter 5 test geçti (yükleme uçtan uca HTTP testiyle denendi).
+- 14:31 — Günaydın brifingi: `GET /api/daily/briefing` → `{greeting, summary, highlights[{kind,text}], mode, source: LLM|RULES, sources[], generatedAt}`. Bilgiler `BriefingFactSource` bean'lerinden toplanır (şimdilik: son 48 saatin duyuruları + açık ihbar özeti), Gemini 2-3 cümle yazar. Önbellek: bilgiler değişmedikçe aynı gün LLM yeniden çağrılmaz; Gemini yoksa kural tabanlı özet (5 dk sonra tekrar denenir); kriz modunda LLM'siz sabit kriz özeti. Ortak `LlmText` bileşeni (araçsız çağrı + yedek model zinciri; classifyWithLlm de bunu kullanacak). Canlı Gemini ile denendi, sunucu 23 test geçti.
+- 14:18 — Admin paneli baştan yazıldı (`features/panel/`): koyu kenar çubuğu + 5 sayfa. **Genel bakış:** sayı kutucukları, aciliyet renkli ihbar haritası (OSM), acil kuyruk (4-5, en eski önce), kategori / mahalle / birim dağılımı. **İhbarlar:** arama, durum / kategori / aciliyet filtreleri, sıralama, liste ↔ harita, sağda detay (triyaj kaynağı + güven, konum haritası, İşleme al / Çözüldü / Yeniden aç → `PATCH /api/reports/{id}/status`). **Kriz yönetimi:** hazır mesajlarla kriz modu aç/kapat (onaylı), güvende / yardım bekleyen sayıları, yardım haritası + toplanma alanları, ihtiyaç ve mahalle tablosu. **Duyurular:** seviye seçimi, telefon bildirimi önizlemesi, liste. **Sistem:** sunucu ve veri kaynağı durumu, bilgi tabanı durumu + yeniden yükleme butonu. Veri 15 sn'de bir yenilenir. `GET /api/reports`, `GET /api/safety-checks/summary`, `GET /api/assembly-points` sunucuda henüz yok: panel bu durumda örnek veri gösterir ve üstte "Örnek veri" etiketi çıkar; uçlar gelince kod değişmeden canlı veriye geçer. Flutter analyze temiz, 4 test geçti; panel Chrome'da örnek veriyle denendi (sunucu kapalıyken).
+- 13:55 — RAG 4a: `rag-docs/` altında 6 doküman (acil numaralar, AFAD deprem rehberi, ihbar birimleri, uygulama/belediye hizmetleri, Erzincan deprem geçmişi, kış güvenliği), front-matter ile kaynak + tarih. `KnowledgeBase`: her zaman bellek içi anahtar kelime araması (Türkçe karakter/ek toleranslı, BM25); pgvector açıksa arka planda yükleme + SHA-256 ile değişiklik takibi (sadece değişen doküman yeniden embed edilir; `knowledge_docs` tablosu yerine vector_store metadata'sı, şema değişikliği yok). Asistan aracı `searchKnowledge` → cevapta kaynak adı + tarih. Panel uçları: `GET /api/assistant/knowledge`, `POST /api/assistant/knowledge/refresh` (@AdminOnly). Embedding: gemini-embedding-001, 768 boyut. Prompt: buton çağrılmadıysa "aşağıdaki butona basın" denmiyor. Sunucu 18 test geçti.
+- 13:33 — Duyurular: `GET /api/announcements?limit=` (herkese açık, en yeni önce), `POST /api/announcements` (`@AdminOnly`, `{title, body, level}`; WARNING/EMERGENCY tüm cihazlara push, push hatası yayını bozmaz). Panel: duyuru formu (seviye seçimi, push onayı) + son duyurular listesi. Model konusu çözüldü: Google `gemini-2.5-flash` isteklerini kendisi `gemini-3.5-flash-lite`'a yönlendiriyor (doğrudan API ile doğrulandı); varsayılan ana model artık `gemini-3.5-flash-lite`, yedek `gemini-3-flash-preview`. Model seçimi `defaultOptions.mutate().model(...)` ile; canlı testte ana/yedek geçişi (429 → yedek) doğrulandı. Sunucu 14, Flutter 4 test geçti.
+- 13:17 — Canlı Gemini testi (`AssistantGeminiLiveTest`, `-Dlive=true`, H2 ile, Supabase'siz): 8/8 soru yedeğe düşmeden cevaplandı. Düzeltilenler: anahtarsız sunucu açılmıyordu (embedding project-id hatası + ChatClient.Builder), Gemini 503'te tek soru 6+ dk sürüyordu (retry 2 deneme + yedek model zinciri `app.ai.fallback-models`), model ayarı `spring.ai.google.genai.chat.model`. Rapor: `server/target/live-assistant-report.md`.
+- 12:41 — Asistan veritabanı araçları (sadece okuma): `getRecentReports`, `getNearestAssemblyPoints` (kullanıcı konumuna göre mesafe + yol tarifi linki), `getAnnouncements`, `getCityStatus`; cevapta `sources[]` doluyor. Flutter: `core/location_service.dart`, asistan konum gönderiyor. `seed.sql` UTF-8 okuması düzeltildi. Sunucu 10 test geçti.
+- 12:36 — Asistan ekran yönlendirme: LLM araçları `suggestScreen`, `prepareReportDraft`, `suggestLink` → `actions[]` (NAVIGATE / OPEN_URL / CALL). Flutter: `core/app_navigator.dart` + kabukta sekme geçişi. Sunucu 6, Flutter 3 test geçti.
+- 12:29 — Asistan 1. adım: `POST /api/assistant/chat` (Spring AI ChatClient, normal/kriz prompt'ları, yedek cevap, kriz butonları), Flutter sohbet ekranı (öneriler, kaynak etiketleri, aksiyon butonları, 112 arama). Birim testleri geçti. Gemini anahtarı ve veritabanı olmadığı için uçtan uca test edilmedi.
+- 11:47 — Ortak iskelet: `server/` (Spring Boot 4.2, common paketi, city-mode + devices uçları, schema/seed SQL), `app/` (Flutter: core, kabuk, alt menü, kriz teması, panel sayfasında kriz modu butonu), `triage/` (FastAPI + kural tabanlı triyaj + eğitim betiği).
 
 **Diğerlerine hazır olanlar:**
--
+- **YENİ — Günaydın brifingi:** `GET /api/daily/briefing` → `{greeting: "Günaydın", summary: "...", highlights: [{kind: ANNOUNCEMENT|REPORTS|WEATHER..., text}], mode, source, sources[], generatedAt}`. Emircan: ana sayfa kartı bunu gösterir. Hava/yol/kesinti servislerin hazır olunca brifinge girmesi için `BriefingFactSource` arayüzünü uygulayan bir `@Component` yeter (örnek: `assistant/briefing/BriefingFactSource.java`), ya da bana haber ver ben bağlarım.
+- **YENİ — Duyurular:** `GET /api/announcements?limit=5` → `[{id, title, body, level: INFO|WARNING|EMERGENCY, imageUrl?, createdAt}]` (`imageUrl` boş olabilir; göreli adres, önüne sunucu adresi eklenir: `Announcement.imageSrc`), en yeni önce. Emircan: ana sayfa banner'ı bunu kullanabilir. Spring içinden: `AnnouncementService.latest(limit)`. Flutter modeli: `features/panel/announcements/announcement.dart` (`Announcement.fromJson`).
+- Spring: `CityModeService.current()` / `isCrisis()`, `@AdminOnly`, `Headers.DEVICE_ID`, `PushService.broadcast(...)`, `GlobalExceptionHandler`
+- Flutter: `ApiClient.instance` (get/post/put/patch/multipart), `CityModeService` (provider), `Report` modeli, `ReportCategories`
+- Python: `POST /triage` kural tabanlı çalışıyor; model eğitilince otomatik yüklenir
 
 **Engeller / ihtiyaçlar:**
 -
@@ -107,7 +117,16 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 Veri sözleşmesi, teknoloji veya kapsamla ilgili ortak kararlar buraya yazılır.
 
-- Teknoloji: React + Vite + TS + Tailwind, Firebase, Gemini, Leaflet
-- Mobil: Vatandaş uygulaması Capacitor ile Android uygulaması (APK) olarak paketlenir. Aynı React kodu, ayrı mobil kod yok. Kamera/konum gerekirse Capacitor eklentileri kullanılabilir.
-- Router: React Router 8 (`createBrowserRouter`, `src/app/router.tsx`)
-- **Mobil (14 Aralık güncellemesi, Emircan):** Vatandaş mobil uygulaması **Flutter** ile `mobile/` klasöründe yazılıyor. Capacitor paketi (`android/`) duruyor ama vatandaş uygulaması için kullanılmıyor. Mobil uygulama ekiple Firestore veri sözleşmesi üzerinden konuşur; `CLAUDE.md` henüz güncellenmedi.
+- **Mobil uygulama:** Flutter (Android öncelikli).
+- **Web paneli:** Flutter web. Mobil ile aynı proje, giriş noktası `main_panel.dart`.
+- **Sunucu:** Spring Boot 4.2 + Java 17. **Bulut sunucu yok:** Spring ve Python triyaj servisi laptopta çalışacak, telefon aynı ağdan (hotspot) bağlanacak. Veritabanı Supabase'de.
+- **Veritabanı:** Supabase PostgreSQL + pgvector. İhbar fotoğrafları Supabase Storage'da.
+- **Push bildirim:** Kriz modu için Firebase Cloud Messaging (FCM). Firebase yalnızca push için kullanılıyor.
+- **LLM:** Gemini, Spring AI üzerinden; function calling (araçlar) ve RAG (pgvector).
+  - Sağlayıcı ayardan değiştirilebilir.
+  - Zaman kalırsa Ollama ile yerel bir model (Gemma) eklenecek. Yetkililer KVKK gerekçesiyle isterse bu model kullanılabilecek.
+- **İhbar triyajı:** Kendi modelimiz olacak. Python + FastAPI mikroservisi (`triage/`), sahibi İzzet.
+  - Spring bu servisi çağırır.
+  - Yedekleme zinciri: model → Gemini → anahtar kelime kuralları.
+- **Kimlik:** Hesap yok. Cihaz kimliği (`X-Device-Id`) kullanılacak. Panel `X-Admin-Key` ile korunacak.
+- **Emircan'ın mobil uygulaması:** günlük kısım ve arayüz `mobile/` klasöründe ayrı bir Flutter projesi olarak hazır; `app/` ile birleştirilecek.

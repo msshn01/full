@@ -1,4 +1,30 @@
-# Logs
+# === Gizli bilgiler: ASLA commit etme (repo public!) ===
+.env
+.env.*
+!.env.example
+application-local.yml
+*-firebase-adminsdk-*.json
+firebase-service-account*.json
+google-services.json
+GoogleService-Info.plist
+
+# === Yüklenen dosyalar (duyuru fotoğrafları) ===
+server/uploads/
+
+# === Python (triage/) ===
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# === Editör / işletim sistemi ===
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# === Web ön yüzü (node) ===
 logs
 *.log
 npm-debug.log*
@@ -6,22 +32,13 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
-
 node_modules
 dist
 dist-ssr
 *.local
-
-# Gizli anahtarlar (repo'ya ASLA girmez). .env.example hariç.
-.env
-.env.*
-!.env.example
-
-# Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 .idea
-.DS_Store
 *.suo
 *.ntvs*
 *.njsproj

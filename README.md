@@ -1,21 +1,67 @@
-# ŞehirAsistan Erzincan
+# ŞehirAsistan (çalışma adı)
 
-bonanza-soft — Hackathon'26 (GDG on Campus EBYÜ) akıllı şehir projesi.
+> Hackathon'26 — GDG on Campus EBYÜ · Tema: Akıllı şehir
 
-Erzincan için tek bir şehir uygulaması: günlük bilgiler, yapay zekâ asistanı, ihbar ve deprem anında kriz moduna dönüşen acil durum bölümü. Belediye ve AFAD için ayrıca bir web paneli var.
+**Her gün kullandığınız şehir uygulaması, deprem anında hayat kurtaran uygulamaya dönüşür.**
 
-> "Her gün kullandığınız şehir uygulaması, deprem anında hayat kurtaran uygulamaya dönüşür."
+## Ekip
+
+| İsim | Sorumluluk |
+|---|---|
+| Emircan | Günlük kısım + uygulama arayüzü |
+| İzzet | İhbar + triyaj modeli |
+| Musa | Acil durum / kriz modu |
+| Temel | Web paneli + LLM asistan |
+
+## Problem
+
+_TODO: Erzincan'da vatandaşın günlük şehir bilgisine ve belediyeye ulaşması dağınık. Kriz anında (deprem) ise kimse yeni uygulama indirmez._
+
+## Çözüm
+
+_TODO: tek uygulama — günlük kısım, LLM şehir asistanı, ihbar (kendi triyaj modelimiz), kriz modu + belediye/AFAD paneli._
+
+## Mimari
+
+```
+Flutter mobil (vatandaş) ─┐
+                          ├──► Spring Boot API ──► Supabase PostgreSQL (+ pgvector)
+Flutter web (panel) ──────┘        │
+                                   ├──► Python triyaj servisi (FastAPI, kendi modelimiz)
+                                   ├──► Gemini (asistan + yedek sınıflandırma, Spring AI)
+                                   ├──► Open-Meteo, AFAD (dış veriler)
+                                   └──► FCM (kriz modu push)
+```
+
+## Teknolojiler
+
+- **Mobil + panel:** Flutter (Android + web)
+- **Sunucu:** Spring Boot 4, Java 17, Spring AI
+- **Veri:** Supabase PostgreSQL + pgvector, Supabase Storage
+- **Yapay zekâ:** Google Gemini; Python (FastAPI, scikit-learn) triyaj modeli
+- **Harita:** flutter_map + OpenStreetMap
 
 ## Kurulum
 
-```bash
-npm install
-cp .env.example .env.local   # anahtarları .env.local'e yaz
-npm run dev                  # http://localhost:5173  (vatandaş uygulaması)
-                             # http://localhost:5173/panel (belediye/AFAD paneli)
+Gereksinimler: JDK 17+, Flutter 3.27+, Python 3.11+.
+
+```powershell
+# 1) Sunucu: server/.env.example dosyasını server/.env olarak kopyala ve doldur
+cd server; .\mvnw spring-boot:run
+
+# 2) Triyaj servisi
+cd triage; python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt; uvicorn app.main:app --port 8000
+
+# 3) Mobil uygulama (Android emülatör)
+cd app; flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+
+# 4) Web paneli
+cd app; flutter run -d chrome -t lib/main_panel.dart --dart-define=API_BASE_URL=http://localhost:8080 --dart-define=ADMIN_KEY=dev-admin-key
 ```
 
-## Mobil uygulama (Flutter) — `mobile/`
+## Emircan'ın mobil uygulaması (Flutter) — `mobile/`
+
+Günlük kısım ve uygulama arayüzü bu klasörde hazırlandı; `app/` ile birleştirme ekiple yapılacak.
 
 Vatandaş uygulamasının Android sürümü Flutter ile yazıldı. Gerekenler: Flutter 3.47+ ve Android SDK.
 
@@ -46,54 +92,26 @@ flutter test                # kural ve veri testleri (internet gerekmez)
   - Durumlar yalnızca renkle değil, simge ve yazıyla da gösterilir.
 - Kriz modunda tema kırmızıya döner ve uygulama Acil sekmesine geçer. Firebase bağlanana kadar bu mod "Tт" menüsündeki önizleme anahtarıyla açılıp kapanır.
 
-## Web'in Android paketi (Capacitor)
+## Çalışma mantığı ve özgün yönler
 
-React web uygulamasının Capacitor ile Android'e paketlenmiş hâli. Gerekenler: Android Studio (Android SDK) ve JDK 21.
+_TODO_
 
-```bash
-npm run android:sync   # web'i derler ve android/ projesine kopyalar
-npm run android:open   # Android Studio'da açar (emülatör veya telefonda çalıştırmak için)
-npm run android:apk    # debug APK üretir → android/app/build/outputs/apk/debug/app-debug.apk
-```
+## Kullanılan Kaynaklar (API'ler, kütüphaneler, yapay zekâ araçları)
 
-Kodda değişiklik yaptıktan sonra telefonda görmek için `npm run android:sync` yeterli.
+> Hackathon kuralı: kullanılan tüm üçüncü taraf kaynaklar burada belirtilir.
 
-**Telefonda canlı yenileme (önerilen geliştirme yolu):** Telefonda Geliştirici seçenekleri → USB hata ayıklama açık olsun, telefonu USB ile bağla.
-
-```bash
-npm run dev            # 1. terminal: geliştirme sunucusu (port 5173)
-npm run android:live   # 2. terminal: uygulamayı telefona kurar, kaydettiğin her değişiklik anında telefonda görünür
-```
-
-**Mobil ayarlar:**
-- Dikey ekran kilitli. Konum ve kamera izinleri tanımlı: `navigator.geolocation` ve `<input type="file" accept="image/*" capture>` uygulamada doğrudan çalışır, Android izni kendisi sorar.
-- Çentik/saat çubuğu/alt gezinme çubuğu için `pt-safe`, `pb-safe`, `px-safe` sınıflarını kullan (bkz. `src/index.css`).
-
-## Kullanılan Kaynaklar
-
-Hackathon kuralı gereği kullanılan tüm dış kaynaklar burada listelenir.
-
-**Kütüphaneler ve araçlar**
-- [Vite](https://vite.dev) — geliştirme sunucusu ve derleme
-- [React](https://react.dev) — arayüz
-- [TypeScript](https://www.typescriptlang.org) — tip güvenliği
-- [Tailwind CSS](https://tailwindcss.com) — stil
-- [React Router](https://reactrouter.com) — sayfa yönlendirme
-- [Lucide](https://lucide.dev) — simgeler
-- [Capacitor](https://capacitorjs.com) — React uygulamasını Android uygulamasına paketleme
-- [oxlint](https://oxc.rs) — kod denetimi
-- [Flutter](https://flutter.dev) ve [Dart](https://dart.dev) — mobil uygulama
-- Dart paketleri: [shared_preferences](https://pub.dev/packages/shared_preferences) (yazı boyutu tercihi), [http](https://pub.dev/packages/http) (veri istekleri), [url_launcher](https://pub.dev/packages/url_launcher) (arama, harita, link), [xml](https://pub.dev/packages/xml) (RSS okuma), flutter_localizations (Türkçe arayüz)
-- [Material Icons](https://fonts.google.com/icons) — mobil simgeler
-
-**Veri kaynakları (API'ler)**
-- [Open-Meteo](https://open-meteo.com) — hava durumu ve [hava kalitesi](https://open-meteo.com/en/docs/air-quality-api) (anahtarsız, CC BY 4.0)
-- [AFAD Deprem API](https://deprem.afad.gov.tr) — son depremler
-- [Aladhan API](https://aladhan.com/prayer-times-api) — namaz vakitleri (Diyanet hesaplama yöntemi)
-- [Haberler.com Erzincan RSS](https://rss.haberler.com/rss.asp?kategori=erzincan) — ana sayfadaki kayan haber şeridi: başlık, link, özet ve haber fotoğrafı
-- [Google Haberler RSS](https://news.google.com) — Erzincan haber başlıkları, ilk kaynak yanıt vermezse yedek (yalnızca başlık ve link)
-- [e-Devlet TİTCK nöbetçi eczane sorgulama](https://www.turkiye.gov.tr/saglik-titck-nobetci-eczane-sorgulama) — resmî güncel liste bağlantısı
-- [OpenStreetMap](https://www.openstreetmap.org) — haritada gösterme bağlantısı
-
-**Yapay zekâ araçları**
-- [Claude](https://claude.ai) (Anthropic) — kodlama asistanı olarak kullanıldı
+- **Yapay zekâ araçları (geliştirme):** Claude (Anthropic) — planlama, proje iskeleti ve kod yardımı
+- **Spring Initializr** — sunucu proje iskeleti
+- **Google Gemini API** — LLM asistan, yedek sınıflandırma
+- **Open-Meteo** — hava durumu / hava kalitesi
+- **OpenStreetMap** — harita
+- **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
+- **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, url_launcher, xml, flutter_localizations), Material Icons
+- **Open-Meteo Air Quality** — hava kalitesi
+- **AFAD Deprem API** (deprem.afad.gov.tr) — son depremler
+- **Aladhan API** — namaz vakitleri (Diyanet hesaplama yöntemi)
+- **Haberler.com Erzincan RSS** — ana sayfadaki fotoğraflı, kayan haber şeridi
+- **Google Haberler RSS** — Erzincan haber başlıkları (yedek kaynak)
+- **e-Devlet TİTCK nöbetçi eczane sorgulama** — resmî liste bağlantısı
+- _TODO: Kandilli, eğitim verisi kaynağı…_
+- _(eski TODO) AFAD/Kandilli, RSS kaynakları, eğitim verisi kaynağı…_
