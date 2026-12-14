@@ -139,255 +139,323 @@ class _ErzincanHeroHeaderState extends State<ErzincanHeroHeader> {
       if (state.user != null) state.user!.firstName,
     ].join(', ');
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isCrisis
-              ? const [AppColors.crisisDeep, AppColors.crisis, Color(0xFFD84315)]
-              : const [AppColors.brandDeep, AppColors.brand, AppColors.alpineTeal],
-        ),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
-        boxShadow: [
-          BoxShadow(
-            color: (isCrisis ? AppColors.crisis : AppColors.brandDeep).withValues(alpha: 0.22),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 2),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isCrisis
+                ? const [Color(0xFF9B1C1C), AppColors.crisis, Color(0xFFD84315)]
+                : const [Color(0xFF104A7A), Color(0xFF156996), AppColors.alpineTeal],
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
-        child: Stack(
-          children: [
-            Positioned.fill(child: MunzurMountainBackdrop(isCrisis: isCrisis)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.22),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: (isCrisis ? AppColors.crisis : AppColors.brandDeep)
+                  .withValues(alpha: 0.24),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: Stack(
+            children: [
+              Positioned.fill(child: MunzurMountainBackdrop(isCrisis: isCrisis)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.22),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.terrain_rounded,
+                                      size: 14,
+                                      color: Color(0xFFFFD599),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Flexible(
+                                      child: Text(
+                                        state.neighborhood ??
+                                            'Erzincan · Munzur Etekleri',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: text.bodySmall?.copyWith(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.95,
+                                          ),
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 11.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              child: Row(
+                              const SizedBox(height: 10),
+                              Text(
+                                greeting,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.headlineSmall?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.terrain_rounded, size: 15, color: Color(0xFFFFD599)),
+                                  Icon(
+                                    Icons.calendar_today_rounded,
+                                    size: 13,
+                                    color: Colors.white.withValues(alpha: 0.78),
+                                  ),
                                   const SizedBox(width: 5),
                                   Flexible(
                                     child: Text(
-                                      state.neighborhood ?? 'Erzincan · Munzur Etekleri',
+                                      TrFormat.longDate(widget.now),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: text.bodySmall?.copyWith(
-                                        color: Colors.white.withValues(alpha: 0.94),
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 12,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.86,
+                                        ),
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              greeting,
-                              style: text.headlineSmall?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              TrFormat.longDate(widget.now),
-                              style: text.bodyMedium?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.84),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      _HeroWeatherBadge(
-                        future: widget.weatherFuture,
-                        selected: widget.selected == HomeCategory.weather,
-                        onTap: () => _pick(HomeCategory.weather),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Modern buzlu cam kategori şeridi (yumuşak kenar geçişi + yaylı kaydırma)
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-                    ),
-                    child: ShaderMask(
-                      blendMode: BlendMode.dstIn,
-                      shaderCallback: (bounds) => LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          _canScrollLeft ? Colors.transparent : Colors.white,
-                          Colors.white,
-                          Colors.white,
-                          _canScrollRight ? Colors.transparent : Colors.white,
-                        ],
-                        stops: const [0.0, 0.05, 0.93, 1.0],
-                      ).createShader(bounds),
-                      child: SingleChildScrollView(
-                        controller: _scrollController,
-                        scrollDirection: Axis.horizontal,
-                        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
-                          children: [
-                            KeyedSubtree(
-                              key: _chipKeys[HomeCategory.overview],
-                              child: _CategoryPill(
-                                category: HomeCategory.overview,
-                                sublabel: 'Önemli',
-                                selected: widget.selected == HomeCategory.overview,
-                                isCrisis: isCrisis,
-                                onTap: () => _pick(HomeCategory.overview),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            KeyedSubtree(
-                              key: _chipKeys[HomeCategory.weather],
-                              child: _WeatherPill(
-                                future: widget.weatherFuture,
-                                selected: widget.selected == HomeCategory.weather,
-                                isCrisis: isCrisis,
-                                onTap: () => _pick(HomeCategory.weather),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            KeyedSubtree(
-                              key: _chipKeys[HomeCategory.roads],
-                              child: _RoadsPill(
-                                future: widget.roadsFuture,
-                                selected: widget.selected == HomeCategory.roads,
-                                isCrisis: isCrisis,
-                                onTap: () => _pick(HomeCategory.roads),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            KeyedSubtree(
-                              key: _chipKeys[HomeCategory.outages],
-                              child: _OutagesPill(
-                                future: widget.outagesFuture,
-                                now: widget.now,
-                                selected: widget.selected == HomeCategory.outages,
-                                isCrisis: isCrisis,
-                                onTap: () => _pick(HomeCategory.outages),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            KeyedSubtree(
-                              key: _chipKeys[HomeCategory.quakes],
-                              child: _QuakesPill(
-                                future: widget.quakesFuture,
-                                selected: widget.selected == HomeCategory.quakes,
-                                isCrisis: isCrisis,
-                                onTap: () => _pick(HomeCategory.quakes),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            KeyedSubtree(
-                              key: _chipKeys[HomeCategory.transit],
-                              child: _CategoryPill(
-                                category: HomeCategory.transit,
-                                sublabel: 'Otobüs',
-                                selected: widget.selected == HomeCategory.transit,
-                                isCrisis: isCrisis,
-                                onTap: () => _pick(HomeCategory.transit),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            KeyedSubtree(
-                              key: _chipKeys[HomeCategory.pharmacies],
-                              child: _CategoryPill(
-                                category: HomeCategory.pharmacies,
-                                sublabel: 'Nöbetçi',
-                                selected: widget.selected == HomeCategory.pharmacies,
-                                isCrisis: isCrisis,
-                                onTap: () => _pick(HomeCategory.pharmacies),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            KeyedSubtree(
-                              key: _chipKeys[HomeCategory.prayer],
-                              child: _PrayerPill(
-                                future: widget.prayerFuture,
-                                now: widget.now,
-                                selected: widget.selected == HomeCategory.prayer,
-                                isCrisis: isCrisis,
-                                onTap: () => _pick(HomeCategory.prayer),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            KeyedSubtree(
-                              key: _chipKeys[HomeCategory.city],
-                              child: _CategoryPill(
-                                category: HomeCategory.city,
-                                sublabel: 'Haber & Pazar',
-                                selected: widget.selected == HomeCategory.city,
-                                isCrisis: isCrisis,
-                                onTap: () => _pick(HomeCategory.city),
-                              ),
-                            ),
-                          ],
+                        const SizedBox(width: 12),
+                        _HeroWeatherBadge(
+                          future: widget.weatherFuture,
+                          selected: widget.selected == HomeCategory.weather,
+                          onTap: () => _pick(HomeCategory.weather),
                         ),
-                      ),
+                      ],
                     ),
-                  ),
-
-                  const SizedBox(height: 8),
-                  // Kaydırdıkça akıcı şekilde kayan ince konum göstergesi
-                  Center(
-                    child: Container(
-                      width: 64,
-                      height: 4,
+                    const SizedBox(height: 14),
+                    // Selamlama ile kategori şeridi arasında zarif ışık çizgisi
+                    Container(
+                      height: 1,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        borderRadius: BorderRadius.circular(999),
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.white.withValues(alpha: 0.0),
+                            Colors.white.withValues(alpha: 0.24),
+                            Colors.white.withValues(alpha: 0.0),
+                          ],
+                        ),
                       ),
-                      child: Align(
-                        alignment: Alignment(-1.0 + _scrollProgress * 2.0, 0),
-                        child: Container(
-                          width: 24,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFD599),
-                            borderRadius: BorderRadius.circular(999),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Modern buzlu cam kategori şeridi (yumuşak kenar geçişi + yaylı kaydırma)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.15),
+                        ),
+                      ),
+                      child: ShaderMask(
+                        blendMode: BlendMode.dstIn,
+                        shaderCallback: (bounds) => LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            _canScrollLeft ? Colors.transparent : Colors.white,
+                            Colors.white,
+                            Colors.white,
+                            _canScrollRight ? Colors.transparent : Colors.white,
+                          ],
+                          stops: const [0.0, 0.05, 0.93, 1.0],
+                        ).createShader(bounds),
+                        child: SingleChildScrollView(
+                          controller: _scrollController,
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(
+                            parent: AlwaysScrollableScrollPhysics(),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          child: Row(
+                            children: [
+                              KeyedSubtree(
+                                key: _chipKeys[HomeCategory.overview],
+                                child: _CategoryPill(
+                                  category: HomeCategory.overview,
+                                  sublabel: 'Önemli',
+                                  selected:
+                                      widget.selected == HomeCategory.overview,
+                                  isCrisis: isCrisis,
+                                  onTap: () => _pick(HomeCategory.overview),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              KeyedSubtree(
+                                key: _chipKeys[HomeCategory.weather],
+                                child: _WeatherPill(
+                                  future: widget.weatherFuture,
+                                  selected:
+                                      widget.selected == HomeCategory.weather,
+                                  isCrisis: isCrisis,
+                                  onTap: () => _pick(HomeCategory.weather),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              KeyedSubtree(
+                                key: _chipKeys[HomeCategory.roads],
+                                child: _RoadsPill(
+                                  future: widget.roadsFuture,
+                                  selected:
+                                      widget.selected == HomeCategory.roads,
+                                  isCrisis: isCrisis,
+                                  onTap: () => _pick(HomeCategory.roads),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              KeyedSubtree(
+                                key: _chipKeys[HomeCategory.outages],
+                                child: _OutagesPill(
+                                  future: widget.outagesFuture,
+                                  now: widget.now,
+                                  selected:
+                                      widget.selected == HomeCategory.outages,
+                                  isCrisis: isCrisis,
+                                  onTap: () => _pick(HomeCategory.outages),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              KeyedSubtree(
+                                key: _chipKeys[HomeCategory.quakes],
+                                child: _QuakesPill(
+                                  future: widget.quakesFuture,
+                                  selected:
+                                      widget.selected == HomeCategory.quakes,
+                                  isCrisis: isCrisis,
+                                  onTap: () => _pick(HomeCategory.quakes),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              KeyedSubtree(
+                                key: _chipKeys[HomeCategory.transit],
+                                child: _CategoryPill(
+                                  category: HomeCategory.transit,
+                                  sublabel: 'Otobüs',
+                                  selected:
+                                      widget.selected == HomeCategory.transit,
+                                  isCrisis: isCrisis,
+                                  onTap: () => _pick(HomeCategory.transit),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              KeyedSubtree(
+                                key: _chipKeys[HomeCategory.pharmacies],
+                                child: _CategoryPill(
+                                  category: HomeCategory.pharmacies,
+                                  sublabel: 'Nöbetçi',
+                                  selected:
+                                      widget.selected ==
+                                      HomeCategory.pharmacies,
+                                  isCrisis: isCrisis,
+                                  onTap: () => _pick(HomeCategory.pharmacies),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              KeyedSubtree(
+                                key: _chipKeys[HomeCategory.prayer],
+                                child: _PrayerPill(
+                                  future: widget.prayerFuture,
+                                  now: widget.now,
+                                  selected:
+                                      widget.selected == HomeCategory.prayer,
+                                  isCrisis: isCrisis,
+                                  onTap: () => _pick(HomeCategory.prayer),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              KeyedSubtree(
+                                key: _chipKeys[HomeCategory.city],
+                                child: _CategoryPill(
+                                  category: HomeCategory.city,
+                                  sublabel: 'Haber & Pazar',
+                                  selected:
+                                      widget.selected == HomeCategory.city,
+                                  isCrisis: isCrisis,
+                                  onTap: () => _pick(HomeCategory.city),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+
+                    const SizedBox(height: 8),
+                    // Kaydırdıkça akıcı şekilde kayan ince konum göstergesi
+                    Center(
+                      child: Container(
+                        width: 60,
+                        height: 3.5,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Align(
+                          alignment: Alignment(-1.0 + _scrollProgress * 2.0, 0),
+                          child: Container(
+                            width: 22,
+                            height: 3.5,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFD599),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -416,15 +484,36 @@ class _HeroWeatherBadge extends StatelessWidget {
           final w = snap.data;
           return AnimatedContainer(
             duration: const Duration(milliseconds: 220),
-            constraints: const BoxConstraints(minWidth: 100),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            constraints: const BoxConstraints(minWidth: 96),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
             decoration: BoxDecoration(
-              color: selected ? Colors.white.withValues(alpha: 0.28) : Colors.white.withValues(alpha: 0.16),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: selected
+                    ? [
+                        Colors.white.withValues(alpha: 0.34),
+                        Colors.white.withValues(alpha: 0.22),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.22),
+                        Colors.white.withValues(alpha: 0.11),
+                      ],
+              ),
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: selected ? Colors.white : Colors.white.withValues(alpha: 0.24),
+                color: selected
+                    ? Colors.white
+                    : Colors.white.withValues(alpha: 0.28),
                 width: selected ? 1.8 : 1,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: w == null
                 ? const SizedBox(

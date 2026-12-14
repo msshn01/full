@@ -22,11 +22,18 @@ public final class ChatDtos {
     /**
      * Uygulama konuşma geçmişini kendisi tutar ve her istekte gönderir (sunucu oturum tutmaz).
      * Son mesaj kullanıcının yeni sorusudur.
+     *
+     * @param provider kullanıcının seçtiği model: "gemini" | "ollama"; boşsa sunucunun varsayılanı
      */
     public record ChatRequest(
             @NotEmpty List<@Valid ChatMessage> messages,
             Double lat,
-            Double lng) {
+            Double lng,
+            String provider) {
+
+        public ChatRequest(List<ChatMessage> messages, Double lat, Double lng) {
+            this(messages, lat, lng, null);
+        }
     }
 
     /** Cevapta kullanılan bilgi kaynağı (araç veya RAG dokümanı). */
@@ -47,12 +54,18 @@ public final class ChatDtos {
 
     /**
      * @param fallback true ise cevap LLM'den değil yedek metinden geldi
+     * @param provider cevabı veren model ("gemini" | "ollama"); yedek cevapta null
      */
     public record ChatResponse(
             String reply,
             List<Source> sources,
             List<Action> actions,
             String mode,
-            boolean fallback) {
+            boolean fallback,
+            String provider) {
+
+        public ChatResponse(String reply, List<Source> sources, List<Action> actions, String mode, boolean fallback) {
+            this(reply, sources, actions, mode, fallback, null);
+        }
     }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api_client.dart';
 import 'assistant_models.dart';
@@ -33,6 +34,47 @@ class AssistantController extends ChangeNotifier {
   final List<ChatMessage> messages = [];
   bool loading = false;
 
+  /// Seçilebilir modeller (sunucu söyler). Boşsa seçici gösterilmez, sunucunun varsayılanı kullanılır.
+  List<ModelOption> models = const [];
+
+  /// Kullanıcının seçtiği model ("gemini" | "ollama"); null ise sunucunun varsayılanı.
+  String? provider;
+  static const _providerKey = 'assistant_provider';
+
+  ModelOption? get selectedModel {
+    for (final m in models) {
+      if (m.id == provider) return m;
+    }
+    return null;
+  }
+
+  /// Model listesini ve kayıtlı seçimi yükler. Hata olursa seçici gizli kalır, sohbet yine çalışır.
+  Future<void> loadModels() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_providerKey);
+      final json = await _client.get('/api/assistant/models') as Map<String, dynamic>;
+      models = ((json['providers'] as List?) ?? [])
+          .map((e) => ModelOption.fromJson(e as Map<String, dynamic>))
+          .toList();
+      final ids = models.map((m) => m.id).toSet();
+      provider = ids.contains(saved) ? saved : json['defaultProvider'] as String?;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Model listesi alınamadı: $e');
+    }
+  }
+
+  Future<void> selectModel(String id) async {
+    if (provider == id) return;
+    provider = id;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_providerKey, id);
+    } catch (_) {/* kaydedilemezse bu oturumda yine geçerli */}
+  }
+
   /// Şu an ekrana yazılmakta olan cevap (boşsa "yazıyor..." balonu gösterilir).
   String streamingText = '';
   String _target = '';
@@ -54,6 +96,7 @@ class AssistantController extends ChangeNotifier {
       'messages': history.map((m) => m.toJson()).toList(),
       if (lat != null) 'lat': lat,
       if (lng != null) 'lng': lng,
+      if (provider != null) 'provider': provider,
     };
 
     ChatMessage? answer;

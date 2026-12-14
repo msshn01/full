@@ -155,7 +155,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [ ] P2 — RAG 4c: Açılışta ve sunucu açıkken günlük otomatik güncelleme: RSS ve resmi web kaynakları, sadece değişen içerik yeniden işlenir
 - [x] P1 — `GET /api/daily/briefing`: Günaydın özeti
 - [x] P1 — Sohbetten ihbar: `createReportDraft` aracı + onay butonu (`actions[]`)
-- [ ] P2 — Yerel model (Ollama + Gemma), KVKK seçeneği olarak
+- [x] P2 — Yerel model (Ollama + Qwen2.5 3B; Gemma araç çağırmayı desteklemiyor), KVKK seçeneği olarak. Asistan ekranında Gemini / Yerel model seçici
 - [x] P2 — Streaming cevap (SSE) _(sesli soru yapılmadı)_
 
 **Web paneli (Flutter web, `main_panel.dart` + `features/panel/`)**
@@ -167,6 +167,10 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
   - Acil talep kuyruğu
 - [x] P1 — Duyuru yayınlama (`POST /api/announcements`)
 - [x] P1 — İstatistikler: kategori dağılımı, mahalle bazlı yoğunluk
+- [x] P1 — Dijital ikiz A: yol durumu (buz / kar / ıslak), tahmini trafik, mahalle riski haritası (`GET /api/panel/twin`, `GET /api/map/layers`)
+- [x] P1 — Dijital ikiz B: deprem simülasyonu (1992 Erzincan + varsayımsal senaryolar, `POST /api/panel/twin/simulate`)
+- [x] P2 — Dijital ikiz C: geçmişi oynatma (`?at=` + `GET /api/panel/twin/timeline`, zaman çubuğu)
+- [x] P2 — Dijital ikiz D: panelden elle yol işaretleme (kapalı / buzlu) + asistan aracı `getRoadConditions`
 
 ---
 
