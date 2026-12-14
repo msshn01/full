@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/app_navigator.dart';
+import '../core/services.dart';
+import '../features/assistant/assistant_page.dart';
 import '../features/home/home_page.dart';
 import '../features/placeholders.dart';
 import '../widgets/motion.dart';
@@ -40,15 +43,30 @@ class _AppShellState extends State<AppShell>
     end: 1,
   ).animate(CurvedAnimation(parent: _tabAnim, curve: Curves.easeOut));
 
+  AppNavigator? _navigator;
+
   @override
   void dispose() {
+    _navigator?.removeListener(_onNavigate);
     _tabAnim.dispose();
     super.dispose();
   }
 
+  /// Başka bir ekrandan (ör. asistan butonu) gelen sekme isteği.
+  void _onNavigate() {
+    final tab = _navigator?.takeTab();
+    if (tab == null || !mounted) return;
+    _selectTab(switch (tab) {
+      AppTab.home => AppShell.homeTab,
+      AppTab.assistant => AppShell.assistantTab,
+      AppTab.report => AppShell.reportTab,
+      AppTab.emergency => AppShell.emergencyTab,
+    });
+  }
+
   static const _pages = <Widget>[
     HomePage(),
-    AssistantPlaceholder(),
+    AssistantPage(),
     ReportPlaceholder(),
     EmergencyPlaceholder(),
   ];
@@ -56,6 +74,11 @@ class _AppShellState extends State<AppShell>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Dinleyici yalnızca bir kez eklenir (didChangeDependencies birçok kez çağrılır).
+    if (_navigator == null) {
+      _navigator = ServicesScope.of(context).navigator;
+      _navigator!.addListener(_onNavigate);
+    }
     final isCrisis = AppScope.of(context).isCrisis;
     // Kriz modu AÇILDIĞI anda Acil sekmesine geç (kullanıcı sonra başka sekmeye geçebilir).
     if (_wasCrisis == false && isCrisis) {

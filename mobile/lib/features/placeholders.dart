@@ -6,25 +6,6 @@ import '../widgets/motion.dart';
 // Diğer ekip üyelerinin sekmeleri için Erzincan tasarımıyla uyumlu geçici sayfalar.
 // Gerçek ekranlar hazır olunca app/shell.dart içindeki _pages listesinde değiştirilecek.
 
-/// Asistan — Temel
-class AssistantPlaceholder extends StatelessWidget {
-  const AssistantPlaceholder({super.key});
-
-  @override
-  Widget build(BuildContext context) => const _TabPreview(
-    icon: Icons.auto_awesome_rounded,
-    title: 'Erzincan Şehir Asistanı',
-    subtitle: 'Yapay zekâ destekli canlı şehir rehberi',
-    description: 'Hava, geçit yolları, kesintiler, nöbetçi eczaneler ve acil durumlar hakkında doğal dilde soru sorun.',
-    accent: AppColors.alpineTeal,
-    highlights: [
-      '“Bugün Sakaltutan Geçidi açık mı?”',
-      '“Mahallemde su veya elektrik kesintisi var mı?”',
-      '“En yakın nöbetçi eczane nerede?”',
-    ],
-  );
-}
-
 /// Bildir — İzzet
 class ReportPlaceholder extends StatelessWidget {
   const ReportPlaceholder({super.key});
