@@ -200,7 +200,7 @@ class LoadingBlock extends StatelessWidget {
         children: [
           const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 3)),
           const SizedBox(width: 12),
-          Text(label, style: Theme.of(context).textTheme.bodyMedium),
+          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
         ],
       ),
     );
