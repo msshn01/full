@@ -71,9 +71,10 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 ## Temel — Web paneli + LLM
 
-**Şu an:** Ortak kurulum iskeleti bitti, `main`'e gönderildi.
+**Şu an:** Asistan 1. adım bitti (araçsız sohbet). Sıradaki: Gemini anahtarıyla uçtan uca test, ardından veritabanı araçları.
 
 **Log:**
+- 12:29 — Asistan 1. adım: `POST /api/assistant/chat` (Spring AI ChatClient, normal/kriz prompt'ları, yedek cevap, kriz butonları), Flutter sohbet ekranı (öneriler, kaynak etiketleri, aksiyon butonları, 112 arama). Birim testleri geçti. Gemini anahtarı ve veritabanı olmadığı için uçtan uca test edilmedi.
 - 11:47 — Ortak iskelet: `server/` (Spring Boot 4.2, common paketi, city-mode + devices uçları, schema/seed SQL), `app/` (Flutter: core, kabuk, alt menü, kriz teması, panel sayfasında kriz modu butonu), `triage/` (FastAPI + kural tabanlı triyaj + eğitim betiği).
 
 **Diğerlerine hazır olanlar:**

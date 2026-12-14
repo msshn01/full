@@ -142,10 +142,10 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 **LLM asistan (Spring `assistant/` + Flutter `features/assistant/`)**
 - [ ] P0 — Spring AI + Gemini kurulumu. Sağlayıcı ayardan seçilecek (`app.ai.provider`).
 - [ ] P0 — `POST /api/assistant/chat`: araçlar (`@Tool`) diğer servisleri sarar.
-- [ ] P0 — Normal ve kriz modu için ayrı system prompt'lar
-- [ ] P0 — Gemini hata verirse yedek: kriz modunda sabit güvenlik rehberi döner
+- [x] P0 — Normal ve kriz modu için ayrı system prompt'lar (`resources/prompts/`)
+- [x] P0 — Gemini hata verirse yedek: kriz modunda sabit güvenlik rehberi döner
 - [ ] P1 — Gemini ile yedek sınıflandırma servis metodu (`classifyWithLlm`). İzzet'in triyaj zincirinde ikinci adım olarak kullanılır. Kategori listesi `CLAUDE.md`'deki ile aynı olmalı.
-- [ ] P0 — Flutter sohbet ekranı + hazır soru önerileri. Örnek: "Bugün Kemah yoluna çıkılır mı?", "Mahallemde kesinti var mı?"
+- [x] P0 — Flutter sohbet ekranı + hazır soru önerileri. Örnek: "Bugün Kemah yoluna çıkılır mı?", "Mahallemde kesinti var mı?"
 - [ ] P1 — RAG 4a: `rag-docs/` dokümanları (AFAD rehberleri, belediye hizmetleri, ihbar birimleri, acil numaralar) → pgvector. Değişiklik takibi: `knowledge_docs` tablosu (hash, kaynak, çekilme tarihi, geçerlilik). Cevaplarda kaynak + tarih.
 - [ ] P1 — RAG 4b: Panelden duyuru yayınlanınca anında bilgi tabanına eklenir + panelde "Bilgi tabanını güncelle" butonu (`POST /api/assistant/knowledge/refresh`)
 - [ ] P2 — RAG 4c: Açılışta ve sunucu açıkken günlük otomatik güncelleme: RSS ve resmi web kaynakları, sadece değişen içerik yeniden işlenir
