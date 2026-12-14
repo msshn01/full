@@ -244,4 +244,10 @@ class MyReport {
   final String? department;
   final int supportCount;
   final DateTime? createdAt;
+
+  /// Sunucu açıklamayı ve fotoğrafı yalnızca ihbarın sahibine gönderir.
+  bool get isMine => description.isNotEmpty || photoUrl != null;
+
+  /// Bildiren + destekleyenler.
+  int get peopleCount => supportCount + 1;
 }

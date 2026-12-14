@@ -65,6 +65,16 @@ class _ReportPageState extends State<ReportPage> {
   String? _error;
   ReportReceipt? _receipt;
 
+  /// "Ben de yaşıyorum": yakında açık, başkasına ait aynı ihbar.
+  MyReport? _nearby;
+  String? _nearbyKey;
+  int _nearbySeq = 0;
+  bool _supporting = false;
+  String? _supportError;
+
+  /// Destek verildikten sonra gösterilen ihbar.
+  MyReport? _supported;
+
   GeoPoint? _here;
   bool _locating = false;
 
@@ -106,6 +116,7 @@ class _ReportPageState extends State<ReportPage> {
       _description.text = draft.description;
       _fromAssistant = true;
       _receipt = null;
+      _supported = null;
       _error = null;
     });
     _refreshLocation();
@@ -125,7 +136,104 @@ class _ReportPageState extends State<ReportPage> {
       final result = await _repository.classify(text, at: _here);
       if (!mounted || seq != _predictSeq) return;
       setState(() => _prediction = result);
+      _checkNearby();
     });
+  }
+
+  /// Bu kategoride "Ben de yaşıyorum" sorulmaz: acil durumlar ve kişiye özel konular.
+  static const _noSupportCodes = {'GUVENLIK', 'SOSYAL_YARDIM', 'DIGER'};
+
+  /// Kategori (seçim, yoksa tahmin) ve konum belliyse yakındaki aynı ihbarı arar.
+  /// Kategori ya da konum değişmedikçe tekrar sormaz; geç gelen eski cevap yok sayılır.
+  void _checkNearby() {
+    if (!mounted) return;
+    final category = _category ?? _prediction?.category;
+    final here = _here;
+    final crisis = AppScope.read(context).isCrisis;
+    if (category == null ||
+        here == null ||
+        crisis ||
+        category.crisis ||
+        _noSupportCodes.contains(category.code)) {
+      _nearbySeq++;
+      _nearbyKey = null;
+      if (_nearby != null || _supportError != null) {
+        setState(() {
+          _nearby = null;
+          _supportError = null;
+        });
+      }
+      return;
+    }
+    final key =
+        '${category.code}@${here.lat.toStringAsFixed(4)},'
+        '${here.lng.toStringAsFixed(4)}';
+    if (key == _nearbyKey) return;
+    _nearbyKey = key;
+    final seq = ++_nearbySeq;
+    _repository
+        .nearby(category, here)
+        .catchError((Object _) => const <MyReport>[])
+        .then((list) {
+          if (!mounted || seq != _nearbySeq) return;
+          final open = list.where(
+            (r) => r.status != ReportStatus.resolved && !r.isMine,
+          );
+          setState(() {
+            _nearby = open.isEmpty ? null : open.first;
+            _supportError = null;
+          });
+        });
+  }
+
+  Future<void> _support() async {
+    final target = _nearby;
+    if (target == null || _supporting) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _supporting = true;
+      _supportError = null;
+    });
+    try {
+      final updated = await _repository.support(target.id);
+      if (!mounted) return;
+      setState(() {
+        _supporting = false;
+        _supported =
+            updated ??
+            MyReport(
+              id: target.id,
+              category: target.category,
+              description: '',
+              status: target.status,
+              supportCount: target.supportCount + 1,
+            );
+        _clearForm();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _supporting = false;
+        _supportError =
+            'Destek gönderilemedi, ihbarını normal şekilde gönderebilirsin.';
+      });
+    }
+  }
+
+  /// Gönderim ya da destek sonrası form boşalır.
+  void _clearForm() {
+    _fromAssistant = false;
+    _description.clear();
+    _category = null;
+    _prefillType = null;
+    _photo = null;
+    _prediction = null;
+    _predictTimer?.cancel();
+    _predictSeq++;
+    _nearby = null;
+    _nearbyKey = null;
+    _nearbySeq++;
+    _supportError = null;
   }
 
   Future<void> _addPhoto(ImageSource source) async {
@@ -163,6 +271,7 @@ class _ReportPageState extends State<ReportPage> {
       _here = here ?? _here;
       _locating = false;
     });
+    _checkNearby();
   }
 
   Future<void> _askLocation() async {
@@ -203,12 +312,7 @@ class _ReportPageState extends State<ReportPage> {
       setState(() {
         _receipt = receipt;
         _sending = false;
-        _fromAssistant = false;
-        _description.clear();
-        _category = null;
-        _prefillType = null;
-        _photo = null;
-        _prediction = null;
+        _clearForm();
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -227,6 +331,7 @@ class _ReportPageState extends State<ReportPage> {
 
   void _newReport() => setState(() {
     _receipt = null;
+    _supported = null;
     _error = null;
   });
 
@@ -241,7 +346,11 @@ class _ReportPageState extends State<ReportPage> {
       children: [
         _Header(accent: accent, onMyReports: _openMyReports),
         const SizedBox(height: AppSpacing.md),
-        if (_receipt != null)
+        if (_supported != null)
+          FadeSlideIn(
+            child: _SupportedCard(report: _supported!, onNew: _newReport),
+          )
+        else if (_receipt != null)
           FadeSlideIn(
             child: _ReceiptCard(
               receipt: _receipt!,
@@ -286,7 +395,10 @@ class _ReportPageState extends State<ReportPage> {
         categories: categories,
         selected: _category,
         suggested: _category == null ? _prediction?.category : null,
-        onTap: (c) => setState(() => _category = _category == c ? null : c),
+        onTap: (c) {
+          setState(() => _category = _category == c ? null : c);
+          _checkNearby();
+        },
       ),
       const SizedBox(height: AppSpacing.md),
       const SectionHeader(title: 'Anlat', icon: Icons.edit_note_rounded),
@@ -324,6 +436,20 @@ class _ReportPageState extends State<ReportPage> {
                 ),
               ),
       ),
+      if (_nearby != null && !isCrisis) ...[
+        FadeSlideIn(
+          child: _NearbyCard(
+            report: _nearby!,
+            supporting: _supporting,
+            onSupport: _support,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+      ],
+      if (_supportError != null) ...[
+        AlertBox(level: StatusLevel.warning, title: _supportError!),
+        const SizedBox(height: AppSpacing.sm),
+      ],
       _PhotoPickerRow(
         photo: _photo,
         onCamera: () => _addPhoto(ImageSource.camera),
@@ -898,6 +1024,146 @@ class _PhotoPickerRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "Bu sorun yakınında bildirilmiş" kartı: baştan yazmak yerine tek dokunuşla destek.
+class _NearbyCard extends StatelessWidget {
+  const _NearbyCard({
+    required this.report,
+    required this.supporting,
+    required this.onSupport,
+  });
+
+  final MyReport report;
+  final bool supporting;
+  final VoidCallback onSupport;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final category = report.category;
+    final color = category?.color ?? AppColors.brand;
+    final subtitle = [
+      category?.label ?? 'İhbar',
+      '${report.peopleCount} kişi',
+      report.status.label,
+    ].join(' · ');
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+        border: Border.all(color: color.withValues(alpha: 0.45), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              CategoryIcon(category),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Bu sorun yakınında bildirilmiş',
+                      style: text.titleMedium,
+                    ),
+                    Text(subtitle, style: text.bodyMedium),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Semantics(
+            container: true,
+            button: true,
+            enabled: !supporting,
+            label:
+                'Ben de yaşıyorum. Yakındaki ${category?.label ?? ''} ihbarına '
+                'destek ver, yeni ihbar yazmadan.',
+            excludeSemantics: true,
+            child: SizedBox(
+              height: 56,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: color),
+                onPressed: supporting ? null : onSupport,
+                icon: supporting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.front_hand_rounded),
+                label: Text(supporting ? 'Gönderiliyor…' : 'Ben de yaşıyorum'),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Farklı bir sorunsa aşağıdan ihbarını gönderebilirsin.',
+            style: text.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Destek verildikten sonraki sonuç.
+class _SupportedCard extends StatelessWidget {
+  const _SupportedCard({required this.report, required this.onNew});
+
+  final MyReport report;
+  final VoidCallback onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.successBg,
+        borderRadius: BorderRadius.circular(AppSpacing.radius),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.volunteer_activism_rounded,
+            size: 56,
+            color: AppColors.success,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text('Desteğin eklendi', style: text.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            'Bu sorunu toplam ${report.peopleCount} kişi bildirdi',
+            style: text.bodyLarge,
+            textAlign: TextAlign.center,
+          ),
+          if (report.category != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${report.category!.label} · ${report.status.label}',
+              style: text.bodyMedium,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.md),
+          OutlinedButton.icon(
+            onPressed: onNew,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Yeni ihbar'),
+          ),
+        ],
+      ),
     );
   }
 }

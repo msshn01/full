@@ -17,6 +17,13 @@ abstract interface class ReportRepository {
 
   /// Bu cihazın ihbarları, yeniden eskiye. Ulaşılamazsa [ApiException].
   Future<List<MyReport>> mine();
+
+  /// Yakındaki (100 m) aynı kategorideki ihbarlar, en yakın önce.
+  /// Hata olursa boş liste: form asla bozulmaz.
+  Future<List<MyReport>> nearby(ReportCategory category, GeoPoint at);
+
+  /// "Ben de yaşıyorum" desteği. Güncel ihbarı döner; hata olursa [ApiException].
+  Future<MyReport?> support(String id);
 }
 
 /// Spring sunucusu: `POST /api/reports` (multipart: `data` JSON + isteğe bağlı `photo`).
@@ -76,5 +83,30 @@ class ServerReportRepository implements ReportRepository {
     );
     if (json is! List) return const [];
     return [for (final item in json) ?MyReport.fromJson(item)];
+  }
+
+  @override
+  Future<List<MyReport>> nearby(ReportCategory category, GeoPoint at) async {
+    try {
+      final json = await api.get(
+        '/api/reports?near=${at.lat},${at.lng}&radius=100'
+        '&category=${category.code}',
+        timeout: const Duration(seconds: 5),
+      );
+      if (json is! List) return const [];
+      return [for (final item in json) ?MyReport.fromJson(item)];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<MyReport?> support(String id) async {
+    final json = await api.post(
+      '/api/reports/${Uri.encodeComponent(id)}/support',
+      const <String, Object>{},
+      timeout: const Duration(seconds: 10),
+    );
+    return MyReport.fromJson(json);
   }
 }
