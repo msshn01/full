@@ -4,6 +4,8 @@ import com.bonanzasoft.sehir.assistant.dto.ChatDtos.Action;
 import com.bonanzasoft.sehir.assistant.dto.ChatDtos.ChatMessage;
 import com.bonanzasoft.sehir.assistant.dto.ChatDtos.ChatRequest;
 import com.bonanzasoft.sehir.assistant.dto.ChatDtos.ChatResponse;
+import com.bonanzasoft.sehir.assistant.data.AssistantDataRepository;
+import com.bonanzasoft.sehir.assistant.tools.CityDataTools;
 import com.bonanzasoft.sehir.assistant.tools.NavigationTools;
 import com.bonanzasoft.sehir.common.citymode.CityMode;
 import com.bonanzasoft.sehir.common.citymode.CityModeService;
@@ -35,15 +37,18 @@ public class AssistantService {
     private final ChatClient chatClient;
     private final CityModeService cityModeService;
     private final PromptLibrary prompts;
+    private final AssistantDataRepository dataRepository;
 
     public AssistantService(ObjectProvider<ChatClient.Builder> chatClientBuilder,
                             CityModeService cityModeService,
-                            PromptLibrary prompts) {
+                            PromptLibrary prompts,
+                            AssistantDataRepository dataRepository) {
         // AI_CHAT=none iken ChatClient.Builder bean'i yoktur: asistan yedek modda çalışır.
         ChatClient.Builder builder = chatClientBuilder.getIfAvailable();
         this.chatClient = builder == null ? null : builder.build();
         this.cityModeService = cityModeService;
         this.prompts = prompts;
+        this.dataRepository = dataRepository;
         if (chatClient == null) {
             log.warn("LLM kapalı (AI_CHAT=none veya GEMINI_API_KEY yok): asistan yedek cevaplarla çalışacak.");
         }
@@ -62,16 +67,17 @@ public class AssistantService {
             String system = prompts.system(crisis, request.lat(), request.lng(), city.message());
             // Araç örnekleri istek başına yeni: önerilen butonlar bu isteğe özel toplanır.
             NavigationTools navigation = new NavigationTools();
+            CityDataTools cityData = new CityDataTools(dataRepository, cityModeService, request.lat(), request.lng());
             String reply = chatClient.prompt()
                     .system(system)
                     .messages(toMessages(request.messages()))
-                    .tools(navigation)
+                    .tools(cityData, navigation)
                     .call()
                     .content();
             if (reply == null || reply.isBlank()) {
                 return fallback(crisis, actions, "Asistan boş cevap döndü.");
             }
-            return new ChatResponse(reply.strip(), List.of(), mergeActions(navigation.actions(), actions),
+            return new ChatResponse(reply.strip(), cityData.sources(), mergeActions(navigation.actions(), actions),
                     city.mode().name(), false);
         } catch (Exception e) {
             log.warn("LLM çağrısı başarısız: {}", e.toString());

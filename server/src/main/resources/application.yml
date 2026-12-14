@@ -23,6 +23,7 @@ spring:
       mode: always          # Her açılışta schema.sql + seed.sql çalışır (ikisi de tekrar çalıştırılabilir)
       schema-locations: classpath:db/schema.sql
       data-locations: classpath:db/seed.sql
+      encoding: UTF-8       # Windows + Java 17'de Türkçe karakterler bozulmasın
 
   servlet:
     multipart:
