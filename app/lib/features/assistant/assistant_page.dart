@@ -79,6 +79,13 @@ class _AssistantViewState extends State<_AssistantView> {
     final isCrisis = context.watch<CityModeService>().isCrisis;
     final suggestions = isCrisis ? _crisisSuggestions : _normalSuggestions;
 
+    // Cevap yazılırken son satır görünür kalsın.
+    if (controller.loading && controller.streamingText.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      });
+    }
+
     return Column(
       children: [
         Expanded(
@@ -89,7 +96,12 @@ class _AssistantViewState extends State<_AssistantView> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   itemCount: controller.messages.length + (controller.loading ? 1 : 0),
                   itemBuilder: (context, i) {
-                    if (i == controller.messages.length) return const _TypingBubble();
+                    if (i == controller.messages.length) {
+                      // Cevap akarken yazılan metin, akış başlamadan "yazıyor..." balonu
+                      if (controller.streamingText.isEmpty) return const _TypingBubble();
+                      return _MessageBubble(
+                          message: ChatMessage(role: 'assistant', content: controller.streamingText));
+                    }
                     return _MessageBubble(message: controller.messages[i]);
                   },
                 ),
