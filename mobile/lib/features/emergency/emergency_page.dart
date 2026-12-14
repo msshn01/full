@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/app.dart';
+import '../../app/app_state.dart';
 import '../../app/theme.dart';
 import '../../core/app_navigator.dart';
 import '../../core/services.dart';
 import '../../utils/launch.dart';
 import '../../widgets/ui.dart';
+import '../accessibility/assistive.dart';
 import 'admin/admin_page.dart';
 import 'assembly/assembly_page.dart';
 import 'chat/chat_pages.dart';
@@ -21,6 +23,7 @@ import 'mesh/mesh_scope.dart';
 import 'mesh_widgets.dart';
 import 'rescuer/rescuer_page.dart';
 import 'search/search_page.dart';
+import 'sos/quick_sos.dart';
 import 'sos/sos_sheet.dart';
 
 /// Acil sekmesi: internetsiz acil durum ağı (LoRa kartları + Bluetooth).
@@ -88,6 +91,12 @@ class _EmergencyPageState extends State<EmergencyPage> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
     if (n.kind == MeshNoticeKind.rescue) HapticFeedback.vibrate();
+    final app = AppScope.read(context);
+    if (app.hasDisability(DisabilityKind.vision)) Assistive.say(n.text);
+    if (app.hasDisability(DisabilityKind.hearing) &&
+        (n.kind == MeshNoticeKind.rescue || n.kind == MeshNoticeKind.message)) {
+      Assistive.vibrate(Assistive.noticePattern);
+    }
     messenger.showSnackBar(
       SnackBar(
         content: Text(n.text),
@@ -118,6 +127,10 @@ class _EmergencyPageState extends State<EmergencyPage> {
   Future<void> _safe(MeshController mesh) async {
     HapticFeedback.mediumImpact();
     final err = await mesh.markSafe();
+    if (mounted &&
+        AppScope.read(context).hasDisability(DisabilityKind.vision)) {
+      Assistive.say(err ?? 'Güvende olarak işaretlendin.');
+    }
     if (mounted) {
       showMeshResult(context, err, ok: 'Güvende olarak işaretlendin.');
     }
@@ -129,12 +142,30 @@ class _EmergencyPageState extends State<EmergencyPage> {
     final crisis = AppScope.of(context).isCrisis || mesh.networkAcil;
     final text = Theme.of(context).textTheme;
     final status = mesh.myStatus;
+    final app = AppScope.of(context);
+    final motor = app.hasDisability(DisabilityKind.motor);
+    final hearing = app.hasDisability(DisabilityKind.hearing);
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
         _Header(crisis: crisis),
         const SizedBox(height: AppSpacing.md),
+        if (app.accessibleMode) ...[
+          AlertBox(
+            level: StatusLevel.info,
+            title:
+                'Engelli modu açık: ${app.disabilities.map((d) => d.label).join(', ')}',
+            message: [
+              'Yardım çağrına "Engelli birey" otomatik eklenir'
+                  '${app.disabilityNote.isEmpty ? '' : ' ve notun gider: "${app.disabilityNote}"'}.',
+              if (motor) 'YARDIM İSTE tek dokunuşla gider; ayrıntılı form için basılı tut.',
+              if (hearing)
+                'YARDIM İSTE ve Mesajlar yazılıdır, konuşman gerekmez.',
+            ].join(' '),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         if (status == MeshStatus.ekipYolda) ...[
           const AlertBox(
             level: StatusLevel.ok,
@@ -145,29 +176,38 @@ class _EmergencyPageState extends State<EmergencyPage> {
         ],
         _ConnectionCard(mesh: mesh),
         const SizedBox(height: AppSpacing.md),
-        SizedBox(
-          height: 72,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.crisis,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppSpacing.radius),
+        Semantics(
+          button: true,
+          label: motor
+              ? 'Yardım iste. Tek dokunuşla, beş saniye sonra gönderilir. Ayrıntılı form için basılı tut.'
+              : 'Yardım iste. Kurtarma ekiplerine konumunla yardım çağrısı gönderir.',
+          excludeSemantics: true,
+          child: SizedBox(
+            height: motor ? 110 : 72,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.crisis,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppSpacing.radius),
+                ),
+                textStyle: text.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1,
+                ),
               ),
-              textStyle: text.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1,
+              onPressed: () =>
+                  motor ? quickSos(context) : showSosSheet(context),
+              onLongPress: motor ? () => showSosSheet(context) : null,
+              icon: const Icon(Icons.sos_rounded, size: 34),
+              label: Text(
+                mesh.hasActiveSos ? 'YARDIM ÇAĞRINI GÜNCELLE' : 'YARDIM İSTE',
               ),
-            ),
-            onPressed: () => showSosSheet(context),
-            icon: const Icon(Icons.sos_rounded, size: 34),
-            label: Text(
-              mesh.hasActiveSos ? 'YARDIM ÇAĞRINI GÜNCELLE' : 'YARDIM İSTE',
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
         SizedBox(
-          height: 56,
+          height: motor ? 80 : 56,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.success,
@@ -234,7 +274,9 @@ class _EmergencyPageState extends State<EmergencyPage> {
           icon: Icons.call_rounded,
           color: AppColors.danger,
           title: '112 Acil Çağrı',
-          subtitle: 'Hat çalışıyorsa önce 112\'yi ara',
+          subtitle: hearing
+              ? 'Konuşamıyorsan YARDIM İSTE yazılı gider'
+              : 'Hat çalışıyorsa önce 112\'yi ara',
           onTap: () => callNumber(context, '112'),
         ),
         const SizedBox(height: AppSpacing.md),

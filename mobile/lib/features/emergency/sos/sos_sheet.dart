@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../app/app.dart';
 import '../../../app/theme.dart';
 import '../mesh/mesh_protocol.dart';
 import '../mesh/mesh_scope.dart';
 import '../mesh_widgets.dart';
+import 'quick_sos.dart';
 
 /// "YARDIM İSTE" formu (§7). Her alan isteğe bağlı: tek dokunuşla da gönderilebilir.
 /// Aktif SOS varsa form onun değerleriyle açılır ve gönderince SOS güncellenir.
@@ -32,17 +34,25 @@ class _SosFormState extends State<_SosForm> {
   final _note = TextEditingController();
   bool _sending = false;
   bool _update = false;
+  bool _initialized = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
     final sos = MeshScope.read(context).mySos;
-    if (!_update && sos != null && !sos.closed) {
+    if (sos != null && !sos.closed) {
       _update = true;
       _needs = sos.needs;
       _people = sos.people;
       _floor = sos.floor;
       _note.text = sos.note;
+    } else {
+      // Engelli modu: "Engelli / yatalak birey" ve kişinin notu hazır gelir.
+      final defaults = accessibleSosDefaults(AppScope.read(context));
+      _needs |= defaults.needs;
+      _note.text = defaults.note;
     }
   }
 
