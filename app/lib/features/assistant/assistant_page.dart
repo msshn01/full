@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/app_navigator.dart';
 import '../../core/city_mode_service.dart';
 import 'assistant_controller.dart';
 import 'assistant_models.dart';
@@ -227,11 +228,18 @@ class _ActionButton extends StatelessWidget {
     switch (action.type) {
       case 'CALL':
         await launchUrl(Uri(scheme: 'tel', path: action.payload['number']?.toString() ?? '112'));
+      case 'OPEN_URL':
+        final url = Uri.tryParse(action.payload['url']?.toString() ?? '');
+        if (url != null) await launchUrl(url, mode: LaunchMode.externalApplication);
+      case 'NAVIGATE':
+        final request = NavigationRequest.fromPayload(action.payload);
+        if (request != null) {
+          context.read<AppNavigator>().go(request);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${action.label}: ekran bulunamadı')));
+        }
       default:
-        // TODO(Temel): SHOW_ASSEMBLY_POINTS → Acil sekmesi (Musa), CREATE_REPORT_DRAFT → ihbar formu (İzzet),
-        // OPEN_MAP → harita. Sekme geçişi için kabukta (Emircan) bir navigasyon yöntemi gerekiyor.
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('${action.label}: yakında')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${action.label}: desteklenmiyor')));
     }
   }
 
@@ -240,7 +248,13 @@ class _ActionButton extends StatelessWidget {
     final isCall = action.type == 'CALL';
     return FilledButton.icon(
       style: isCall ? FilledButton.styleFrom(backgroundColor: Colors.red) : null,
-      icon: Icon(isCall ? Icons.call : Icons.arrow_forward, size: 18),
+      icon: Icon(
+          isCall
+              ? Icons.call
+              : action.type == 'OPEN_URL'
+                  ? Icons.open_in_new
+                  : Icons.arrow_forward,
+          size: 18),
       label: Text(action.label),
       onPressed: () => _run(context),
     );
