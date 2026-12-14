@@ -116,6 +116,69 @@ class TwinHttpTest {
                 .path("bucketMinutes").asInt()).isEqualTo(180);
     }
 
+    private HttpResponse<String> send(String method, String path, String body, String key) throws Exception {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Content-Type", "application/json")
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+        if (key != null) {
+            b.header("X-Admin-Key", key);
+        }
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    private static JsonNode road(JsonNode roads, String id) {
+        for (JsonNode r : roads) {
+            if (id.equals(r.path("id").asString())) {
+                return r;
+            }
+        }
+        throw new AssertionError("yol yok: " + id);
+    }
+
+    @Test
+    void manualRoadMarksOverrideAndCanBeCleared() throws Exception {
+        String roadId = new TwinGeoData().roads().get(0).id();
+        String body = "{\"roadId\":\"" + roadId + "\",\"kind\":\"CLOSED\",\"note\":\"Kazı çalışması\",\"hours\":6}";
+        assertThat(send("POST", "/api/panel/twin/road-marks", body, null).statusCode()).isIn(401, 403);
+        assertThat(send("POST", "/api/panel/twin/road-marks", body.replace("CLOSED", "LAVA"), "test-key")
+                .statusCode()).isEqualTo(400);
+        assertThat(send("POST", "/api/panel/twin/road-marks", body.replace(roadId, "w0"), "test-key")
+                .statusCode()).isEqualTo(400);
+
+        HttpResponse<String> created = send("POST", "/api/panel/twin/road-marks", body, "test-key");
+        assertThat(created.statusCode()).isEqualTo(201);
+        long markId = json.readTree(created.body()).path("id").asLong();
+        assertThat(json.readTree(created.body()).path("expiresAt").isNull()).isFalse();
+
+        JsonNode twin = json.readTree(get("/api/panel/twin", "test-key").body());
+        JsonNode r = road(twin.path("roads"), roadId);
+        assertThat(r.path("condition").asString()).isEqualTo("CLOSED");
+        assertThat(r.path("traffic").asString()).isEqualTo("CLOSED");
+        assertThat(r.path("conditionReasons").get(0).asString()).contains("Belediye kapattı", "Kazı çalışması");
+        assertThat(r.path("mark").path("id").asLong()).isEqualTo(markId);
+        assertThat(twin.path("summary").path("closedRoads").asInt()).isEqualTo(1);
+        // vatandaş haritasında da görünür
+        assertThat(road(json.readTree(get("/api/map/layers", null).body()).path("roads"), roadId)
+                .path("condition").asString()).isEqualTo("CLOSED");
+        assertThat(get("/api/panel/twin/road-marks", "test-key").body()).contains(roadId);
+
+        // daha yeni işaret öncekini geçer
+        send("POST", "/api/panel/twin/road-marks", body.replace("CLOSED", "ICE"), "test-key");
+        assertThat(road(json.readTree(get("/api/panel/twin", "test-key").body()).path("roads"), roadId)
+                .path("condition").asString()).isEqualTo("ICE");
+
+        for (JsonNode m : json.readTree(get("/api/panel/twin/road-marks", "test-key").body())) {
+            assertThat(send("DELETE", "/api/panel/twin/road-marks/" + m.path("id").asLong(), null, "test-key")
+                    .statusCode()).isEqualTo(204);
+        }
+        assertThat(send("DELETE", "/api/panel/twin/road-marks/" + markId, null, "test-key").statusCode())
+                .isEqualTo(404);
+        JsonNode after = road(json.readTree(get("/api/panel/twin", "test-key").body()).path("roads"), roadId);
+        assertThat(after.path("mark").isNull() || after.path("mark").isMissingNode()).isTrue();
+        assertThat(after.path("condition").asString()).isNotEqualTo("CLOSED");
+    }
+
     @Test
     void quakeSimulationEndpoint() throws Exception {
         String body = "{\"preset\":\"NAF_72_NIGHT\"}";
