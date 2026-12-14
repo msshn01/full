@@ -24,6 +24,7 @@ public class PromptLibrary {
     private final String normal = read("prompts/system-normal.md");
     private final String crisis = read("prompts/system-crisis.md");
     private final String crisisFallback = read("prompts/crisis-fallback.md");
+    private final String briefing = read("prompts/briefing.md");
 
     public String system(boolean crisisMode, Double lat, Double lng, String crisisMessage) {
         ZonedDateTime now = ZonedDateTime.now(TURKEY);
@@ -35,6 +36,12 @@ public class PromptLibrary {
                 .replace("%TIME%", TIME.format(now))
                 .replace("%LOCATION%", location)
                 .replace("%CRISIS_MESSAGE%", crisisMessage == null || crisisMessage.isBlank() ? "yok" : crisisMessage);
+    }
+
+    /** Günaydın brifingi system prompt'u (prompts/briefing.md). */
+    public String briefing() {
+        ZonedDateTime now = ZonedDateTime.now(TURKEY);
+        return briefing.replace("%DATE%", DATE.format(now)).replace("%TIME%", TIME.format(now));
     }
 
     public String crisisFallback() {

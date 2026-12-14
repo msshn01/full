@@ -70,6 +70,24 @@ class AssistantGeminiLiveTest {
         assertThat(fallbacks).as("Yedek cevaba düşen sorular").isEmpty();
     }
 
+    @Autowired
+    com.bonanzasoft.sehir.assistant.briefing.BriefingService briefing;
+
+    @Test
+    void morningBriefing() {
+        setMode("NORMAL", null);
+        var b = briefing.today();
+        report.append("## B1 Günaydın brifingi (").append(b.source()).append(")\n\n")
+                .append("**").append(b.greeting()).append("** ").append(b.summary()).append("\n\n")
+                .append("**Maddeler:** ").append(b.highlights().stream().map(h -> h.kind() + ": " + h.text())
+                        .collect(Collectors.joining(" | ")))
+                .append("\n\n**Kaynaklar:** ").append(b.sources().stream().map(Source::title)
+                        .collect(Collectors.joining(", ")))
+                .append("\n\n---\n\n");
+        assertThat(b.source()).isEqualTo("LLM");
+        assertThat(b.summary()).isNotBlank();
+    }
+
     private void ask(String id, String question) {
         long start = System.currentTimeMillis();
         ChatResponse r = assistant.chat(new ChatRequest(
