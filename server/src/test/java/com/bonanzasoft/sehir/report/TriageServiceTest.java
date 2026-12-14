@@ -78,6 +78,27 @@ class TriageServiceTest {
     }
 
     @Test
+    void gemmaAnswerFromTriageServiceIsUsedWithoutAskingAgain() {
+        // Python servisi acil durum metnini zaten Gemma'ya sordu: güven 0 (kalibre değil) ama kaynak LLM.
+        when(model.classify(anyString(), any(), any(), anyBoolean())).thenReturn(Optional.of(
+                new Classification(ReportCategory.YARALI, 5, ReportCategory.YARALI.department(), 0.0, Source.LLM,
+                        List.of("Yerel model: gemma3:4b"))));
+        llmSays("{\"category\":\"DIGER\",\"urgency\":1}");
+        Classification c = service.classify("Komşum düştü, kanaması var", null, null, true);
+        assertThat(c.source()).isEqualTo(Source.LLM);
+        assertThat(c.category()).isEqualTo(ReportCategory.YARALI);
+        assertThat(request).isNull();
+    }
+
+    @Test
+    void triageServiceSourceIsReadFromResponse() {
+        assertThat(TriageClient.source("LLM")).isEqualTo(Source.LLM);
+        assertThat(TriageClient.source("RULES")).isEqualTo(Source.RULES);
+        assertThat(TriageClient.source("MODEL")).isEqualTo(Source.MODEL);
+        assertThat(TriageClient.source(null)).isEqualTo(Source.MODEL);   // eski servis
+    }
+
+    @Test
     void unsureModelFallsBackToLlm() {
         modelSays(ReportCategory.YANGIN, 5, 0.24);
         llmSays("{\"category\":\"ALTYAPI_YOL\",\"urgency\":4}");

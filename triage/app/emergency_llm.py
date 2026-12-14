@@ -70,7 +70,9 @@ def explicitly_resolved(text: str) -> bool:
 def classify(text: str) -> EmergencyDecision:
     model = os.getenv("EMERGENCY_LLM_MODEL", "gemma3:4b")
     base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-    timeout = float(os.getenv("EMERGENCY_LLM_TIMEOUT", "45"))
+    # Spring bu servisi en fazla 10 sn bekler (TriageClient.READ_TIMEOUT). Daha uzun beklersek
+    # Spring bağlantıyı keser ve Gemma'nın kararı hiç kullanılmaz; o yüzden süre bundan kısa.
+    timeout = float(os.getenv("EMERGENCY_LLM_TIMEOUT", "7"))
     body = json.dumps({
         "model": model,
         "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}],

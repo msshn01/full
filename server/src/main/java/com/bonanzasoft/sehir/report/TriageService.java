@@ -24,7 +24,10 @@ public class TriageService {
 
     public Classification classify(String text, Double lat, Double lng, boolean crisis) {
         Optional<Classification> guess = model.classify(text, lat, lng, crisis);
-        if (guess.isPresent() && guess.get().confidence() >= MIN_CONFIDENCE) {
+        // Python servisi acil durum metnini zaten yerel Gemma'ya sorduysa (güveni kalibre edilmediği için 0 döner)
+        // aynı modele ikinci kez sorulmaz: hem gecikir hem Gemma'yı meşgul eder.
+        if (guess.isPresent() && (guess.get().source() == Classification.Source.LLM
+                || guess.get().confidence() >= MIN_CONFIDENCE)) {
             return guess.get();
         }
         // Can tehlikesini kurallar yakaladıysa LLM'in verdiği aciliyet bunu düşüremez.
