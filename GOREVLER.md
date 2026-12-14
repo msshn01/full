@@ -152,7 +152,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [x] P1 — `GET /api/daily/briefing`: Günaydın özeti
 - [x] P1 — Sohbetten ihbar: `createReportDraft` aracı + onay butonu (`actions[]`)
 - [ ] P2 — Yerel model (Ollama + Gemma), KVKK seçeneği olarak
-- [ ] P2 — Streaming cevap (SSE), sesli soru
+- [x] P2 — Streaming cevap (SSE) _(sesli soru yapılmadı)_
 
 **Web paneli (Flutter web, `main_panel.dart` + `features/panel/`)**
 - [x] P0 — İhbar haritası + liste: aciliyete göre sıralı, filtreler
