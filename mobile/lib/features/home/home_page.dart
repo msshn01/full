@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app.dart';
 import '../../app/theme.dart';
 import '../../data/air_quality.dart';
 import '../../data/announcements.dart';
@@ -88,7 +89,10 @@ class _HomePageState extends State<HomePage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xl),
         children: [
-          Text(TrFormat.greeting(now), style: text.headlineSmall),
+          Text(
+            [TrFormat.greeting(now), if (AppScope.of(context).user != null) AppScope.of(context).user!.firstName].join(', '),
+            style: text.headlineSmall,
+          ),
           Text(TrFormat.longDate(now), style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
           gap,
           AnnouncementsBanner(future: _announcements),

@@ -66,6 +66,13 @@ class _AppShellState extends State<AppShell> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Hesabım',
+            iconSize: 30,
+            constraints: const BoxConstraints(minWidth: AppSpacing.minTouch, minHeight: AppSpacing.minTouch),
+            icon: const Icon(Icons.account_circle_rounded),
+            onPressed: () => showSettingsSheet(context),
+          ),
+          IconButton(
             tooltip: 'Yazı boyutu ve ayarlar',
             iconSize: 28,
             constraints: const BoxConstraints(minWidth: AppSpacing.minTouch, minHeight: AppSpacing.minTouch),

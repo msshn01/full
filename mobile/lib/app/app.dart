@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../features/auth/register_page.dart';
 import 'app_state.dart';
 import 'shell.dart';
 import 'theme.dart';
@@ -46,7 +47,8 @@ class SehirAsistanApp extends StatelessWidget {
               child: child!,
             );
           },
-          home: const AppShell(),
+          // Kriz modunda kayıt ekranı hiç gösterilmez: acil bilgiye hemen ulaşılır.
+          home: state.pastRegister || state.isCrisis ? const AppShell() : const RegisterPage(),
         ),
       ),
     );
