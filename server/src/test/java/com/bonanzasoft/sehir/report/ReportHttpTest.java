@@ -35,6 +35,7 @@ import tools.jackson.databind.json.JsonMapper;
         "spring.ai.model.chat=none",
         "spring.ai.model.embedding=none",
         "spring.ai.vectorstore.type=none",
+        "spring.ai.ollama.base-url=http://localhost:1",
         "app.admin-key=test-key",
         "app.uploads-dir=target/test-uploads"
 })

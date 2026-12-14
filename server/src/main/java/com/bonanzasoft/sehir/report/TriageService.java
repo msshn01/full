@@ -6,7 +6,7 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 
 /**
- * Triyaj zinciri (CLAUDE.md): 1) kendi modelimiz, güven ≥ 0.6  2) LLM  3) yedekler. Asla hata fırlatmaz, boş dönmez.
+ * Triyaj zinciri (CLAUDE.md): 1) kendi modelimiz, güven ≥ 0.6  2) Gemma (yerel)  3) yedekler. Asla hata fırlatmaz, boş dönmez.
  */
 @Service
 public class TriageService {
