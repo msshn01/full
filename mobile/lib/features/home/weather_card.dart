@@ -257,15 +257,26 @@ class _RainChance extends StatelessWidget {
   }
 }
 
-class _Daily extends StatelessWidget {
+/// 7 günlük tahmin: önce 3 gün, düğmeyle tüm hafta (ana sayfa kısa kalsın).
+class _Daily extends StatefulWidget {
   const _Daily(this.days);
 
   final List<DailyWeather> days;
 
   @override
+  State<_Daily> createState() => _DailyState();
+}
+
+class _DailyState extends State<_Daily> {
+  static const _collapsedCount = 3;
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final days = _expanded ? widget.days : widget.days.take(_collapsedCount).toList();
+    final hidden = widget.days.length - _collapsedCount;
 
     return Column(
       children: [
@@ -307,6 +318,15 @@ class _Daily extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        if (hidden > 0)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _expanded = !_expanded),
+              icon: Icon(_expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+              label: Text(_expanded ? 'Daha az göster' : 'Tüm haftayı göster ($hidden gün daha)'),
             ),
           ),
       ],

@@ -3,14 +3,23 @@ import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import '../../data/air_quality.dart';
 import '../../data/earthquakes.dart';
+import '../../data/news.dart';
+import '../../data/outages.dart';
+import '../../data/pharmacies.dart';
+import '../../data/roads.dart';
 import '../../data/weather.dart';
 import '../../utils/tr_format.dart';
 import 'air_quality_card.dart';
 import 'earthquake_card.dart';
+import 'news_card.dart';
+import 'outages_card.dart';
+import 'pharmacies_card.dart';
+import 'roads_card.dart';
 import 'weather_card.dart';
 
 /// Ana sayfa (Emircan): günlük şehir bilgileri kartları.
 /// Aşağı çekince (pull-to-refresh) tüm kartlar yenilenir.
+/// Her kart kendi verisini bağımsız yükler: biri hata verse diğerleri etkilenmez.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -20,8 +29,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late Future<WeatherData> _weather;
-  late Future<EarthquakeData> _quakes;
+  late Future<OutagesData> _outages;
+  late Future<RoadsData> _roads;
   late Future<AirQualityData> _air;
+  late Future<EarthquakeData> _quakes;
+  late Future<PharmaciesData> _pharmacies;
+  late Future<NewsData> _news;
 
   @override
   void initState() {
@@ -31,13 +44,19 @@ class _HomePageState extends State<HomePage> {
 
   void _load({bool force = false}) {
     _weather = getWeather(forceRefresh: force);
-    _quakes = getEarthquakes(forceRefresh: force);
+    _outages = getOutages(forceRefresh: force);
+    _roads = getRoads(); // hava durumunu önbellekten kullanır
     _air = getAirQuality(forceRefresh: force);
+    _quakes = getEarthquakes(forceRefresh: force);
+    _pharmacies = getPharmacies(forceRefresh: force);
+    _news = getNews(forceRefresh: force);
   }
 
+  void _reload() => setState(() => _load(force: true));
+
   Future<void> _refresh() async {
-    setState(() => _load(force: true));
-    await Future.wait<Object>([_weather, _quakes, _air]);
+    _reload();
+    await Future.wait<Object>([_weather, _outages, _roads, _air, _quakes, _pharmacies, _news]);
   }
 
   @override
@@ -45,6 +64,7 @@ class _HomePageState extends State<HomePage> {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final now = DateTime.now();
+    const gap = SizedBox(height: AppSpacing.md);
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -54,22 +74,21 @@ class _HomePageState extends State<HomePage> {
         children: [
           Text(TrFormat.greeting(now), style: text.headlineSmall),
           Text(TrFormat.longDate(now), style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant)),
-          const SizedBox(height: AppSpacing.md),
+          gap,
           WeatherWarnings(future: _weather),
-          WeatherCard(
-            future: _weather,
-            onRetry: () => setState(() => _load(force: true)),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          AirQualityCard(
-            future: _air,
-            onRetry: () => setState(() => _load(force: true)),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          EarthquakeCard(
-            future: _quakes,
-            onRetry: () => setState(() => _load(force: true)),
-          ),
+          WeatherCard(future: _weather, onRetry: _reload),
+          gap,
+          OutagesCard(future: _outages),
+          gap,
+          RoadsCard(future: _roads, onRetry: _reload),
+          gap,
+          AirQualityCard(future: _air, onRetry: _reload),
+          gap,
+          EarthquakeCard(future: _quakes, onRetry: _reload),
+          gap,
+          PharmaciesCard(future: _pharmacies),
+          gap,
+          NewsCard(future: _news, onRetry: _reload),
         ],
       ),
     );
