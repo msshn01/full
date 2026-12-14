@@ -86,6 +86,37 @@ class TwinHttpTest {
     }
 
     @Test
+    void playbackShowsPastStateAndTimeline() throws Exception {
+        String hourAgo = java.time.Instant.now().minusSeconds(3600).toString();
+        JsonNode past = json.readTree(get("/api/panel/twin?at=" + hourAgo, "test-key").body());
+        assertThat(past.path("live").asBoolean()).isFalse();
+        // sadece 3 saat önceki ihbar vardı ve o an henüz çözülmemişti
+        assertThat(past.path("summary").path("openReports").asInt()).isEqualTo(1);
+        assertThat(past.path("reports").get(0).path("status").asString()).isEqualTo("RECEIVED");
+        // o an cihaz-9 SAFE idi (NEED_HELP daha sonra geldi)
+        assertThat(past.path("summary").path("needHelp").asInt()).isZero();
+        assertThat(past.path("summary").path("safe").asInt()).isEqualTo(1);
+        assertThat(past.path("notes").toString()).contains("Geçmiş an");
+
+        assertThat(get("/api/panel/twin/timeline", null).statusCode()).isIn(401, 403);
+        JsonNode tl = json.readTree(get("/api/panel/twin/timeline?hours=6", "test-key").body());
+        assertThat(tl.path("bucketMinutes").asInt()).isEqualTo(15);
+        assertThat(tl.path("buckets").size()).isEqualTo(24);
+        int reports = 0, help = 0, safe = 0;
+        for (JsonNode b : tl.path("buckets")) {
+            reports += b.path("newReports").asInt();
+            help += b.path("needHelp").asInt();
+            safe += b.path("safe").asInt();
+        }
+        assertThat(reports).isEqualTo(4);
+        assertThat(help).isEqualTo(1);
+        assertThat(safe).isEqualTo(2);
+        assertThat(tl.path("events").size()).isEqualTo(2);
+        assertThat(json.readTree(get("/api/panel/twin/timeline?hours=500", "test-key").body())
+                .path("bucketMinutes").asInt()).isEqualTo(180);
+    }
+
+    @Test
     void quakeSimulationEndpoint() throws Exception {
         String body = "{\"preset\":\"NAF_72_NIGHT\"}";
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/panel/twin/simulate"))
@@ -115,7 +146,7 @@ class TwinHttpTest {
         assertThat(res.statusCode()).isEqualTo(200);
         JsonNode m = json.readTree(res.body());
         assertThat(m.path("roads").size()).isGreaterThan(100);
-        assertThat(m.path("reports").size()).isEqualTo(2);
+        assertThat(m.path("reports").size()).isEqualTo(2); // çözülmüş olanlar yok
         assertThat(m.path("assemblyPoints").size()).isEqualTo(1);
         assertThat(res.body()).doesNotContain("gizli açıklama", "cihaz-", "helpPoints", "NEED_HELP");
     }

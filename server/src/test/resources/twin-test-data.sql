@@ -19,6 +19,10 @@ INSERT INTO reports (type, category, description, lat, lng, neighborhood, urgenc
  ('IHBAR', 'KAR_BUZLANMA', 'Yokuş buz tuttu, gizli açıklama', 39.7468, 39.5112, 'Fatih', 4, 'RECEIVED', 'cihaz-1'),
  ('IHBAR', 'ALTYAPI_YOL', 'Çukur', 39.7470, 39.5115, 'Fatih', 5, 'RECEIVED', 'cihaz-2'),
  ('IHBAR', 'COP_CEVRE', 'Eski ve çözülmüş', 39.7470, 39.5115, 'Fatih', 2, 'RESOLVED', 'cihaz-3');
+-- 3 saat önce gelmiş, şimdi çözülmüş: 1 saat önceki ikizde hâlâ açık görünmeli
+INSERT INTO reports (type, category, description, lat, lng, neighborhood, urgency, status, device_id, created_at, updated_at) VALUES
+ ('IHBAR', 'PARK_BAHCE', 'Geçmişte açıktı', 39.7468, 39.5112, 'Fatih', 3, 'RESOLVED', 'cihaz-4',
+  DATEADD('HOUR', -3, CURRENT_TIMESTAMP), CURRENT_TIMESTAMP);
 INSERT INTO safety_checks (device_id, status, lat, lng, needs, created_at) VALUES
  ('cihaz-9', 'SAFE', 39.7468, 39.5112, ARRAY[], DATEADD('HOUR', -2, CURRENT_TIMESTAMP)),
  ('cihaz-9', 'NEED_HELP', 39.7468, 39.5112, ARRAY['YARALI'], CURRENT_TIMESTAMP),
