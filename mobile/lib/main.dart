@@ -1,28 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-void main() {
+import 'app/app.dart';
+import 'app/app_state.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Uygulama hep dikey çalışır (demo sırasında yan dönüp bozulmasın)
-  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const SehirAsistanApp());
-}
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-class SehirAsistanApp extends StatelessWidget {
-  const SehirAsistanApp({super.key});
+  final state = AppState();
+  await state.load();
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'ŞehirAsistan',
-      debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: Text('ŞehirAsistan Erzincan', style: TextStyle(fontSize: 24)),
-          ),
-        ),
-      ),
-    );
-  }
+  runApp(SehirAsistanApp(state: state));
 }
