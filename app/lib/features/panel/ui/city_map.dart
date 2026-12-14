@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -27,14 +29,96 @@ class MapPin {
   final VoidCallback? onTap;
 }
 
+/// Haritadaki çizgi (ör. yol). Noktalar [lat, lng].
+class MapLine {
+  const MapLine({
+    required this.id,
+    required this.points,
+    required this.color,
+    this.width = 4,
+    this.casing,
+    this.dashed = false,
+    this.selected = false,
+  });
+
+  final String id;
+  final List<LatLng> points;
+  final Color color;
+  final double width;
+
+  /// Çizginin kenar rengi (ör. beyaz yol üstünde okunsun diye koyu kenar).
+  final Color? casing;
+  final bool dashed;
+  final bool selected;
+}
+
+/// Haritadaki alan (ör. mahalle). [rings]: ilk halka dış sınır, diğerleri delik.
+class MapArea {
+  const MapArea({
+    required this.id,
+    required this.polygons,
+    required this.fill,
+    required this.border,
+    this.selected = false,
+  });
+
+  final String id;
+  final List<List<List<LatLng>>> polygons;
+  final Color fill;
+  final Color border;
+  final bool selected;
+
+  bool contains(LatLng p) {
+    for (final rings in polygons) {
+      var inside = false;
+      for (final ring in rings) {
+        if (_inRing(ring, p)) inside = !inside;
+      }
+      if (inside) return true;
+    }
+    return false;
+  }
+
+  static bool _inRing(List<LatLng> ring, LatLng p) {
+    var c = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      final a = ring[i], b = ring[j];
+      if ((a.latitude > p.latitude) != (b.latitude > p.latitude) &&
+          p.longitude <
+              (b.longitude - a.longitude) * (p.latitude - a.latitude) / (b.latitude - a.latitude) + a.longitude) {
+        c = !c;
+      }
+    }
+    return c;
+  }
+}
+
 /// OpenStreetMap üzerinde Erzincan haritası (API anahtarı gerekmez).
 class CityMap extends StatefulWidget {
-  const CityMap({super.key, required this.pins, this.focus, this.zoom = 14, this.legend});
+  const CityMap({
+    super.key,
+    required this.pins,
+    this.lines = const [],
+    this.areas = const [],
+    this.focus,
+    this.zoom = 14,
+    this.legend,
+    this.onLineTap,
+    this.onAreaTap,
+    this.onEmptyTap,
+  });
 
   final List<MapPin> pins;
+  final List<MapLine> lines;
+  final List<MapArea> areas;
   final LatLng? focus;
   final double zoom;
   final Widget? legend;
+
+  /// Haritaya tıklanınca: önce yakındaki çizgi, yoksa alan, yoksa boş tıklama.
+  final ValueChanged<String>? onLineTap;
+  final ValueChanged<String>? onAreaTap;
+  final VoidCallback? onEmptyTap;
 
   static const erzincan = LatLng(39.7500, 39.4920);
 
@@ -72,6 +156,7 @@ class _CityMapState extends State<CityMap> {
               minZoom: 11,
               maxZoom: 18,
               interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+              onTap: (_, p) => _handleTap(p),
             ),
             children: [
               TileLayer(
@@ -79,6 +164,36 @@ class _CityMapState extends State<CityMap> {
                 userAgentPackageName: 'com.bonanzasoft.sehir',
                 tileBuilder: _muted,
               ),
+              if (widget.areas.isNotEmpty)
+                PolygonLayer(
+                  polygons: [
+                    for (final a in widget.areas)
+                      for (final rings in a.polygons)
+                        Polygon(
+                          points: rings.first,
+                          holePointsList: rings.length > 1 ? rings.sublist(1) : null,
+                          color: a.fill,
+                          borderColor: a.selected ? Pt.ink : a.border,
+                          borderStrokeWidth: a.selected ? 2.5 : 1,
+                        ),
+                  ],
+                ),
+              if (widget.lines.isNotEmpty)
+                PolylineLayer(
+                  polylines: [
+                    for (final l in widget.lines)
+                      Polyline(
+                        points: l.points,
+                        color: l.color,
+                        strokeWidth: l.selected ? l.width + 3 : l.width,
+                        borderColor: l.selected ? Pt.ink : (l.casing ?? Colors.transparent),
+                        borderStrokeWidth: l.selected ? 2 : (l.casing == null ? 0 : 1.2),
+                        pattern: l.dashed
+                            ? StrokePattern.dashed(segments: const [8, 6])
+                            : const StrokePattern.solid(),
+                      ),
+                  ],
+                ),
               MarkerLayer(
                 markers: [
                   for (final p in widget.pins)
@@ -113,6 +228,58 @@ class _CityMapState extends State<CityMap> {
         ],
       ),
     );
+  }
+
+  void _handleTap(LatLng p) {
+    if (widget.onLineTap != null && widget.lines.isNotEmpty) {
+      double zoom;
+      try {
+        zoom = _controller.camera.zoom;
+      } catch (_) {
+        zoom = widget.zoom;
+      }
+      // ekranda ~10 piksel: zoom 15'te ~45 m
+      final limit = 45 * math.pow(2, 15 - zoom);
+      String? best;
+      var bestD = double.infinity;
+      for (final l in widget.lines) {
+        final d = _distanceToLine(p, l.points);
+        if (d < bestD) {
+          bestD = d;
+          best = l.id;
+        }
+      }
+      if (best != null && bestD <= limit) {
+        widget.onLineTap!(best);
+        return;
+      }
+    }
+    if (widget.onAreaTap != null) {
+      for (final a in widget.areas) {
+        if (a.contains(p)) {
+          widget.onAreaTap!(a.id);
+          return;
+        }
+      }
+    }
+    widget.onEmptyTap?.call();
+  }
+
+  /// Metre cinsinden noktanın çizgiye uzaklığı (şehir ölçeğinde düz izdüşüm).
+  static double _distanceToLine(LatLng p, List<LatLng> line) {
+    const mLat = 111320.0;
+    final mLng = mLat * math.cos(p.latitude * math.pi / 180);
+    var best = double.infinity;
+    for (var i = 1; i < line.length; i++) {
+      final ax = (line[i - 1].longitude - p.longitude) * mLng, ay = (line[i - 1].latitude - p.latitude) * mLat;
+      final bx = (line[i].longitude - p.longitude) * mLng, by = (line[i].latitude - p.latitude) * mLat;
+      final dx = bx - ax, dy = by - ay;
+      final len2 = dx * dx + dy * dy;
+      final t = len2 == 0 ? 0.0 : (-(ax * dx + ay * dy) / len2).clamp(0.0, 1.0);
+      final x = ax + t * dx, y = ay + t * dy;
+      best = math.min(best, math.sqrt(x * x + y * y));
+    }
+    return best;
   }
 
   /// Harita karolarını hafif soldurur; renkli noktalar öne çıksın.
@@ -166,11 +333,14 @@ class _PinDot extends StatelessWidget {
 
 /// Harita açıklaması satırı.
 class LegendItem extends StatelessWidget {
-  const LegendItem({super.key, required this.color, required this.label, this.square = false});
+  const LegendItem({super.key, required this.color, required this.label, this.square = false, this.line = false});
 
   final Color color;
   final String label;
   final bool square;
+
+  /// Çizgi örneği (yol rengi).
+  final bool line;
 
   @override
   Widget build(BuildContext context) {
@@ -180,12 +350,13 @@ class LegendItem extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 9,
-            height: 9,
+            width: line ? 16 : 9,
+            height: line ? 4 : 9,
             decoration: BoxDecoration(
               color: color,
-              shape: square ? BoxShape.rectangle : BoxShape.circle,
-              borderRadius: square ? BorderRadius.circular(2) : null,
+              shape: square || line ? BoxShape.rectangle : BoxShape.circle,
+              borderRadius: square || line ? BorderRadius.circular(2) : null,
+              border: line ? Border.all(color: Pt.ink3.withValues(alpha: 0.5), width: 0.5) : null,
             ),
           ),
           const SizedBox(width: 6),
