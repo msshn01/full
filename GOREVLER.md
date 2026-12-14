@@ -140,7 +140,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 ## 4. Temel — Web paneli + LLM asistan
 
 **LLM asistan (Spring `assistant/` + Flutter `features/assistant/`)**
-- [ ] P0 — Spring AI + Gemini kurulumu. Sağlayıcı ayardan seçilecek (`app.ai.provider`).
+- [x] P0 — Spring AI + Gemini kurulumu. Sağlayıcı ayardan seçilecek (`app.ai.provider`).
 - [ ] P0 — `POST /api/assistant/chat`: araçlar (`@Tool`) diğer servisleri sarar. (Veritabanı araçları ✅: ihbarlar, toplanma alanları, duyurular, şehir durumu. Emircan'ın servisleri bekleniyor.)
 - [x] P0 — Normal ve kriz modu için ayrı system prompt'lar (`resources/prompts/`)
 - [x] P0 — Gemini hata verirse yedek: kriz modunda sabit güvenlik rehberi döner
@@ -149,8 +149,8 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [x] P1 — RAG 4a: `rag-docs/` dokümanları (AFAD rehberleri, belediye hizmetleri, ihbar birimleri, acil numaralar) → pgvector. Değişiklik takibi: `knowledge_docs` tablosu (hash, kaynak, çekilme tarihi, geçerlilik). Cevaplarda kaynak + tarih.
 - [ ] P1 — RAG 4b: Panelden duyuru yayınlanınca anında bilgi tabanına eklenir + panelde "Bilgi tabanını güncelle" butonu (`POST /api/assistant/knowledge/refresh`)
 - [ ] P2 — RAG 4c: Açılışta ve sunucu açıkken günlük otomatik güncelleme: RSS ve resmi web kaynakları, sadece değişen içerik yeniden işlenir
-- [ ] P1 — `GET /api/daily/briefing`: Günaydın özeti
-- [ ] P1 — Sohbetten ihbar: `createReportDraft` aracı + onay butonu (`actions[]`)
+- [x] P1 — `GET /api/daily/briefing`: Günaydın özeti
+- [x] P1 — Sohbetten ihbar: `createReportDraft` aracı + onay butonu (`actions[]`)
 - [ ] P2 — Yerel model (Ollama + Gemma), KVKK seçeneği olarak
 - [ ] P2 — Streaming cevap (SSE), sesli soru
 
