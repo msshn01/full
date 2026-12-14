@@ -17,6 +17,20 @@ enum TextSizeOption {
   final double scale;
 }
 
+/// Engelli modu: kişi birden fazlasını seçebilir. Uygulama seçime göre değişir.
+enum DisabilityKind {
+  vision('Görme', 'Çok büyük yazı, yüksek kontrast, kriz uyarısı sesli okunur'),
+  hearing('İşitme', 'Kriz uyarısı güçlü titreşim ve yanıp sönen ekranla gelir'),
+  motor(
+    'Bedensel / hareket',
+    'Büyük butonlar, YARDIM İSTE tek dokunuşla gider',
+  );
+
+  const DisabilityKind(this.label, this.description);
+  final String label;
+  final String description;
+}
+
 /// Erzincan merkez mahalleleri (ayarlar ve acil durum profili için).
 const erzincanNeighborhoods = <String>[
   'Atatürk Mahallesi',
@@ -82,6 +96,8 @@ class AppState extends ChangeNotifier {
   static const _notifyQuakesKey = 'notify_quakes';
   static const _notifyWeatherKey = 'notify_weather';
   static const _notifyOutagesKey = 'notify_outages';
+  static const _disabilitiesKey = 'disabilities';
+  static const _disabilityNoteKey = 'disability_note';
 
   CityMode _cityMode = CityMode.normal;
   String? _crisisMessage;
@@ -96,6 +112,8 @@ class AppState extends ChangeNotifier {
   bool _notifyQuakes = true;
   bool _notifyWeather = true;
   bool _notifyOutages = true;
+  Set<DisabilityKind> _disabilities = {};
+  String _disabilityNote = '';
 
   // Ana sayfa uyarıları "bir kez" gösterilir:
   // - Önceki açılışlarda gösterilmiş duyurular bir daha çıkmaz (acil duyurular hariç).
@@ -116,6 +134,14 @@ class AppState extends ChangeNotifier {
   bool get notifyQuakes => _notifyQuakes;
   bool get notifyWeather => _notifyWeather;
   bool get notifyOutages => _notifyOutages;
+
+  /// Engelli modu: seçilen durumlar (boşsa mod kapalı).
+  Set<DisabilityKind> get disabilities => Set.unmodifiable(_disabilities);
+  bool get accessibleMode => _disabilities.isNotEmpty;
+  bool hasDisability(DisabilityKind kind) => _disabilities.contains(kind);
+
+  /// Kurtarıcıya giden kısa not (ör. "tekerlekli sandalye"). SOS notu boşsa bu gider.
+  String get disabilityNote => _disabilityNote;
 
   /// Kayıt ekranı geçildi mi (kayıt olundu ya da "şimdilik atla" denildi).
   bool get pastRegister => _user != null || _skippedRegister;
@@ -162,6 +188,12 @@ class AppState extends ChangeNotifier {
       _notifyQuakes = _prefs?.getBool(_notifyQuakesKey) ?? true;
       _notifyWeather = _prefs?.getBool(_notifyWeatherKey) ?? true;
       _notifyOutages = _prefs?.getBool(_notifyOutagesKey) ?? true;
+      final kinds = _prefs?.getStringList(_disabilitiesKey) ?? const <String>[];
+      _disabilities = {
+        for (final k in DisabilityKind.values)
+          if (kinds.contains(k.name)) k,
+      };
+      _disabilityNote = _prefs?.getString(_disabilityNoteKey) ?? '';
     } catch (_) {
       _textSize = TextSizeOption.normal;
     }
@@ -172,6 +204,23 @@ class AppState extends ChangeNotifier {
     if (_textSize == option) return;
     _textSize = option;
     _prefs?.setString(_textSizeKey, option.name);
+    notifyListeners();
+  }
+
+  void setDisability(DisabilityKind kind, bool on) {
+    final changed = on ? _disabilities.add(kind) : _disabilities.remove(kind);
+    if (!changed) return;
+    _prefs?.setStringList(_disabilitiesKey, [
+      for (final k in _disabilities) k.name,
+    ]);
+    notifyListeners();
+  }
+
+  void setDisabilityNote(String note) {
+    final value = note.trim();
+    if (value == _disabilityNote) return;
+    _disabilityNote = value;
+    _prefs?.setString(_disabilityNoteKey, value);
     notifyListeners();
   }
 

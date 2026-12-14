@@ -33,7 +33,7 @@ KEYWORDS: dict[str, list[str]] = {
 }
 
 CRISIS_CATEGORIES = {"ENKAZ", "YARALI", "SU_GIDA", "BARINMA", "ILAC_SAGLIK", "YANGIN", "GAZ_KACAGI"}
-# Not: YANGIN ve GAZ_KACAGI her iki modda da seçilebilir (bkz. model/kategoriler.py -> moda_uygun)
+# Not: kriz modunda normal kategoriler de seçilebilir (bkz. model/kategoriler.py -> moda_uygun)
 
 # Aciliyeti yükselten risk kelimeleri
 RISK_WORDS = ["çocuk", "bebek", "yaşlı", "kan", "mahsur", "gaz kokusu", "yangın", "nefes", "bilinç", "acil",
@@ -72,6 +72,29 @@ HAYATI_TEHLIKE: dict[str, int] = {
 }
 
 
+# Olay tarifleri: tek kelime değil, "ne + ne oldu" birlikte aranır ("ağaç üstüne düştü" evet, "yaprak düşüyor" hayır).
+# (görünen ad, en az aciliyet, sade metinde desen). Sunucudaki yedek (TriageRules.java) AYNI desenleri kullanır;
+# tests/test_rules.py ikisinin aynı kaldığını kontrol eder.
+TEHLIKE_OLAYLARI: list[tuple[str, int, str]] = [
+    ("elektrik hattı", 5, r"\b(elektrik tel\w*|teller\w*|kablo(?!suz)\w*|elektrik dire[kg]\w*|gerilim hatti|trafo\w*)( \w+){0,3} (yerde|kop(tu|mus|uk)|sark\w*|devril(di|mis)|patla\w*|duman\w*)\b"),
+    ("elektrik hattı", 5, r"\b(kopan|kopmus|kopuk|sarkan|devrilen) (elektrik|teller|kablo(?!suz))"),
+    ("insan/araç üstüne düşme", 4, r"\b(ustune|uzerine|basina|kafasina|basimiza|kafamiza)( \w+){0,1} (dus(tu|uyor|ecek|mus)|devril(di|iyor|ecek|mis)|yikil(di|iyor|acak)|coktu|uctu)\b"),
+    ("suya/boşluğa düşme", 5, r"\b(kuyu(ya|suna)|kanal(a|ina)|rogar\w*|dere(ye|sine)|gol(e|ete|une)|goletine|bosluga|boslugu?na|menfeze)( \w+){0,3} (dustu|dusmus)\b"),
+    ("boğulma", 5, r"(?<!kokudan )(?<!tozdan )(?<!dumandan )\bbogul(uyor|du|mus|mak uzere)\b"),
+    ("asansörde kalma", 4, r"\basansor(de|un icinde|umuzde)( \w+){0,2} (kald(i|ik|im|ilar)|mahsur\w*|sikis\w*)\b"),
+    ("içeride/altında kalma", 5, r"(?<!karanlik )(?<!koku )(?<!cop )(?<!toz )(?<!toprak )(?<!camur )(?<!pislik )(?<!risk )\b(iceride|icinde|altinda)( \w+){0,2} (kald(i|ik|im|ilar)|sikis(ti|tik|tim|mis))\b"),
+    ("yol çökmesi", 4, r"\b(yol( \w+)? (coktu|yarildi|goctu)|obruk)\b"),
+    ("yapı çökmesi", 4, r"\b(bina|duvar|iskele|kopru|apartman|cati|balkon|vinc|tavan|merdiven|minare)\w*( \w+){0,1} (coktu|cokuyor|goctu|yikil(di|iyor)|devril(di|iyor)|uctu|yan yatti)\b"),
+    ("acil araç geçemiyor", 5, r"\b(ambulans|itfaiye|kurtarma ekib\w*)( \w+){0,4} (gecemiyor|giremiyor|ulasamiyor|gelemiyor)\b"),
+    ("trafik kazası", 4, r"^(?![\s\S]*\b(bu ay|son \w+ (ay|hafta|yil)|her gun|surekli))[\s\S]*\b(kaza(si)? (oldu|var|yapti)|takla att?(i|mis)|zincirleme kaza)\b"),
+    ("yaralı var", 5, r"\byarali(lar|yiz|yim)?\b(?! (kedi|kopek|kus|hayvan))"),
+    ("hayati sağlık durumu", 5, r"\b(baygin(?! numara)|bayildi|kalp krizi|nefes al(a)?m(iyor|adi)|zehirlen(di|diler|dik)|(basini|kafasini)( \w+)? (vurdu|yardi|carpti))\b"),
+    ("hayvan saldırısı", 4, r"\bkope[kg]\w*( \w+){0,4} (saldir(di|iyor|dilar|iyorlar)|isir(di|mis|iyor))\b"),
+    ("su baskını", 4, r"\b(su bas(ti|iyor|mis)|sel (geldi|basti|aldi)|ev\w*( \w+)? su (giriyor|doluyor|doldu)|dere( \w+)? (tasti|tasiyor))\b"),
+    ("patlama", 5, r"\bpatlama (oldu|sesi)\b"),
+]
+
+
 def _sade(metin: str) -> str:
     """Küçük harf + Türkçe karaktersiz ("ACİL" / "acıl" -> "acil"). U+0307: "İ".lower() artığı nokta."""
     return metin.lower().replace("\u0307", "").translate(str.maketrans("çğıöşü", "cgiosu"))
@@ -95,21 +118,20 @@ def _geciyor(ifade: str, sade_metin: str) -> bool:
     return re.search(desen, sade_metin) is not None
 
 
-def rule_urgency(text: str, category: str, mode: str) -> tuple[int, list[str]]:
+def rule_urgency(text: str, category: str) -> tuple[int, list[str]]:
+    """Kriz modu ayrıca puan eklemez: kriz kategorilerinin tabanı zaten 4-5, sıradan ihbar onların altında kalmalı."""
     t = _sade(text)
     urgency = BASE_URGENCY.get(category, 2)
     reasons = [f"Kategori taban aciliyeti: {urgency}"]
     tehlikeler = [(ifade, taban) for ifade, taban in HAYATI_TEHLIKE.items() if _geciyor(ifade, t)]
+    tehlikeler += [(ad, taban) for ad, taban, desen in TEHLIKE_OLAYLARI if re.search(desen, t)]
     if tehlikeler:
         en_yuksek = max(taban for _, taban in tehlikeler)
         if en_yuksek > urgency:
             urgency = en_yuksek
-            reasons.append(f"Hayati tehlike: {', '.join(i for i, _ in tehlikeler)} (en az {en_yuksek})")
+            reasons.append(f"Hayati tehlike: {', '.join(dict.fromkeys(i for i, _ in tehlikeler))} (en az {en_yuksek})")
     risks = [w for w in RISK_WORDS if _geciyor(w, t)]
     if risks:
         urgency += 1
         reasons.append(f"Risk kelimeleri: {', '.join(risks)} (+1)")
-    if mode == "CRISIS" and urgency < 4:
-        urgency += 1
-        reasons.append("Kriz modu (+1)")
     return max(1, min(urgency, 5)), reasons

@@ -103,7 +103,9 @@ class _AssistantPageState extends State<AssistantPage> {
             );
           case 'MY_REPORTS':
             nav.open(AppTab.report);
-          case 'EMERGENCY' || 'ASSEMBLY_POINTS':
+          case 'ASSEMBLY_POINTS':
+            nav.open(AppTab.emergency, section: 'assembly_points');
+          case 'EMERGENCY':
             nav.open(AppTab.emergency);
           default:
             final section = p['section'];

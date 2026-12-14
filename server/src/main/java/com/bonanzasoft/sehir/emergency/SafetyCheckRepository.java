@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
-@Repository
+@Repository("panelSafetyCheckRepository")
 public class SafetyCheckRepository {
     public record SafetyCheck(long id, String deviceId, String status, Double lat, Double lng,
                               List<String> needs, Instant createdAt) {

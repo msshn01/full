@@ -16,7 +16,7 @@ Herkes yalnızca **kendi bölümünü** günceller. Bu dosya merge çakışmalar
 |---|---|---|---|
 | Ortak kurulum | Herkes | 🔨 Devam ediyor | İskelet `main`'de. Kalan: Supabase, Gemini anahtarı, gerçek seed, FCM |
 | Günlük kısım + arayüz | Emircan | ✅ Bitti | Flutter uygulaması (`mobile/`): kabuk, tema, ana sayfa kartları, fotoğraflı haberler, kayıt ve ayarlar. Kalan: `app/` ile birleştirme ve Spring API bağlantısı |
-| İhbar | İzzet | ⏳ Başlamadı | |
+| İhbar | İzzet | 🔨 Devam ediyor | Triyaj modeli ve sunucu uçları hazır. Kalan: `CEVRE_DUZENI` kategori listeleri, "Bildirimlerim" ekranı |
 | Acil durum | Musa | ⏳ Başlamadı | |
 | Panel + LLM | Temel | 🔨 Devam ediyor | Asistan + duyurular hazır |
 
@@ -40,6 +40,9 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 - 12:08 — Yol durumu (hava kuralıyla zincir uyarısı), kesintiler, nöbetçi eczaneler (e-Devlet linki), haberler (Google Haberler RSS)
 - 12:14 — Duyuru bandı, namaz vakitleri (Aladhan/Diyanet), etkinlikler ve semt pazarları, asistan araçları (`tools.dart`), 35 test
 - 12:18 — Toplu taşıma kartı (hatlar + sonraki seferler), 37 test
+- 17:18 — İnternetsiz acil durum ağı (LoRa mesh) mobil entegrasyonu, `mesh/MOBIL_ENTEGRASYON_PROMPT.md`'ye göre (`mobile/lib/features/emergency/`): BLE katmanı + sahte kart, `MeshController` (HELLO, kopunca yeniden bağlanma, sohbet ✓/✓✓, jeton, SOS + Kurtarıldım, kurtarıcı listesi + Aldım, yakınını ara, yetkili girişi/mod/kart kurulumu), Acil sekmesi `EmergencyPage` (yer tutucunun yerine), QR ile kişi ekleme. Kriz modu birleşmesi `main.dart`'ta: kart ya da sunucu ACİL derse kriz. Düzeltmeler: AndroidManifest'e Bluetooth izinleri, tarama eski sonuçları almıyor, yarım bağlantı kartta yer tutmuyor, bozuk QR ipucu `-` sayılıyor, konum izni kontrolü. 21 yeni test (toplam 91). `permission_handler` için `compileSdk = 37` yapıldı; debug APK telefonda (Samsung A24, Android 16) açılıyor. Gerçek kartla henüz denenmedi (kartlar Musa'da).
+- 17:40 — Sunucu: `POST /api/safety-checks` + `GET /api/safety-checks/summary` (`server/.../emergency/safety/`, Musa'nın P0 görevi, Musa'ya haber verilmeli). Hem uygulamadan hem LoRa MERKEZ kartından (`X-Device-Id: mesh-<kişi>`) gelen kayıtları alır; kartın ihtiyaç adlarını (SU, ILAC, MAHSUR…) panel kategorilerine (SU_GIDA, ILAC_SAGLIK, ENKAZ…) çevirir, 0,0 konumu "konum yok" sayar. Özet her cihazın son bildirimini sayar, mahalleyi en yakın toplanma alanından bulur, panelin beklediği `safe/needHelp/needs/regions/helpPoints` alanlarını döner; tam konum içerdiği için `X-Admin-Key` ister. Kişiler arası sohbet mesajları sunucuya hiç gelmez (kart iletmez). Uçtan uca HTTP testi (H2), Supabase'de denenmedi.
+- 17:55 — Musa'nın kalan kod işleri (Musa'ya haber verilmeli): sunucuda `GET /api/assembly-points?lat=&lng=` (`emergency/assembly/`, mesafeye göre + Google Maps yürüyüş linki). Mobil Acil sekmesine **En yakın toplanma alanı** (harita, mesafe, yol tarifi; internet yoksa telefonda saklanan son liste ya da gömülü liste, konum sunucuya gitmez) ve **Deprem anı rehberi** (internetsiz, acil numaralar). YARDIM İSTE / Güvendeyim artık internet varsa `POST /api/safety-checks`'e de gidiyor, kart yokken bile merkez görüyor; `meshId` ile MERKEZ kartının kaydıyla aynı kişi sayılıyor (çift sayım yok). Asistanın `ASSEMBLY_POINTS` butonu doğrudan haritayı açıyor. 98 mobil test geçti, APK Samsung'a kuruldu. Toplanma alanı koordinatları hâlâ ÖRNEK (seed), doğrulanmalı.
 
 **Diğerlerine hazır olanlar:**
 - **YENİ — Konum:** `LocationService.current()` (`app/lib/core/location_service.dart`). İzin ister, olmazsa `null` döner, çökmez. İzzet ve Musa doğrudan kullanabilir.
@@ -49,6 +52,9 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 - **Musa (kriz modu):** `AppScope.read(context).setCityMode(CityMode.crisis, message: ...)` → tüm uygulama kırmızı temaya geçer, üstte uyarı bandı çıkar ve Acil sekmesi açılır. Firebase gelince `cityState/current` dinleyicisi bunu çağıracak.
 - **Duyurular:** `Announcement.fromMap(id, data)` Firestore `announcements` belgesini okur (createdAt: Timestamp ya da ISO).
 - Ortak arayüz parçaları: `mobile/lib/widgets/ui.dart` → `InfoCard`, `StatusChip`, `AlertBox`, `LoadingBlock`, `ErrorBlock`, `SourceLine`; renkler/ölçüler `mobile/lib/app/theme.dart`.
+
+- 18:30 — Engelli modu (Ayarlar): görme (büyük yazı, yüksek kontrast, sesli okuma), işitme (kriz titreşimi + yanıp sönen uyarı), bedensel (büyük butonlar, tek dokunuşla SOS). SOS'a "Engelli birey" ve not otomatik eklenir.
+- 18:50 — Bildir ekranı sadeleşti: tür sorusu kalktı, kategoriler ikonlu kutular, yazınca triyaj tahmini, fotoğraf (kamera/galeri), "Bildirimlerim" durum takibi. `CEVRE_DUZENI` mobilde ve panelde ("Çevre Düzeni / Kaldırım İşgali").
 
 **Engeller / ihtiyaçlar:**
 - Firebase kurulumu (ortak görev): duyurular ve kriz modu şimdilik örnek veri / önizleme anahtarıyla çalışıyor.
@@ -60,12 +66,20 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 **Şu an:**
 
 **Log:**
+- 18:20 — Kriz modunda sıradan ihbar kendi kategorisinde kalıyor ("yolda çukur var" artık YANGIN olmuyor) ve aciliyeti yükselmiyor. Tehlike olayları eklendi ("teller yerde", "üstüne düştü", "ambulans geçemiyor"...). Yeni 77 mesajlık sınavda tehlike yakalama 26/45 → 45/45, yanlış alarm 14/32 → 2/32 (`triage/data/sinav_oncelik.csv`, mesajlar sentetik). Not: kriz modu artık +1 aciliyet vermiyor, kriz kategorilerinin tabanı zaten 4-5.
+- 18:10 — Triyaj yedeği laptoptaki Gemma oldu (`ollama pull gemma4:e2b`, 4,6 GB; ad `TRIAGE_LLM_MODEL` ile değişir). İhbarlarda Gemini ve Qwen kullanılmaz: ölçümde Qwen sonucu kötüleştirdi. 151 mesajda model tek başına 134, Gemma ile 138 doğru. Asistan etkilenmez.
+- 17:15 — İhbar uçları yazıldı (`server/.../report/`): kaydetme (fotoğraflı), liste, detay, durum, destek, `classify`. Triyaj zinciri bağlı: Python modeli → LLM → anahtar kelime kuralları. 9 yeni test; H2 demo sunucusu ve gerçek triyaj servisiyle uçtan uca denendi. Supabase ve Gemini ile denenmedi.
 - 14 Aralık: Triyaj verisine gerçek şikayet üslubunda 1817 örnek eklendi (kategori başına en az 100), model yeniden eğitildi. eval.csv %96,7, çapraz doğrulama %83,3.
 - 15:40 — Triyaja anlam modeli eklendi (kurulum: `python -m model.hibrit`, ~1,1 GB), çapraz doğrulama %90,3. Yeni kategori `CEVRE_DUZENI` (kaldırım işgali, Zabıta): Flutter ve Spring kategori listelerine de eklenmeli.
 - 14:30 — Triyaj aciliyet kuralları düzeltildi: ifadeler artık kelime başından aranıyor ("bakımsız" → "akım", "kanalizasyon" → "kan" yanlış eşleşmeleri giderildi), Türkçe karaktersiz yazım da tanınıyor. Testler: `triage/tests/test_rules.py`.
 
 **Diğerlerine hazır olanlar:**
--
+- **İhbar uçları:** `POST /api/reports` (multipart: `data` JSON + isteğe bağlı `photo`), `GET /api/reports?mine=&type=&status=&category=&near=lat,lng&radius=&limit=`, `GET /api/reports/{id}`, `POST /api/reports/{id}/support`, `PATCH /api/reports/{id}/status` (panel), `POST /api/reports/classify` `{text, type?, lat?, lng?}`.
+  - Aciliyet ve birimi sunucu belirler, istemciden gelen değer yok sayılır. Kategori gönderilirse kullanıcının seçimi geçerlidir (`classificationSource: USER`).
+  - `description` ve `photoUrl` yalnızca panele ve ihbarın sahibine döner (KVKK), diğerlerine `null`.
+  - Konumsuz ihbar reddedilmez: şehir merkezine konur, `neighborhood` = "Konum belirtilmedi".
+  - Emircan: fotoğraf için multipart'a `photo` dosyası eklemek yeterli (JPEG, PNG, WebP; en fazla 10 MB).
+  - Musa: acil ihtiyaç için `type: ACIL` + `category` yeterli, açıklama zorunlu değil.
 
 **Engeller / ihtiyaçlar:**
 -

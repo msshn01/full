@@ -6,8 +6,17 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Kamera: ihbar fotoğrafı -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Engelli modu: işitme engelliler için kriz uyarısında güçlü titreşim (vibration paketi) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- Bluetooth: internetsiz acil durum ağı (LoRa kartlarına BLE ile bağlanma) -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
     <application
         android:label="CanMobil"
@@ -52,6 +61,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Engelli modu: görme engelliler için sesli okuma (flutter_tts, Android 11+) -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
         <!-- url_launcher: telefon araması (eczane, 159 Karayolları) ve web linkleri (haberler, e-Devlet) -->
         <intent>

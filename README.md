@@ -124,14 +124,16 @@ _TODO_
 - **H2 Database** — testler ve Supabase'siz yerel demo sunucusu
 - **Triyaj eğitim verisi** — sentetik; Gemini ve Claude ile üretildi. Üslup için Şikayetvar'daki herkese açık şikayetler incelendi, metinleri eğitimde kullanılmadı. Ayrıntı: `triage/data/README.md`
 - **Triyaj dil modeli** — `intfloat/multilingual-e5-base` (Hugging Face, MIT lisansı). Cümle vektörleri için hazır kullanıldı, üstündeki sınıflandırıcıyı biz eğittik. Kütüphaneler: scikit-learn, sentence-transformers, FastAPI
+- **Gemma** (`gemma4:e2b`, Google; Ollama üzerinden) — triyaj yedeği: kendi modelimiz emin değilse ihbar metni laptoptaki bu hazır modele sorulur
 - **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
-- **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, http_parser, url_launcher, xml, flutter_localizations, geolocator: telefon konumu, flutter_map ve latlong2: Erzincan ulaşım haritası), Material Icons
+- **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, http_parser, url_launcher, xml, flutter_localizations, geolocator: telefon konumu, flutter_map ve latlong2: Erzincan ulaşım haritası; internetsiz acil durum ağı için flutter_blue_plus: LoRa kartlarına Bluetooth LE bağlantısı, crypto: TC kodu ve kapatma sırrı için SHA-256, qr_flutter ve mobile_scanner: kişi kodu QR'ı gösterme/okutma, permission_handler: Bluetooth ve kamera izinleri; engelli modu için flutter_tts: telefonun Türkçe sesiyle sesli okuma, vibration: işitme engelliler için kriz titreşimi; image_picker: ihbar fotoğrafı için kamera ve galeri), Material Icons
 - **Open-Meteo Air Quality** — hava kalitesi
 - **AFAD Deprem API** (deprem.afad.gov.tr) — son depremler
 - **Aladhan API** — namaz vakitleri (Diyanet hesaplama yöntemi)
 - **Haberler.com Erzincan RSS** — ana sayfadaki fotoğraflı, kayan haber şeridi
 - **Google Haberler RSS** — Erzincan haber başlıkları (yedek kaynak)
 - **e-Devlet TİTCK nöbetçi eczane sorgulama** — resmî liste bağlantısı
+- **Deprem anı rehberi** (mobil Acil sekmesi) — AFAD'ın deprem anında ve sonrasında yapılması gerekenler önerilerinden Claude yardımıyla özetlendi; acil numaralar 112, 185, 186, 187. **Yol tarifi** bağlantısı Google Haritalar'a açılır (anahtar gerekmez).
 - _TODO: Kandilli…_
 
 ## Akıllı operasyonlar

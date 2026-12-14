@@ -69,3 +69,7 @@ Servis sınıflandırmayı moda göre kısıtlarsa (normal moddaysa yalnızca no
 **İyileştirme fikirleri:**
 - Zayıf kategorilere (`GUVENLIK`, `DIGER`) daha çok çekirdek cümle eklemek.
 - Türkçe BERT (P2).
+
+## `sinav_oncelik.csv` (kategori + aciliyet sınavı)
+
+77 mesaj, yapay zekâ (Claude) ile yazıldı, **eğitimde kullanılmaz**. `beklenen`: T = tehlikeli (aciliyet 4-5 olmalı), S = sıradan (1-3 olmalı). Tehlike kuralları A grubuna bakılarak yazıldı, B grubu yalnızca sonunda ölçüldü. Mesajları ve kuralları aynı kaynak yazdığı için sonuç, gerçek hayattaki başarıdan iyimser olabilir.

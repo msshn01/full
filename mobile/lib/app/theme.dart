@@ -69,8 +69,15 @@ class AppSpacing {
 class AppTheme {
   AppTheme._();
 
-  static ThemeData build(CityMode mode) {
+  /// [highContrast]: görme engelliler için koyu yazı ve belirgin kenarlar.
+  /// [largeTargets]: bedensel engelliler için daha büyük dokunma alanları.
+  static ThemeData build(
+    CityMode mode, {
+    bool highContrast = false,
+    bool largeTargets = false,
+  }) {
     final isCrisis = mode == CityMode.crisis;
+    final touch = largeTargets ? 72.0 : AppSpacing.minTouch;
     final seed = isCrisis ? AppColors.crisis : AppColors.brand;
     final baseScheme = ColorScheme.fromSeed(
       seedColor: seed,
@@ -84,17 +91,32 @@ class AppTheme {
       tertiary: isCrisis ? const Color(0xFF9A3412) : AppColors.copper,
       surface: isCrisis ? AppColors.crisisCanvas : AppColors.canvas,
       surfaceContainerLow: AppColors.cardSurface,
-      surfaceContainer: isCrisis ? const Color(0xFFFFEBEB) : const Color(0xFFEBF1F7),
-      surfaceContainerHighest: isCrisis ? const Color(0xFFFCE0E0) : const Color(0xFFE6EEF6),
-      outlineVariant: isCrisis ? AppColors.crisisCardBorder : AppColors.cardBorder,
+      surfaceContainer: isCrisis
+          ? const Color(0xFFFFEBEB)
+          : const Color(0xFFEBF1F7),
+      surfaceContainerHighest: isCrisis
+          ? const Color(0xFFFCE0E0)
+          : const Color(0xFFE6EEF6),
+      outlineVariant: highContrast
+          ? const Color(0xFF3D4B59)
+          : isCrisis
+          ? AppColors.crisisCardBorder
+          : AppColors.cardBorder,
+      onSurfaceVariant: highContrast ? const Color(0xFF111111) : null,
     );
 
     final base = ThemeData(colorScheme: scheme, useMaterial3: true);
-    final text = _textTheme(base.textTheme, scheme);
+    final text = _textTheme(base.textTheme, scheme, highContrast: highContrast);
 
     return base.copyWith(
       textTheme: text,
-      scaffoldBackgroundColor: scheme.surface,
+      scaffoldBackgroundColor: highContrast ? Colors.white : scheme.surface,
+      materialTapTargetSize: largeTargets
+          ? MaterialTapTargetSize.padded
+          : base.materialTapTargetSize,
+      visualDensity: largeTargets
+          ? const VisualDensity(horizontal: 2, vertical: 2)
+          : base.visualDensity,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
         backgroundColor: isCrisis ? AppColors.crisis : AppColors.brandDeep,
@@ -116,40 +138,60 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.radius),
-          side: BorderSide(color: scheme.outlineVariant),
+          side: BorderSide(
+            color: scheme.outlineVariant,
+            width: highContrast ? 2 : 1,
+          ),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
+          minimumSize: Size(touch, touch),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           textStyle: text.labelLarge,
           elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
+          minimumSize: Size(touch, touch),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           textStyle: text.labelLarge,
-          side: BorderSide(color: scheme.primary.withValues(alpha: 0.35), width: 1.25),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          side: BorderSide(
+            color: highContrast
+                ? scheme.primary
+                : scheme.primary.withValues(alpha: 0.35),
+            width: highContrast ? 2.5 : 1.25,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(AppSpacing.minTouch, AppSpacing.minTouch),
+          minimumSize: Size(touch, touch),
           textStyle: text.labelLarge,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
       ),
       listTileTheme: ListTileThemeData(
-        minVerticalPadding: 12,
+        minVerticalPadding: largeTargets ? 18 : 12,
         titleTextStyle: text.titleMedium,
-        subtitleTextStyle: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        subtitleTextStyle: text.bodyMedium?.copyWith(
+          color: scheme.onSurfaceVariant,
+        ),
       ),
-      dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1, thickness: 1),
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant,
+        space: 1,
+        thickness: 1,
+      ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.cardSurface,
         surfaceTintColor: Colors.transparent,
@@ -165,22 +207,57 @@ class AppTheme {
   }
 
   /// Varsayılan Material yazılarından daha okunaklı, net tipografi hiyerarşisi.
-  static TextTheme _textTheme(TextTheme t, ColorScheme scheme) {
-    return t.copyWith(
-      displaySmall: t.displaySmall?.copyWith(fontSize: 38, fontWeight: FontWeight.w800, letterSpacing: -1.0, height: 1.05),
-      headlineMedium: t.headlineMedium?.copyWith(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5),
-      headlineSmall: t.headlineSmall?.copyWith(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -0.3),
-      titleLarge: t.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.2),
-      titleMedium: t.titleMedium?.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
-      titleSmall: t.titleSmall?.copyWith(fontSize: 15.5, fontWeight: FontWeight.w700),
-      bodyLarge: t.bodyLarge?.copyWith(fontSize: 16.5, height: 1.42),
-      bodyMedium: t.bodyMedium?.copyWith(fontSize: 15, height: 1.42),
-      bodySmall: t.bodySmall?.copyWith(fontSize: 13.5, height: 1.35),
-      labelLarge: t.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
-      labelMedium: t.labelMedium?.copyWith(fontSize: 13.5, fontWeight: FontWeight.w700),
-    ).apply(
-      bodyColor: const Color(0xFF102234),
-      displayColor: const Color(0xFF0B1C2C),
-    );
+  static TextTheme _textTheme(
+    TextTheme t,
+    ColorScheme scheme, {
+    bool highContrast = false,
+  }) {
+    return t
+        .copyWith(
+          displaySmall: t.displaySmall?.copyWith(
+            fontSize: 38,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1.0,
+            height: 1.05,
+          ),
+          headlineMedium: t.headlineMedium?.copyWith(
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+          headlineSmall: t.headlineSmall?.copyWith(
+            fontSize: 23,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+          ),
+          titleLarge: t.titleLarge?.copyWith(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.2,
+          ),
+          titleMedium: t.titleMedium?.copyWith(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+          titleSmall: t.titleSmall?.copyWith(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+          ),
+          bodyLarge: t.bodyLarge?.copyWith(fontSize: 16.5, height: 1.42),
+          bodyMedium: t.bodyMedium?.copyWith(fontSize: 15, height: 1.42),
+          bodySmall: t.bodySmall?.copyWith(fontSize: 13.5, height: 1.35),
+          labelLarge: t.labelLarge?.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+          labelMedium: t.labelMedium?.copyWith(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+          ),
+        )
+        .apply(
+          bodyColor: highContrast ? Colors.black : const Color(0xFF102234),
+          displayColor: highContrast ? Colors.black : const Color(0xFF0B1C2C),
+        );
   }
 }
