@@ -16,7 +16,7 @@ Herkes yalnızca **kendi bölümünü** günceller. Bu dosya merge çakışmalar
 |---|---|---|---|
 | Ortak kurulum | Herkes | 🔨 Devam ediyor | İskelet `main`'de. Kalan: Supabase, Gemini anahtarı, gerçek seed, FCM |
 | Günlük kısım + arayüz | Emircan | ✅ Bitti | Flutter uygulaması (`mobile/`): kabuk, tema, ana sayfa kartları, fotoğraflı haberler, kayıt ve ayarlar. Kalan: `app/` ile birleştirme ve Spring API bağlantısı |
-| İhbar | İzzet | ⏳ Başlamadı | |
+| İhbar | İzzet | 🔨 Devam ediyor | Triyaj modeli ve sunucu uçları hazır. Kalan: `CEVRE_DUZENI` kategori listeleri, "Bildirimlerim" ekranı |
 | Acil durum | Musa | ⏳ Başlamadı | |
 | Panel + LLM | Temel | 🔨 Devam ediyor | Asistan + duyurular hazır |
 
@@ -60,12 +60,18 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 **Şu an:**
 
 **Log:**
+- 17:15 — İhbar uçları yazıldı (`server/.../report/`): kaydetme (fotoğraflı), liste, detay, durum, destek, `classify`. Triyaj zinciri bağlı: Python modeli → LLM (`LlmText`) → anahtar kelime kuralları. 9 yeni test; H2 demo sunucusu ve gerçek triyaj servisiyle uçtan uca denendi. Supabase ve Gemini ile denenmedi.
 - 14 Aralık: Triyaj verisine gerçek şikayet üslubunda 1817 örnek eklendi (kategori başına en az 100), model yeniden eğitildi. eval.csv %96,7, çapraz doğrulama %83,3.
 - 15:40 — Triyaja anlam modeli eklendi (kurulum: `python -m model.hibrit`, ~1,1 GB), çapraz doğrulama %90,3. Yeni kategori `CEVRE_DUZENI` (kaldırım işgali, Zabıta): Flutter ve Spring kategori listelerine de eklenmeli.
 - 14:30 — Triyaj aciliyet kuralları düzeltildi: ifadeler artık kelime başından aranıyor ("bakımsız" → "akım", "kanalizasyon" → "kan" yanlış eşleşmeleri giderildi), Türkçe karaktersiz yazım da tanınıyor. Testler: `triage/tests/test_rules.py`.
 
 **Diğerlerine hazır olanlar:**
--
+- **İhbar uçları:** `POST /api/reports` (multipart: `data` JSON + isteğe bağlı `photo`), `GET /api/reports?mine=&type=&status=&category=&near=lat,lng&radius=&limit=`, `GET /api/reports/{id}`, `POST /api/reports/{id}/support`, `PATCH /api/reports/{id}/status` (panel), `POST /api/reports/classify` `{text, type?, lat?, lng?}`.
+  - Aciliyet ve birimi sunucu belirler, istemciden gelen değer yok sayılır. Kategori gönderilirse kullanıcının seçimi geçerlidir (`classificationSource: USER`).
+  - `description` ve `photoUrl` yalnızca panele ve ihbarın sahibine döner (KVKK), diğerlerine `null`.
+  - Konumsuz ihbar reddedilmez: şehir merkezine konur, `neighborhood` = "Konum belirtilmedi".
+  - Emircan: fotoğraf için multipart'a `photo` dosyası eklemek yeterli (JPEG, PNG, WebP; en fazla 10 MB).
+  - Musa: acil ihtiyaç için `type: ACIL` + `category` yeterli, açıklama zorunlu değil.
 
 **Engeller / ihtiyaçlar:**
 -
