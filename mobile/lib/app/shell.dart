@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_navigator.dart';
+import '../core/location/location_service.dart';
 import '../core/services.dart';
 import '../features/assistant/assistant_page.dart';
 import '../features/home/home_page.dart';
 import '../features/placeholders.dart';
+import '../features/report/report_page.dart';
 import '../widgets/motion.dart';
 import 'app.dart';
 import 'settings_sheet.dart';
@@ -46,6 +48,20 @@ class _AppShellState extends State<AppShell>
   AppNavigator? _navigator;
 
   @override
+  void initState() {
+    super.initState();
+    // Konum izni uygulama açılınca bir kez sorulur (asistan en yakın toplanma alanını,
+    // ihbar formu konumu bunun sayesinde bilir). İlk kare çizildikten sonra sorulur ki
+    // izin penceresi boş ekranın üstünde açılmasın.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final location = ServicesScope.of(context).location;
+      final status = await location.requestPermission();
+      if (status == LocationStatus.granted) await location.current();
+    });
+  }
+
+  @override
   void dispose() {
     _navigator?.removeListener(_onNavigate);
     _tabAnim.dispose();
@@ -67,7 +83,7 @@ class _AppShellState extends State<AppShell>
   static const _pages = <Widget>[
     HomePage(),
     AssistantPage(),
-    ReportPlaceholder(),
+    ReportPage(),
     EmergencyPlaceholder(),
   ];
 

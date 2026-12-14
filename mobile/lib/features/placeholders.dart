@@ -6,25 +6,6 @@ import '../widgets/motion.dart';
 // Diğer ekip üyelerinin sekmeleri için Erzincan tasarımıyla uyumlu geçici sayfalar.
 // Gerçek ekranlar hazır olunca app/shell.dart içindeki _pages listesinde değiştirilecek.
 
-/// Bildir — İzzet
-class ReportPlaceholder extends StatelessWidget {
-  const ReportPlaceholder({super.key});
-
-  @override
-  Widget build(BuildContext context) => const _TabPreview(
-    icon: Icons.campaign_rounded,
-    title: 'Sorun ve Yardım Bildir',
-    subtitle: 'Fotoğraf + konum ile belediyeye anında ulaştırın',
-    description: 'Yol çukuru, arıza, sokak aydınlatması veya sosyal yardım taleplerini saniyeler içinde iletin.',
-    accent: AppColors.copper,
-    highlights: [
-      'Yapay zekâ ile otomatik kategori ve aciliyet analizi',
-      'Haritadan tek dokunuşla konum seçimi',
-      'Bildirimlerinizin anlık durum takibi',
-    ],
-  );
-}
-
 /// Acil — Musa
 class EmergencyPlaceholder extends StatelessWidget {
   const EmergencyPlaceholder({super.key});
