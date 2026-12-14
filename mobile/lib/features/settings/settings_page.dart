@@ -9,6 +9,7 @@ import '../../utils/phone.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/ui.dart';
 import '../auth/register_page.dart';
+import 'accessibility_mode_card.dart';
 import 'server_settings_card.dart';
 
 /// Yumuşak geçişle tam ekran Ayarlar & Profil sayfasını açar.
@@ -87,6 +88,18 @@ class SettingsPage extends StatelessWidget {
                 FadeSlideIn(
                   delay: const Duration(milliseconds: 90),
                   child: _TextSizeCard(state: state),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+
+                const SectionHeader(
+                  title: 'Engelli Modu',
+                  subtitle: 'Uygulama ve yardım çağrın durumuna göre uyarlanır',
+                  icon: Icons.accessible_forward_rounded,
+                  accent: AppColors.brand,
+                ),
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 110),
+                  child: AccessibilityModeCard(state: state),
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
