@@ -37,8 +37,9 @@ class MeshNotice {
 }
 
 class _Waiter {
-  _Waiter(this.match);
+  _Waiter(this.match, this.seq);
   final bool Function(MeshEvent e) match;
+  final int seq;
   final completer = Completer<MeshEvent?>();
 }
 
@@ -113,6 +114,11 @@ class MeshController extends ChangeNotifier {
   final _notices = StreamController<MeshNotice>.broadcast();
   final _waiters = <_Waiter>[];
   final _awaitingSent = <ChatMessage>[];
+
+  /// Komutların gönderilme sırası. Kart komutları sırayla işler; bir `ERR` her zaman
+  /// cevap bekleyen EN ESKİ komuta aittir (bekleyen bir istek de olabilir, SENT bekleyen bir SEND de).
+  int _cmdSeq = 0;
+  final _sendSeq = Expando<int>('sendSeq');
   final _seenIncoming = <String>{};
   Timer? _reconnectTimer;
   int _reconnectAttempts = 0;
@@ -613,7 +619,7 @@ class MeshController extends ChangeNotifier {
     bool Function(MeshEvent e) match, {
     Duration? timeout,
   }) async {
-    final w = _Waiter(match);
+    final w = _Waiter(match, ++_cmdSeq);
     _waiters.add(w);
     if (!await _send(line)) {
       _waiters.remove(w);
@@ -686,6 +692,7 @@ class MeshController extends ChangeNotifier {
     }
     final c = _contacts[person];
     _awaitingSent.add(msg);
+    _sendSeq[msg] = ++_cmdSeq;
     final ok = await _send(
       MeshCommands.send(person, c?.hintCard, c?.hintLocation, quick, t),
     );
@@ -1048,12 +1055,27 @@ class MeshController extends ChangeNotifier {
     } catch (err) {
       debugPrint('mesh: satır işlenemedi ($raw): $err');
     }
-    for (final w in List.of(_waiters)) {
-      if (w.match(e) || e is ErrLine) {
-        _waiters.remove(w);
-        if (!w.completer.isCompleted) w.completer.complete(e);
+    if (e is ErrLine) {
+      // ERR, cevap bekleyen en eski komuta aittir: SENT bekleyen SEND daha eskiyse onundur.
+      final oldestWaiter = _waiters.isEmpty
+          ? null
+          : _waiters.reduce((a, b) => a.seq <= b.seq ? a : b);
+      final oldestSend = _awaitingSent.isEmpty ? null : _sendSeq[_awaitingSent.first];
+      final forSend = oldestSend != null &&
+          (oldestWaiter == null || oldestSend < oldestWaiter.seq);
+      if (oldestWaiter != null && !forSend) {
+        _waiters.remove(oldestWaiter);
+        if (!oldestWaiter.completer.isCompleted) oldestWaiter.completer.complete(e);
         handledByWaiter = true;
-        break;
+      }
+    } else {
+      for (final w in List.of(_waiters)) {
+        if (w.match(e)) {
+          _waiters.remove(w);
+          if (!w.completer.isCompleted) w.completer.complete(e);
+          handledByWaiter = true;
+          break;
+        }
       }
     }
     if (e is ErrLine && !handledByWaiter) _onUnhandledError(e.message);
