@@ -111,6 +111,7 @@ _TODO_
 - **Yapay zekâ araçları (geliştirme):** Claude (Anthropic) — planlama, proje iskeleti ve kod yardımı
 - **Spring Initializr** — sunucu proje iskeleti
 - **Google Gemini API** — LLM asistan, yedek sınıflandırma
+- **Ollama** (ollama.com) + **Qwen2.5 3B** (Alibaba, Apache 2.0) — yerel dil modeli: asistan ekranında "Yerel model" seçilince veri laptoptan çıkmaz (KVKK seçeneği)
 - **Open-Meteo** — hava durumu / hava kalitesi
 - **OpenStreetMap** — harita
 - **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.

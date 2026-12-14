@@ -144,7 +144,8 @@ Ekip birbirine yalnızca bu uçlar ve tablolar üzerinden bağlıdır. **Bunlar�
 | `GET /api/safety-checks/summary` | Bölge bazlı güvende / yardım bekleyen sayıları | Musa |
 | `GET /api/assembly-points?lat=&lng=` | En yakın toplanma alanları (mesafeye göre) | Musa |
 | `GET /api/announcements` · `POST /api/announcements` | Duyurular (POST: panel) | Temel |
-| `POST /api/assistant/chat` | `{ messages: [{role, content}], lat, lng }` → `{ reply, sources[], actions[] }` | Temel |
+| `POST /api/assistant/chat` | `{ messages: [{role, content}], lat, lng, provider? }` → `{ reply, sources[], actions[], provider }`. `provider`: `gemini` \| `ollama` (boşsa sunucunun varsayılanı) | Temel |
+| `GET /api/assistant/models` | Seçilebilir modeller: `{ defaultProvider, providers: [{id, label, model, local, available, note}] }` | Temel |
 
 ### Asistan aksiyonları (ekranlara yönlendirme)
 
@@ -228,7 +229,9 @@ GET /health → { "status": "ok" }
 ## LLM asistan tasarımı
 
 - **Sağlayıcı değiştirilebilir:** `application.yml` içinde `app.ai.provider: gemini` var.
-  - İleride yerel model eklenirse `ollama` yapılır (örneğin Gemma). **KVKK** gerekçesiyle belediye/AFAD verinin dışarı çıkmasını istemezse bu seçenek kullanılır.
+  - **Yerel model (Ollama, `qwen2.5:3b`) eklendi.** Kullanıcı asistan ekranından **Gemini** ya da **Yerel model** seçer. **KVKK** gerekçesiyle veri dışarı çıkmasın istenirse yerel model kullanılır.
+  - İkisini birden açmak için: `AI_CHAT=google-genai` + `OLLAMA_ENABLED=true` (önce `ollama pull qwen2.5:3b`).
+  - Gemini seçiliyse ve hata verirse sırayla yedek Gemini modeli, sonra yerel model denenir. Yerel model seçiliyse Gemini'ye **hiç** geçilmez.
   - Kodda sağlayıcıya özel bağımlılık olmaz. Spring AI'ın `ChatClient` soyutlaması kullanılır.
 - **Araçlar (function calling):** Diğer alanların Spring servis metotları `@Tool` olarak sarılır.
   - `getWeather`, `getAirQuality`, `getEarthquakes`, `getOutages`, `getPharmacies`, `getRoads`, `getEvents` (Emircan'ın servisleri)
