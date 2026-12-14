@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../data/earthquakes.dart';
 import '../../data/weather.dart';
 import '../../utils/tr_format.dart';
+import 'earthquake_card.dart';
 import 'weather_card.dart';
 
 /// Ana sayfa (Emircan): günlük şehir bilgileri kartları.
@@ -16,6 +18,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late Future<WeatherData> _weather;
+  late Future<EarthquakeData> _quakes;
 
   @override
   void initState() {
@@ -25,11 +28,12 @@ class _HomePageState extends State<HomePage> {
 
   void _load({bool force = false}) {
     _weather = getWeather(forceRefresh: force);
+    _quakes = getEarthquakes(forceRefresh: force);
   }
 
   Future<void> _refresh() async {
     setState(() => _load(force: true));
-    await _weather;
+    await Future.wait<Object>([_weather, _quakes]);
   }
 
   @override
@@ -50,6 +54,11 @@ class _HomePageState extends State<HomePage> {
           WeatherWarnings(future: _weather),
           WeatherCard(
             future: _weather,
+            onRetry: () => setState(() => _load(force: true)),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          EarthquakeCard(
+            future: _quakes,
             onRetry: () => setState(() => _load(force: true)),
           ),
         ],
