@@ -67,7 +67,7 @@ Belediye ve AFAD tarafı için ayrıca bir **web paneli** var: bildirimler, hari
 | İhbar triyaj modeli | **Python + FastAPI** mikroservisi (`triage/`): kendi modelimiz. Kategori, aciliyet ve birim tahmini yapar. Spring bu servisi HTTP ile çağırır. |
 | Harita | `flutter_map` + OpenStreetMap (API anahtarı gerekmez) |
 | Dış veri | Open-Meteo (hava + hava kalitesi, anahtarsız), AFAD/Kandilli (deprem), RSS (haber). Kaynak bulunamayan veriler için seed verisi. |
-| Deploy | Render (ücretsiz) + UptimeRobot ile 5 dakikada bir ping (sunucu uyumasın). **Yedek:** Sunum günü Spring laptopta da çalışır. Telefon laptopun hotspot'una bağlanır ya da ngrok kullanılır. |
+| Çalıştırma ortamı | **Bulut sunucu yok, her şey yerelde (laptop).** Spring (8080) ve Python triyaj (8000) laptopta çalışır, panel laptopta Chrome'da açılır. Telefon, laptopla **aynı ağa** bağlanır (telefonun hotspot'u önerilir, salon Wi-Fi'ı cihazları birbirinden izole edebilir) ve `API_BASE_URL=http://<laptop-IP>:8080` kullanır. Veritabanı Supabase'de (bulutta) durur, ekip aynı veritabanını kullanır. |
 
 ## Klasör yapısı
 
@@ -260,7 +260,10 @@ cd app; flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 cd app; flutter run -d chrome -t lib/main_panel.dart --dart-define=API_BASE_URL=http://localhost:8080
 ```
 
-**Not:** `10.0.2.2` Android emülatöründen bilgisayara erişim adresidir. Gerçek telefonda laptopun yerel IP'si kullanılır.
+**Notlar:**
+- `10.0.2.2` Android emülatöründen bilgisayara erişim adresidir. Gerçek telefonda laptopun yerel IP'si kullanılır (`ipconfig` → IPv4).
+- Telefon laptopa bağlanamıyorsa Windows Güvenlik Duvarı'nda 8080 ve 8000 portlarına izin verilir.
+- Sunucu sürekli açık olmadığı için zamanlanmış görevler (örn. RAG güncellemesi) **açılışta** ve sunucu açıkken çalışır; panelde ayrıca elle tetikleme butonu olur.
 
 ## Çalışma kuralları (hackathon kuralları dahil)
 

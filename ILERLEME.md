@@ -14,7 +14,7 @@ Herkes yalnızca **kendi bölümünü** günceller. Bu dosya merge çakışmalar
 
 | Alan | Kişi | Durum | Not |
 |---|---|---|---|
-| Ortak kurulum | Herkes | 🔨 Devam ediyor | İskelet `main`'de. Kalan: Supabase, Gemini anahtarı, gerçek seed, FCM, deploy |
+| Ortak kurulum | Herkes | 🔨 Devam ediyor | İskelet `main`'de. Kalan: Supabase, Gemini anahtarı, gerçek seed, FCM |
 | Günlük kısım + arayüz | Emircan | ⏳ Başlamadı | |
 | İhbar | İzzet | ⏳ Başlamadı | |
 | Acil durum | Musa | ⏳ Başlamadı | |
@@ -92,7 +92,7 @@ Veri sözleşmesi, teknoloji veya kapsamla ilgili ortak kararlar buraya yazılı
 
 - **Mobil uygulama:** Flutter (Android öncelikli).
 - **Web paneli:** Flutter web. Mobil ile aynı proje, giriş noktası `main_panel.dart`.
-- **Sunucu:** Spring Boot 4.2 + Java 17. Render'da ücretsiz çalışacak, UptimeRobot sunucunun uyumasını önleyecek. Sunum günü laptopta yedek sunucu hazır olacak.
+- **Sunucu:** Spring Boot 4.2 + Java 17. **Bulut sunucu yok:** Spring ve Python triyaj servisi laptopta çalışacak, telefon aynı ağdan (hotspot) bağlanacak. Veritabanı Supabase'de.
 - **Veritabanı:** Supabase PostgreSQL + pgvector. İhbar fotoğrafları Supabase Storage'da.
 - **Push bildirim:** Kriz modu için Firebase Cloud Messaging (FCM). Firebase yalnızca push için kullanılıyor.
 - **LLM:** Gemini, Spring AI üzerinden; function calling (araçlar) ve RAG (pgvector).
