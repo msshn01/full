@@ -1,0 +1,22 @@
+# === Gizli bilgiler: ASLA commit etme (repo public!) ===
+.env
+.env.*
+!.env.example
+application-local.yml
+*-firebase-adminsdk-*.json
+firebase-service-account*.json
+google-services.json
+GoogleService-Info.plist
+
+# === Python (triage/) ===
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# === Editör / işletim sistemi ===
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
