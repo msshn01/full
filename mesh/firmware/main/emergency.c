@@ -284,8 +284,12 @@ static bool durum_verify(const record_t *r, uint32_t person, const durum_body_t 
 }
 
 // DURUM gövdesini kayda işle. Değiştiyse kaydı döndürür.
-static record_t *apply_durum(uint32_t person, const durum_body_t *d, uint8_t hops)
+// src_card: paketi çıkaran kart (yerel değişiklikte NULL).
+// *upgraded: eski sürümlü imzalı GÜVENDE kabul edildi; bu kart onu güncel sürümle yeniden yaymalı.
+static record_t *apply_durum(uint32_t person, const durum_body_t *d, uint8_t hops,
+                             const uint8_t *src_card, bool *upgraded)
 {
+    if (upgraded) *upgraded = false;
     if (d->status >= ST_COUNT) return NULL;
     uint32_t tc = tc_get(d->tc);
     record_t *r = person ? record_find(person) : record_find_tc(tc);
@@ -295,15 +299,26 @@ static record_t *apply_durum(uint32_t person, const durum_body_t *d, uint8_t hop
         ESP_LOGW(TAG, "DURUM %s -> %s reddedildi (yetki/kanit yok)", who, status_name(d->status));
         return NULL;
     }
+    uint8_t version = d->version;
     if (r) {
-        if (!is_newer(d->version, d->status, r)) return NULL;
+        if (!is_newer(d->version, d->status, r)) {
+            // Toplanma alanı / yetkili kişiyi gözüyle gördü ama kaydın son sürümünü bilmiyor olabilir
+            // (ör. SOS'u hiç duymamış uzak bir toplanma kartı sürüm 1 yollar, ağda sürüm 3 vardır).
+            // İmzalı GÜVENDE yine de kazanır. Tek istisna: SOS'u bu paketi çıkaran kartın kendisinde
+            // verilmişse o kart son sürümü biliyordu, yani SOS GÜVENDE'den SONRA verildi: ezilmez.
+            bool signed_safe = d->status == ST_GUVENDE && (d->by_role == BY_TOPLANMA || d->by_role == BY_YETKILI);
+            bool sos_from_signer = src_card && card_eq(r->origin_card, src_card);
+            if (!(signed_safe && status_active(r->status) && !sos_from_signer)) return NULL;
+            version = r->version;                // sürümü koru: eski SOS tekrarları geri çeviremesin
+            if (upgraded) *upgraded = true;
+        }
         if (r->person == 0 && person) r->person = person;
     } else {
         r = record_new(person);
         if (!r) return NULL;
     }
     r->status = d->status;
-    r->version = d->version;
+    r->version = version;
     r->by_role = d->by_role;
     if (r->tc == TC_NONE) r->tc = tc;
     r->hops = hops;
@@ -510,17 +525,52 @@ static record_t *local_sos(const record_t *tmpl, bool otomatik)
     return r;
 }
 
-// DURUM oluştur, kendi kaydına işle ve yay. secret: BY_KISI için kapatma sırrı (yoksa NULL)
+// DURUM paketini yay. İki yöne gider:
+//  1) merkeze doğru (takipli: onay gelmezse bir kez tekrar),
+//  2) SOS'un çıktığı bina kartına doğru: kişi orada bekliyor olabilir ("Ekip yolda" görsün),
+//     o kart da SOS'u tekrar etmeyi bıraksın.
+static void durum_broadcast(uint32_t person, const durum_body_t *d, const record_t *r, bool tracked, int delay_ms)
+{
+    packet_t p;
+    mesh_header_init(&p.h, PKT_DURUM, person, 0, ZERO_CARD, merkez_loc(), MAX_HOPS_DEFAULT);
+    memcpy(p.body, d, sizeof(*d));
+    p.h.body_len = sizeof(durum_body_t);
+    if (tracked) mesh_send_tracked(&p, PEND_DURUM, person);
+    else mesh_send(&p, delay_ms);
+
+    if (r && r->has_sos && geo_valid(&r->origin_loc) && !card_zero(r->origin_card) &&
+        !card_eq(r->origin_card, g_my_card)) {
+        packet_t q;
+        mesh_header_init(&q.h, PKT_DURUM, person, 0, r->origin_card, &r->origin_loc, MAX_HOPS_DEFAULT);
+        memcpy(q.body, d, sizeof(*d));
+        q.h.body_len = sizeof(durum_body_t);
+        mesh_send(&q, delay_ms + 150 + (int)(rand32() % 300));
+    }
+}
+
+// Eski sürümlü imzalı GÜVENDE'yi bu kartın bildiği sürümle yeniden imzalayıp yay
+static void durum_reemit(const record_t *r, const durum_body_t *in)
+{
+    durum_body_t d = *in;
+    d.version = r->version;
+    durum_mac(r->person, &d, d.proof);
+    char who[9];
+    person_to_hex(r->person, who);
+    ESP_LOGI(TAG, "GUVENDE %s surum %u ile yeniden yayildi", who, r->version);
+    durum_broadcast(r->person, &d, r, false, 200 + (int)(rand32() % 400));
+}
+
+// DURUM oluştur, kendi kaydına işle ve yay. secret: BY_KISI için kapatma sırrı (yoksa NULL).
+// tracked=false: tek gönderim (kalabalıkta toplanma alanı yükünü azaltmak için).
 static record_t *send_durum(uint32_t person, uint32_t tc, uint8_t status, uint8_t by_role,
-                            uint32_t by_person, const uint8_t *secret)
+                            uint32_t by_person, const uint8_t *secret, bool tracked)
 {
     record_t *r = person ? record_find(person) : record_find_tc(tc);
     if (r && r->person) person = r->person;
     if (r && tc == TC_NONE) tc = r->tc;
 
-    packet_t p;
-    mesh_header_init(&p.h, PKT_DURUM, person, 0, ZERO_CARD, merkez_loc(), MAX_HOPS_DEFAULT);
-    durum_body_t *d = (durum_body_t *)p.body;
+    durum_body_t body;
+    durum_body_t *d = &body;
     memset(d, 0, sizeof(*d));
     d->status = status;
     d->version = r ? (uint8_t)(r->version + 1) : 1;
@@ -532,11 +582,10 @@ static record_t *send_durum(uint32_t person, uint32_t tc, uint8_t status, uint8_
     } else if (by_role != BY_KURTARICI) {
         durum_mac(person, d, d->proof);
     }
-    p.h.body_len = sizeof(durum_body_t);
 
-    record_t *changed = apply_durum(person, d, 0);
+    record_t *changed = apply_durum(person, d, 0, NULL, NULL);
     if (!changed) return NULL;                       // doğrulanamadı
-    mesh_send_tracked(&p, PEND_DURUM, person);
+    durum_broadcast(person, d, changed, tracked, tracked ? 0 : (int)(rand32() % 20000));
     if (status == ST_GUVENDE) mesh_pending_done(PEND_SOS, 0, person);   // artık tekrar etme
     on_record_changed(changed, "DURUM");
     return changed;
@@ -588,12 +637,16 @@ bool emergency_on_packet(const packet_t *p, int rssi)
     case PKT_DURUM: {
         if (p->h.body_len < sizeof(durum_body_t)) return true;
         const durum_body_t *d = (const durum_body_t *)p->body;
-        record_t *r = apply_durum(p->h.src_person, d, p->h.hops);
+        bool upgraded = false;
+        record_t *r = apply_durum(p->h.src_person, d, p->h.hops, p->h.src_card, &upgraded);
         if (r) {
             on_record_changed(r, "DURUM");
             if (r->status == ST_GUVENDE && r->person) mesh_pending_done(PEND_SOS, 0, r->person);
+            if (upgraded) durum_reemit(r, d);
         }
-        return g_cfg.role == ROLE_MERKEZ;
+        // Hedefe ulaştı mı: merkeze giden kopya merkezde, kaynak karta giden kopya o kartta durur
+        if (card_zero(p->h.hint_card)) return g_cfg.role == ROLE_MERKEZ;
+        return card_eq(p->h.hint_card, g_my_card);
     }
     case PKT_MOD:
         return on_mod(p);
@@ -650,10 +703,14 @@ static void mark_safe_at_assembly(uint32_t person, const char *how)
 {
     record_t *r = record_find(person);
     if (r && r->status == ST_GUVENDE) return;
+    // SOS bu toplanma alanında verildiyse (kişi buraya geldikten sonra fenalaştı) ezme
+    if (r && status_active(r->status) && card_eq(r->origin_card, g_my_card)) return;
     char who[9];
     person_to_hex(person, who);
     ESP_LOGI(TAG, "Toplanma alani: %s guvende (%s)", who, how);
-    send_durum(person, TC_NONE, ST_GUVENDE, BY_TOPLANMA, 0, NULL);
+    // Ağda kaydı olan (SOS'u / durumu bilinen) kişi: takipli gönder.
+    // Kaydı olmayan: tek gönderim, 0-20 sn'ye yayılmış; kalabalıkta kanal SOS'lara kalsın.
+    send_durum(person, TC_NONE, ST_GUVENDE, BY_TOPLANMA, 0, NULL, r != NULL);
 }
 
 void emergency_on_beacon(uint32_t person, int rssi, uint8_t status, uint8_t battery, uint8_t flags)
@@ -712,7 +769,8 @@ void emergency_on_hello(phone_t *ph)
         phone_send(ph, "DURUM_DEGISTI %s %s %u", who, status_name(r->status), r->by_role);
         if (r->merkez_acked && status_active(r->status)) phone_send(ph, "MERKEZ_ALDI %s", who);
     }
-    if (g_cfg.role == ROLE_TOPLANMA && emergency_is_acil()) {
+    // Kurtarıcılar işaretlenmez: kurtarıcı uygulaması KURTARICI'yı HELLO'dan ÖNCE göndermeli
+    if (g_cfg.role == ROLE_TOPLANMA && emergency_is_acil() && !ph->rescuer) {
         mark_safe_at_assembly(ph->person, "karta baglandi");
     }
 }
@@ -833,7 +891,7 @@ static void cmd_guvende(phone_t *ph, char *args)
     char *s_secret = next_tok(&args);
     uint8_t secret[8] = {0};
     bool has = s_secret && hex_to_bytes(s_secret, secret, 8);
-    if (!send_durum(ph->person, TC_NONE, ST_GUVENDE, BY_KISI, ph->person, has ? secret : NULL)) {
+    if (!send_durum(ph->person, TC_NONE, ST_GUVENDE, BY_KISI, ph->person, has ? secret : NULL, true)) {
         phone_send(ph, "ERR kapatma sirri yanlis veya eksik");
         return;
     }
@@ -847,7 +905,7 @@ static void cmd_aldim(phone_t *ph, char *args)
     record_t *r = record_find(person);
     if (!r) { phone_send(ph, "ERR bu kartta boyle bir kayit yok"); return; }
     if (r->status == ST_GUVENDE) { phone_send(ph, "ERR kisi zaten guvende"); return; }
-    send_durum(person, TC_NONE, ST_EKIP_YOLDA, BY_KURTARICI, ph->hello ? ph->person : 0, NULL);
+    send_durum(person, TC_NONE, ST_EKIP_YOLDA, BY_KURTARICI, ph->hello ? ph->person : 0, NULL, true);
     phone_send(ph, "OK ALDIM");
 }
 
@@ -856,7 +914,7 @@ static void cmd_kapat(phone_t *ph, char *args)
     if (!need_admin(ph)) return;
     uint32_t person;
     if (!parse_person(next_tok(&args), &person)) { phone_send(ph, "ERR KAPAT <KISI>"); return; }
-    if (!send_durum(person, TC_NONE, ST_GUVENDE, BY_YETKILI, ph->hello ? ph->person : 0, NULL)) {
+    if (!send_durum(person, TC_NONE, ST_GUVENDE, BY_YETKILI, ph->hello ? ph->person : 0, NULL, true)) {
         phone_send(ph, "ERR kapatilamadi");
         return;
     }
@@ -870,7 +928,7 @@ static void cmd_goruldu(phone_t *ph, char *args)
     char *s = next_tok(&args);
     if (!s || !parse_tc(s, &tc) || tc == TC_NONE) { phone_send(ph, "ERR GORULDU <TC_KOD>"); return; }
     record_t *r = record_find_tc(tc);
-    send_durum(r ? r->person : 0, tc, ST_GUVENDE, BY_YETKILI, ph->hello ? ph->person : 0, NULL);
+    send_durum(r ? r->person : 0, tc, ST_GUVENDE, BY_YETKILI, ph->hello ? ph->person : 0, NULL, true);
     phone_send(ph, "OK GORULDU");
 }
 
