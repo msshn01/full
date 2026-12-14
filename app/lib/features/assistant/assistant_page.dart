@@ -15,7 +15,7 @@ class AssistantPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => AssistantController(),
+      create: (_) => AssistantController()..loadModels(),
       child: const _AssistantView(),
     );
   }
@@ -88,6 +88,7 @@ class _AssistantViewState extends State<_AssistantView> {
 
     return Column(
       children: [
+        if (controller.models.isNotEmpty) _ModelSelector(controller: controller),
         Expanded(
           child: controller.messages.isEmpty
               ? _EmptyState(isCrisis: isCrisis, suggestions: suggestions, onTap: _send)
@@ -149,6 +150,56 @@ class _AssistantViewState extends State<_AssistantView> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Model seçici: Gemini (bulut) ya da yerel model (Ollama, veri laptoptan çıkmaz).
+class _ModelSelector extends StatelessWidget {
+  const _ModelSelector({required this.controller});
+
+  final AssistantController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final selected = controller.selectedModel;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: Row(
+        children: [
+          Text('Model:', style: TextStyle(color: scheme.onSurfaceVariant)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final m in controller.models)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Tooltip(
+                        message: !m.available
+                            ? (m.note ?? 'Şu an kullanılamıyor')
+                            : m.local
+                                ? 'Bilgisayarda çalışır, veri dışarı çıkmaz (KVKK)'
+                                : 'Google Gemini (bulut)',
+                        child: ChoiceChip(
+                          avatar: Icon(m.local ? Icons.lock_outline : Icons.cloud_outlined, size: 16),
+                          label: Text(m.local ? 'Yerel model' : 'Gemini'),
+                          selected: controller.provider == m.id,
+                          onSelected: controller.loading || !m.available ? null : (_) => controller.selectModel(m.id),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (selected?.model != null)
+            Text(selected!.model!, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+        ],
+      ),
     );
   }
 }
@@ -233,6 +284,19 @@ class _MessageBubble extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 4,
                 children: [for (final a in message.actions) _ActionButton(action: a)],
+              ),
+            ],
+            if (!isUser && message.provider != null) ...[
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(message.provider == 'ollama' ? Icons.lock_outline : Icons.cloud_outlined,
+                      size: 13, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(message.provider == 'ollama' ? 'Yerel model' : 'Gemini',
+                      style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+                ],
               ),
             ],
           ],

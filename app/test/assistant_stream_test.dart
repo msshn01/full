@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sehir_app/core/api_client.dart';
 import 'package:sehir_app/features/assistant/assistant_controller.dart';
 import 'package:sehir_app/features/assistant/sse.dart';
@@ -14,6 +15,15 @@ class _FakeClient implements ApiClient {
     posts++;
     return {'reply': 'Normal uçtan cevap', 'sources': [], 'actions': [], 'mode': 'NORMAL', 'fallback': false};
   }
+
+  @override
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async => {
+        'defaultProvider': 'gemini',
+        'providers': [
+          {'id': 'gemini', 'label': 'Gemini', 'model': 'gemini-3.5-flash-lite', 'local': false, 'available': true},
+          {'id': 'ollama', 'label': 'Yerel model', 'model': 'qwen2.5:3b', 'local': true, 'available': true},
+        ],
+      };
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -101,5 +111,32 @@ void main() {
     expect(c.messages.last.content, startsWith('Toplanma alanı Fatih Parkı'));
     expect(c.messages.last.content, contains('Bağlantı kesildi'));
     expect(c.messages.last.fallback, isTrue);
+  });
+
+  test('Seçilen model isteğe eklenir ve hatırlanır', () async {
+    SharedPreferences.setMockInitialValues({});
+    Map<String, dynamic>? sent;
+    final c = AssistantController(
+      client: _FakeClient(),
+      typingTick: const Duration(milliseconds: 1),
+      streamer: (body) {
+        sent = body;
+        return Stream.fromIterable([
+          SseEvent('done', jsonEncode({'reply': 'Tamam', 'mode': 'NORMAL', 'fallback': false, 'provider': 'ollama'})),
+        ]);
+      },
+    );
+    await c.loadModels();
+    expect(c.provider, 'gemini');
+    expect(c.models.map((m) => m.id), ['gemini', 'ollama']);
+
+    await c.selectModel('ollama');
+    await c.send('Merhaba');
+    expect(sent!['provider'], 'ollama');
+    expect(c.messages.last.provider, 'ollama');
+
+    final again = AssistantController(client: _FakeClient());
+    await again.loadModels();
+    expect(again.provider, 'ollama');
   });
 }
