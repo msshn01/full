@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class ModelChoiceTest {
 
     private final Option gemini = new Option("gemini", "Gemini", "gemini-3.5-flash-lite", false, null, null);
-    private final Option ollama = new Option("ollama", "Yerel model", "qwen2.5:3b", true, null, null);
+    private final Option ollama = new Option("ollama", "Yerel model", "gemma3:4b", true, null, null);
     private final ChatModels models = mock(ChatModels.class);
 
     private AssistantService service() {
@@ -33,14 +33,14 @@ class ModelChoiceTest {
         when(models.ollamaReady()).thenReturn(true);
 
         assertThat(names(service().attempts("gemini"))).containsExactly(
-                "gemini:gemini-3.5-flash-lite", "gemini:gemini-3-flash-preview", "ollama:qwen2.5:3b");
+                "gemini:gemini-3.5-flash-lite", "gemini:gemini-3-flash-preview", "ollama:gemma3:4b");
     }
 
     @Test
     void localChoiceNeverFallsBackToCloud() {
         when(models.resolve("ollama")).thenReturn(Optional.of(ollama));
 
-        assertThat(names(service().attempts("ollama"))).containsExactly("ollama:qwen2.5:3b");
+        assertThat(names(service().attempts("ollama"))).containsExactly("ollama:gemma3:4b");
     }
 
     @Test
@@ -54,9 +54,9 @@ class ModelChoiceTest {
 
     @Test
     void recognisesPulledModelNames() {
-        String tags = "{\"models\":[{\"name\":\"qwen2.5:3b\"},{\"name\":\"llama3.2:latest\"}]}";
-        assertThat(ChatModels.hasModel(tags, "qwen2.5:3b")).isTrue();
+        String tags = "{\"models\":[{\"name\":\"gemma3:4b\"},{\"name\":\"llama3.2:latest\"}]}";
+        assertThat(ChatModels.hasModel(tags, "gemma3:4b")).isTrue();
         assertThat(ChatModels.hasModel(tags, "llama3.2")).isTrue();
-        assertThat(ChatModels.hasModel(tags, "qwen2.5:7b")).isFalse();
+        assertThat(ChatModels.hasModel(tags, "gemma3:12b")).isFalse();
     }
 }

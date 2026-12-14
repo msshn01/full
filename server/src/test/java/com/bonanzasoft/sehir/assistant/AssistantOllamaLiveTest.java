@@ -23,8 +23,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.jdbc.Sql;
 
 /**
- * GERÇEK yerel model (Ollama) ile asistan testi. Gemini + Ollama aynı anda açık; her soru provider=ollama ile sorulur.
- * Önce: Ollama çalışıyor olmalı ve "ollama pull qwen2.5:3b". Normal "mvnw test" çalıştırmasında ATLANIR.
+ * GERÇEK yerel Gemma 3 (Ollama) ile asistan testi. Her soru provider=ollama ile sorulur.
+ * Önce: Ollama çalışıyor olmalı ve "ollama pull gemma3:4b". Normal "mvnw test" çalıştırmasında ATLANIR.
  *
  * Çalıştır:  .\mvnw test -Dtest=AssistantOllamaLiveTest -Dlive=true
  * Rapor:     target/live-ollama-report.md
@@ -35,10 +35,10 @@ import org.springframework.test.context.jdbc.Sql;
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.sql.init.mode=never",
-        "spring.ai.model.chat=google-genai",
+        "spring.ai.model.chat=ollama",
         "spring.ai.model.embedding=none",
         "spring.ai.vectorstore.type=none",
-        "app.ai.ollama.enabled=true"
+        "spring.ai.ollama.chat.model=gemma3:4b"
 })
 @Sql(scripts = "/live-test-data.sql", config = @org.springframework.test.context.jdbc.SqlConfig(encoding = "UTF-8"),
         executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS)
@@ -58,8 +58,8 @@ class AssistantOllamaLiveTest {
     JdbcTemplate jdbc;
 
     @Test
-    void localModelAnswersWithTools() {
-        assertThat(models.statuses()).extracting(ChatModels.Status::id).contains("gemini", "ollama");
+    void localGemmaAnswersWithPrefetchedFacts() {
+        assertThat(models.statuses()).extracting(ChatModels.Status::id).contains("ollama");
         assertThat(models.ollamaReady()).as("Ollama açık ve model indirilmiş olmalı").isTrue();
 
         jdbc.update("UPDATE city_state SET mode = 'NORMAL', message = NULL WHERE id = 1");
@@ -86,6 +86,14 @@ class AssistantOllamaLiveTest {
                 .append("\n\n---\n\n");
         if (r.fallback() || !"ollama".equals(r.provider())) {
             problems.add(id);
+        }
+        if (id.startsWith("O2")) {
+            assertThat(r.reply()).contains("Henüz ihbar gönderilmedi");
+            assertThat(r.actions()).anySatisfy(action ->
+                    assertThat(action.payload()).containsEntry("screen", "REPORT_FORM"));
+        }
+        if (id.startsWith("O4")) {
+            assertThat(r.reply()).contains("doğrulanmış anlık yol durumum yok");
         }
     }
 

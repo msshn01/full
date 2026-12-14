@@ -33,10 +33,11 @@ public final class TwinRules {
      */
     public static Result<RoadCondition> roadCondition(RoadWeather w, int icyReports) {
         List<String> reasons = new ArrayList<>();
-        RoadCondition c = RoadCondition.NORMAL;
+        RoadCondition c = RoadCondition.UNKNOWN;
         Double ground = w.groundTempC();
         if (w.known()) {
-            String t = ground == null ? "" : String.format(Locale.ROOT, "Zemin %.1f°C", ground);
+            c = RoadCondition.NORMAL;
+            String t = ground == null ? "" : String.format(Locale.ROOT, "Model sıcaklığı %.1f°C", ground);
             if (w.snow6hCm() >= 0.2) {
                 c = RoadCondition.SNOW;
                 reasons.add(String.format(Locale.ROOT, "Son 6 saatte %.1f cm kar", w.snow6hCm()));
@@ -53,11 +54,11 @@ public final class TwinRules {
                 reasons.add(t + ", kuru: buzlanma riski düşük");
             }
         } else {
-            reasons.add("Hava verisi alınamadı");
+            reasons.add("Güncel ve yeterli hava verisi yok; yol durumu bilinmiyor");
         }
         if (icyReports > 0) {
-            c = RoadCondition.ICE;
-            reasons.add(icyReports + " vatandaş buzlanma bildirdi (son 12 saat)");
+            c = RoadCondition.ICE_REPORTED;
+            reasons.add(icyReports + " buzlanma ihbarı (son 12 saat); yetkili doğrulaması yok");
         }
         return new Result<>(c, reasons);
     }
@@ -66,11 +67,14 @@ public final class TwinRules {
 
     /**
      * Erzincan için ücretsiz canlı trafik verisi yok: saat profili + yol sınıfı + hava + TRAFIK ihbarları +
-     * kriz modundan TAHMİN edilir. {@code jitter} 0..1, yol başına sabit (her yol aynı renk olmasın diye).
+     * kriz modundan varsayımsal olarak hesaplanır. Trafik sensörü veya kalibre edilmiş model değildir.
      */
     public static Result<TrafficLevel> traffic(String roadClass, LocalDateTime local, RoadCondition condition,
-                                               int trafficReports, boolean crisis, double jitter) {
+                                               int trafficReports, boolean crisis) {
         List<String> reasons = new ArrayList<>();
+        if (condition == RoadCondition.UNKNOWN) {
+            return new Result<>(TrafficLevel.UNKNOWN, List.of("Yol koşulları bilinmiyor; trafik durumu hesaplanmadı"));
+        }
         int major = switch (roadClass == null ? "" : roadClass) {
             case "trunk", "primary" -> 2;
             case "secondary" -> 1;
@@ -94,10 +98,10 @@ public final class TwinRules {
         } else {
             load = 0.6;
         }
-        double score = load * (0.5 + major * 0.5) + jitter * 0.8;
-        if (condition == RoadCondition.SNOW || condition == RoadCondition.ICE) {
+        double score = load * (0.5 + major * 0.5);
+        if (condition == RoadCondition.SNOW || condition == RoadCondition.ICE || condition == RoadCondition.ICE_REPORTED) {
             score += 1;
-            reasons.add(condition == RoadCondition.SNOW ? "Karlı yol yavaşlatıyor" : "Buzlu yol yavaşlatıyor");
+            reasons.add("Kar/buz koşulunun trafiği yavaşlatacağı varsayıldı; ölçüm değildir");
         }
         if (trafficReports > 0) {
             score += 1.2;
@@ -137,12 +141,7 @@ public final class TwinRules {
         }
         if (in.icyRoads() > 0) {
             s += Math.min(10, in.icyRoads() * 3);
-            reasons.add(in.icyRoads() + " yolda buzlanma");
-        }
-        if (in.crisis() && in.assemblyCapacityRatio() != null && in.assemblyCapacityRatio() < 0.5) {
-            s += 10;
-            reasons.add("En yakın toplanma alanı nüfusun %" + Math.round(in.assemblyCapacityRatio() * 100)
-                    + "'ini alabiliyor");
+            reasons.add(in.icyRoads() + " yolda buzlanma işareti veya ihbarı");
         }
         return new Result<>((int) Math.min(100, Math.round(s)), reasons);
     }
@@ -157,8 +156,4 @@ public final class TwinRules {
         return !"RESOLVED".equals(r.status());
     }
 
-    /** Yol başına 0..1 arası sabit sayı. */
-    public static double jitter(String id) {
-        return (Math.abs((id == null ? 0 : id.hashCode()) * 2654435761L) % 1000) / 1000.0;
-    }
 }

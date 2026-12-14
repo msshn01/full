@@ -17,7 +17,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Dijital ikizin veritabanından SADECE OKUDUĞU yer (db/schema.sql tabloları: reports, safety_checks,
- * assembly_points). Bir tablo henüz yoksa ya da sorgu hata verirse boş liste döner; ikiz yine çizilir.
+ * assembly_points). Okuma başarısızsa 503 döner; veri yokluğu sıfır kayıt olarak yorumlanmaz.
  */
 @Repository
 public class TwinDataRepository {
@@ -28,13 +28,13 @@ public class TwinDataRepository {
 
         /**
          * Geçmiş bir andaki durum. Durum geçmişi tutulmuyor: ihbar {@code at} anından sonra güncellendiyse o anda
-         * henüz "Alındı" olduğu kabul edilir (yaklaşık).
+         * durumu bilinmiyor olarak işaretlenir.
          */
         public ReportRow asOf(Instant at) {
-            if (updatedAt == null || !updatedAt.isAfter(at) || "RECEIVED".equals(status)) {
+            if (updatedAt == null || !updatedAt.isAfter(at)) {
                 return this;
             }
-            return new ReportRow(id, type, category, description, lat, lng, neighborhood, urgency, "RECEIVED",
+            return new ReportRow(id, type, category, description, lat, lng, neighborhood, urgency, "UNKNOWN",
                     supportCount, createdAt, updatedAt);
         }
     }
@@ -70,7 +70,9 @@ public class TwinDataRepository {
                             rs.getInt("support_count"), instant(rs, "created_at"), instant(rs, "updated_at")));
         } catch (RuntimeException e) {
             log.warn("İkiz: ihbarlar okunamadı: {}", e.getMessage());
-            return List.of();
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Dijital ikiz veri kaynağı okunamadı; sıfır kayıt olarak yorumlanamaz.", e);
         }
     }
 
@@ -93,7 +95,9 @@ public class TwinDataRepository {
             return new ArrayList<>(latest.values());
         } catch (RuntimeException e) {
             log.warn("İkiz: güvenlik bildirimleri okunamadı: {}", e.getMessage());
-            return List.of();
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Dijital ikiz veri kaynağı okunamadı; sıfır kayıt olarak yorumlanamaz.", e);
         }
     }
 
@@ -110,7 +114,9 @@ public class TwinDataRepository {
                             needs(rs), instant(rs, "created_at")));
         } catch (RuntimeException e) {
             log.warn("İkiz: güvenlik bildirimleri okunamadı: {}", e.getMessage());
-            return List.of();
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Dijital ikiz veri kaynağı okunamadı; sıfır kayıt olarak yorumlanamaz.", e);
         }
     }
 
@@ -122,7 +128,9 @@ public class TwinDataRepository {
                             (Integer) rs.getObject("capacity", Integer.class)));
         } catch (RuntimeException e) {
             log.warn("İkiz: toplanma alanları okunamadı: {}", e.getMessage());
-            return List.of();
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Dijital ikiz veri kaynağı okunamadı; sıfır kayıt olarak yorumlanamaz.", e);
         }
     }
 

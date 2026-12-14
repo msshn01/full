@@ -24,30 +24,30 @@ class TwinRulesTest {
         assertThat(TwinRules.roadCondition(w(5.0, 80, 2.0, 0), 0).value()).isEqualTo(RoadCondition.WET);
         var risk = TwinRules.roadCondition(w(-3.0, 95, 0, 0), 0);
         assertThat(risk.value()).isEqualTo(RoadCondition.ICE_RISK);
-        assertThat(risk.reasons()).anyMatch(s -> s.contains("Zemin -3.0°C"));
+        assertThat(risk.reasons()).anyMatch(s -> s.contains("Model sıcaklığı -3.0°C"));
         assertThat(TwinRules.roadCondition(w(-3.0, 95, 1.0, 2.0), 0).value()).isEqualTo(RoadCondition.SNOW);
         // kuru ve soğuk: risk yok
         assertThat(TwinRules.roadCondition(w(-3.0, 50, 0, 0), 0).value()).isEqualTo(RoadCondition.NORMAL);
-        // vatandaş bildirimi havadan bağımsız "buzlu" yapar
+        // vatandaş bildirimi doğrulanmış ölçüm değildir
         var ice = TwinRules.roadCondition(w(4.0, 50, 0, 0), 2);
-        assertThat(ice.value()).isEqualTo(RoadCondition.ICE);
-        assertThat(ice.reasons()).anyMatch(s -> s.contains("2 vatandaş"));
+        assertThat(ice.value()).isEqualTo(RoadCondition.ICE_REPORTED);
+        assertThat(ice.reasons()).anyMatch(s -> s.contains("2 buzlanma ihbarı"));
         // hava yoksa sadece bildirimler
-        assertThat(TwinRules.roadCondition(RoadWeather.UNKNOWN, 0).value()).isEqualTo(RoadCondition.NORMAL);
+        assertThat(TwinRules.roadCondition(RoadWeather.UNKNOWN, 0).value()).isEqualTo(RoadCondition.UNKNOWN);
     }
 
     @Test
     void trafficIsHeavierAtRushHourOnMajorRoadsAndInCrisis() {
         LocalDateTime rush = LocalDateTime.of(2026, 12, 14, 17, 45); // pazartesi
         LocalDateTime night = LocalDateTime.of(2026, 12, 14, 2, 0);
-        assertThat(TwinRules.traffic("primary", rush, RoadCondition.NORMAL, 0, false, 0.5).value())
+        assertThat(TwinRules.traffic("primary", rush, RoadCondition.NORMAL, 0, false).value())
                 .isIn(TrafficLevel.HEAVY, TrafficLevel.JAM);
-        assertThat(TwinRules.traffic("tertiary", night, RoadCondition.NORMAL, 0, false, 0.5).value())
+        assertThat(TwinRules.traffic("tertiary", night, RoadCondition.NORMAL, 0, false).value())
                 .isEqualTo(TrafficLevel.FREE);
-        assertThat(TwinRules.traffic("primary", night, RoadCondition.NORMAL, 0, true, 0).value())
+        assertThat(TwinRules.traffic("primary", night, RoadCondition.NORMAL, 0, true).value())
                 .isIn(TrafficLevel.MODERATE, TrafficLevel.HEAVY, TrafficLevel.JAM);
-        var withReport = TwinRules.traffic("secondary", night, RoadCondition.ICE, 1, false, 0);
-        assertThat(withReport.reasons()).contains("Buzlu yol yavaşlatıyor", "1 trafik ihbarı (son 3 saat)");
+        var withReport = TwinRules.traffic("secondary", night, RoadCondition.ICE, 1, false);
+        assertThat(withReport.reasons()).contains("Kar/buz koşulunun trafiği yavaşlatacağı varsayıldı; ölçüm değildir", "1 trafik ihbarı (son 3 saat)");
     }
 
     @Test
@@ -59,7 +59,9 @@ class TwinRulesTest {
         var hot = TwinRules.riskScore(new TwinRules.RiskInput(4, 2, 4.2, 3, 1, 0.3, true));
         assertThat(TwinRules.riskLevel(hot.value())).isEqualTo(RiskLevel.HIGH);
         assertThat(hot.reasons()).contains("3 kişi yardım bekliyor", "2 yüksek aciliyetli ihbar");
-        assertThat(hot.reasons()).anyMatch(s -> s.contains("%30"));
+        // Paylaşılan en yakın alan kapasitesi gerçek tahliye kapasitesi değildir; puanı etkilemez.
+        assertThat(hot.value()).isEqualTo(TwinRules.riskScore(
+                new TwinRules.RiskInput(4, 2, 4.2, 3, 1, null, true)).value());
     }
 
     @Test
@@ -83,15 +85,8 @@ class TwinRulesTest {
     }
 
     @Test
-    void parsesOpenMeteo() {
-        var json = JsonMapper.builder().build().readTree("""
-                {"current":{"temperature_2m":-2.5,"relative_humidity_2m":91,"precipitation":0,"snowfall":0},
-                 "hourly":{"soil_temperature_0cm":[-1.0,-3.2],"precipitation":[0.2,0.3],"snowfall":[0,0.1]}}""");
-        RoadWeather w = TwinWeather.parse(json);
-        assertThat(w.airTempC()).isEqualTo(-2.5);
-        assertThat(w.surfaceTempC()).isEqualTo(-3.2);
-        assertThat(w.humidity()).isEqualTo(91);
-        assertThat(w.precip6hMm()).isEqualTo(0.5, org.assertj.core.data.Offset.offset(1e-9));
-        assertThat(w.snow6hCm()).isEqualTo(0.1);
+    void unknownConditionsDoNotBecomeFreeTraffic() {
+        assertThat(TwinRules.traffic("primary", LocalDateTime.of(2026, 12, 14, 2, 0),
+                RoadCondition.UNKNOWN, 0, false).value()).isEqualTo(TrafficLevel.UNKNOWN);
     }
 }

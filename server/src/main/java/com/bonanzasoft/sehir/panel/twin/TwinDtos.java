@@ -10,13 +10,12 @@ public final class TwinDtos {
     }
 
     /**
-     * NORMAL, WET (ıslak), SNOW (karlı), ICE_RISK (buzlanma riski), ICE (buzlu: vatandaş bildirdi ya da belediye
-     * işaretledi), CLOSED (belediye kapattı).
+     * NORMAL, WET (ıslak), SNOW (karlı), ICE_RISK (buzlanma riski), ICE_REPORTED (doğrulanmamış ihbar), ICE (yetkili işareti), CLOSED (belediye kapattı).
      */
-    public enum RoadCondition { NORMAL, WET, SNOW, ICE_RISK, ICE, CLOSED }
+    public enum RoadCondition { UNKNOWN, NORMAL, WET, SNOW, ICE_RISK, ICE_REPORTED, ICE, CLOSED }
 
     /** Tahmini trafik yoğunluğu; CLOSED: yol kapalı. */
-    public enum TrafficLevel { FREE, MODERATE, HEAVY, JAM, CLOSED }
+    public enum TrafficLevel { UNKNOWN, FREE, MODERATE, HEAVY, JAM, CLOSED }
 
     /** Panelden elle konmuş işaret (kind: CLOSED, ICE, SNOW). */
     public record RoadMarkDto(long id, String roadId, String roadName, String kind, String note, Instant createdAt,
@@ -30,8 +29,12 @@ public final class TwinDtos {
                           TrafficLevel traffic, List<String> trafficReasons, RoadMarkDto mark) {
     }
 
-    public record WeatherDto(Double airTempC, Double surfaceTempC, Integer humidity, double precip6hMm,
-                             double snow6hCm, Instant fetchedAt, String source) {
+    public record WeatherDto(Double airTempC, Double surfaceTempC, Integer humidity, Double precip6hMm,
+                             Double snow6hCm, Instant fetchedAt, String source, Instant observedAt) {
+        public WeatherDto(Double airTempC, Double surfaceTempC, Integer humidity, double precip6hMm,
+                          double snow6hCm, Instant fetchedAt, String source) {
+            this(airTempC, surfaceTempC, humidity, precip6hMm, snow6hCm, fetchedAt, source, fetchedAt);
+        }
     }
 
     /** Herkese açık ihbar noktası: açıklama ve cihaz bilgisi yok. */

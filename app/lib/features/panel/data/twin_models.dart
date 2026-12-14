@@ -31,44 +31,74 @@ class TwinSnapshot {
   factory TwinSnapshot.fromJson(Map<String, dynamic> j) => TwinSnapshot(
         at: DateTime.tryParse('${j['at']}') ?? DateTime.now(),
         live: j['live'] == true,
-        mode: '${j['mode'] ?? 'NORMAL'}',
+        mode: '${j['mode'] ?? 'UNKNOWN'}',
         weather: TwinWeather.fromJson(_map(j['weather'])),
         summary: TwinSummary.fromJson(_map(j['summary'])),
-        neighborhoods: _list(j['neighborhoods']).map((e) => TwinNeighborhood.fromJson(_map(e))).toList(),
-        roads: _list(j['roads']).map((e) => TwinRoad.fromJson(_map(e))).toList(),
-        reports: _list(j['reports']).map((e) => TwinReport.fromJson(_map(e))).toList(),
-        helpPoints: _list(j['helpPoints']).map((e) => TwinHelpPoint.fromJson(_map(e))).toList(),
-        assemblyPoints: _list(j['assemblyPoints']).map((e) => TwinAssembly.fromJson(_map(e))).toList(),
+        neighborhoods: _list(j['neighborhoods'])
+            .map((e) => TwinNeighborhood.fromJson(_map(e)))
+            .toList(),
+        roads:
+            _list(j['roads']).map((e) => TwinRoad.fromJson(_map(e))).toList(),
+        reports: _list(j['reports'])
+            .map((e) => TwinReport.fromJson(_map(e)))
+            .toList(),
+        helpPoints: _list(j['helpPoints'])
+            .map((e) => TwinHelpPoint.fromJson(_map(e)))
+            .toList(),
+        assemblyPoints: _list(j['assemblyPoints'])
+            .map((e) => TwinAssembly.fromJson(_map(e)))
+            .toList(),
         notes: _strings(j['notes']),
       );
 }
 
 class TwinWeather {
-  const TwinWeather({this.airTempC, this.surfaceTempC, this.humidity, this.precip6hMm = 0, this.snow6hCm = 0,
-      this.source = 'UNKNOWN'});
-
-  final double? airTempC;
-  final double? surfaceTempC;
+  const TwinWeather(
+      {this.airTempC,
+      this.surfaceTempC,
+      this.humidity,
+      this.precip6hMm,
+      this.snow6hCm,
+      this.source = 'UNKNOWN',
+      this.fetchedAt,
+      this.observedAt});
+  final double? airTempC, surfaceTempC, precip6hMm, snow6hCm;
   final int? humidity;
-  final double precip6hMm;
-  final double snow6hCm;
   final String source;
-
+  final DateTime? fetchedAt, observedAt;
+  bool get usable =>
+      !{'UNKNOWN', 'STALE', 'INCOMPLETE', 'HISTORY_UNAVAILABLE'}
+          .contains(source) &&
+      (airTempC != null || surfaceTempC != null);
   factory TwinWeather.fromJson(Map<String, dynamic> j) => TwinWeather(
-        airTempC: _numOrNull(j['airTempC']),
-        surfaceTempC: _numOrNull(j['surfaceTempC']),
-        humidity: _numOrNull(j['humidity'])?.round(),
-        precip6hMm: _numOrNull(j['precip6hMm']) ?? 0,
-        snow6hCm: _numOrNull(j['snow6hCm']) ?? 0,
-        source: '${j['source'] ?? 'UNKNOWN'}',
-      );
+      airTempC: _numOrNull(j['airTempC']),
+      surfaceTempC: _numOrNull(j['surfaceTempC']),
+      humidity: _numOrNull(j['humidity'])?.round(),
+      precip6hMm: _numOrNull(j['precip6hMm']),
+      snow6hCm: _numOrNull(j['snow6hCm']),
+      source: '${j['source'] ?? 'UNKNOWN'}',
+      fetchedAt: DateTime.tryParse('${j['fetchedAt']}'),
+      observedAt: DateTime.tryParse('${j['observedAt']}'));
 }
 
 class TwinSummary {
-  const TwinSummary({this.openReports = 0, this.urgentReports = 0, this.needHelp = 0, this.safe = 0,
-      this.icyRoads = 0, this.heavyTrafficRoads = 0, this.highRiskNeighborhoods = 0, this.closedRoads = 0});
+  const TwinSummary(
+      {this.openReports = 0,
+      this.urgentReports = 0,
+      this.needHelp = 0,
+      this.safe = 0,
+      this.icyRoads = 0,
+      this.heavyTrafficRoads = 0,
+      this.highRiskNeighborhoods = 0,
+      this.closedRoads = 0});
 
-  final int openReports, urgentReports, needHelp, safe, icyRoads, heavyTrafficRoads, highRiskNeighborhoods,
+  final int openReports,
+      urgentReports,
+      needHelp,
+      safe,
+      icyRoads,
+      heavyTrafficRoads,
+      highRiskNeighborhoods,
       closedRoads;
 
   factory TwinSummary.fromJson(Map<String, dynamic> j) => TwinSummary(
@@ -84,8 +114,15 @@ class TwinSummary {
 }
 
 class TwinRoad {
-  const TwinRoad({required this.id, required this.name, required this.roadClass, required this.points,
-      required this.condition, required this.conditionReasons, required this.traffic, required this.trafficReasons,
+  const TwinRoad(
+      {required this.id,
+      required this.name,
+      required this.roadClass,
+      required this.points,
+      required this.condition,
+      required this.conditionReasons,
+      required this.traffic,
+      required this.trafficReasons,
       this.mark});
 
   final String id, name, roadClass, condition, traffic;
@@ -102,17 +139,24 @@ class TwinRoad {
         name: '${j['name'] ?? ''}',
         roadClass: '${j['roadClass'] ?? ''}',
         points: _points(j['points']),
-        condition: '${j['condition'] ?? 'NORMAL'}',
+        condition: '${j['condition'] ?? 'UNKNOWN'}',
         conditionReasons: _strings(j['conditionReasons']),
-        traffic: '${j['traffic'] ?? 'FREE'}',
+        traffic: '${j['traffic'] ?? 'UNKNOWN'}',
         trafficReasons: _strings(j['trafficReasons']),
-        mark: j['mark'] is Map<String, dynamic> ? RoadMark.fromJson(j['mark'] as Map<String, dynamic>) : null,
+        mark: j['mark'] is Map<String, dynamic>
+            ? RoadMark.fromJson(j['mark'] as Map<String, dynamic>)
+            : null,
       );
 }
 
 /// Elle yol işareti. kind: CLOSED, ICE, SNOW.
 class RoadMark {
-  const RoadMark({required this.id, required this.kind, this.note, this.createdAt, this.expiresAt});
+  const RoadMark(
+      {required this.id,
+      required this.kind,
+      this.note,
+      this.createdAt,
+      this.expiresAt});
 
   final int id;
   final String kind;
@@ -153,7 +197,14 @@ class TwinNeighborhood {
   final String id, name, riskLevel;
   final LatLng center;
   final List<List<List<LatLng>>> polygons;
-  final int population, openReports, urgentReports, needHelp, safe, icyRoads, heavyTrafficRoads, riskScore;
+  final int population,
+      openReports,
+      urgentReports,
+      needHelp,
+      safe,
+      icyRoads,
+      heavyTrafficRoads,
+      riskScore;
   final double avgUrgency;
   final String? nearestAssembly;
   final double? nearestAssemblyKm, assemblyCapacityRatio;
@@ -164,8 +215,11 @@ class TwinNeighborhood {
     return TwinNeighborhood(
       id: '${j['id']}',
       name: '${j['name'] ?? ''}',
-      center: c.length >= 2 ? LatLng(_num(c[0]), _num(c[1])) : const LatLng(0, 0),
-      polygons: _list(j['polygons']).map((poly) => _list(poly).map(_points).toList()).toList(),
+      center:
+          c.length >= 2 ? LatLng(_num(c[0]), _num(c[1])) : const LatLng(0, 0),
+      polygons: _list(j['polygons'])
+          .map((poly) => _list(poly).map(_points).toList())
+          .toList(),
       population: _int(j['population']),
       openReports: _int(j['openReports']),
       urgentReports: _int(j['urgentReports']),
@@ -178,15 +232,21 @@ class TwinNeighborhood {
       nearestAssemblyKm: _numOrNull(j['nearestAssemblyKm']),
       assemblyCapacityRatio: _numOrNull(j['assemblyCapacityRatio']),
       riskScore: _int(j['riskScore']),
-      riskLevel: '${j['riskLevel'] ?? 'LOW'}',
+      riskLevel: '${j['riskLevel'] ?? 'UNKNOWN'}',
       riskReasons: _strings(j['riskReasons']),
     );
   }
 }
 
 class TwinReport {
-  const TwinReport({required this.id, required this.category, required this.description, required this.urgency,
-      required this.status, required this.point, this.createdAt});
+  const TwinReport(
+      {required this.id,
+      required this.category,
+      required this.description,
+      required this.urgency,
+      required this.status,
+      required this.point,
+      this.createdAt});
 
   final int id, urgency;
   final String category, description, status;
@@ -205,7 +265,8 @@ class TwinReport {
 }
 
 class TwinHelpPoint {
-  const TwinHelpPoint({required this.point, required this.needs, this.createdAt});
+  const TwinHelpPoint(
+      {required this.point, required this.needs, this.createdAt});
 
   final LatLng point;
   final List<String> needs;
@@ -232,7 +293,8 @@ class TwinAssembly {
       );
 }
 
-Map<String, dynamic> _map(Object? o) => o is Map<String, dynamic> ? o : const {};
+Map<String, dynamic> _map(Object? o) =>
+    o is Map<String, dynamic> ? o : const {};
 List<dynamic> _list(Object? o) => o is List ? o : const [];
 List<String> _strings(Object? o) => _list(o).map((e) => '$e').toList();
 double _num(Object? o) => o is num ? o.toDouble() : 0;
@@ -268,7 +330,9 @@ class QuakeResult {
   factory QuakeResult.fromJson(Map<String, dynamic> j) => QuakeResult(
         scenario: QuakeScenario.fromJson(_map(j['scenario'])),
         totals: QuakeTotals.fromJson(_map(j['totals'])),
-        neighborhoods: _list(j['neighborhoods']).map((e) => QuakeHood.fromJson(_map(e))).toList(),
+        neighborhoods: _list(j['neighborhoods'])
+            .map((e) => QuakeHood.fromJson(_map(e)))
+            .toList(),
         roads: {
           for (final e in _list(j['roads']))
             '${_map(e)['id']}': QuakeRoad(
@@ -277,15 +341,24 @@ class QuakeResult {
               reason: '${_map(e)['reason'] ?? ''}',
             ),
         },
-        assemblyPoints: _list(j['assemblyPoints']).map((e) => QuakeAssembly.fromJson(_map(e))).toList(),
+        assemblyPoints: _list(j['assemblyPoints'])
+            .map((e) => QuakeAssembly.fromJson(_map(e)))
+            .toList(),
         priorities: _strings(j['priorities']),
         notes: _strings(j['notes']),
       );
 }
 
 class QuakeScenario {
-  const QuakeScenario({required this.preset, required this.label, required this.epicenter, required this.magnitude,
-      required this.depthKm, required this.localHour, required this.cityCenterMmi, required this.cityCenterRoman});
+  const QuakeScenario(
+      {required this.preset,
+      required this.label,
+      required this.epicenter,
+      required this.magnitude,
+      required this.depthKm,
+      required this.localHour,
+      required this.cityCenterMmi,
+      required this.cityCenterRoman});
 
   final String preset, label, cityCenterRoman;
   final LatLng epicenter;
@@ -305,28 +378,55 @@ class QuakeScenario {
 }
 
 class QuakeTotals {
-  const QuakeTotals({this.population = 0, this.trapped = 0, this.injured = 0, this.needShelter = 0,
-      this.severeNeighborhoods = 0, this.roadsHighRisk = 0, this.shelterCapacity = 0, this.shelterGap = 0});
-
-  final int population, trapped, injured, needShelter, severeNeighborhoods, roadsHighRisk, shelterCapacity, shelterGap;
-
+  const QuakeTotals(
+      {this.population = 0,
+      this.trapped = 0,
+      this.injured = 0,
+      this.needShelter = 0,
+      this.severeNeighborhoods = 0,
+      this.roadsHighRisk = 0,
+      this.shelterCapacity,
+      this.shelterGap,
+      this.knownAssemblyCapacity = 0,
+      this.assemblyCapacityComplete = false});
+  final int population,
+      trapped,
+      injured,
+      needShelter,
+      severeNeighborhoods,
+      roadsHighRisk,
+      knownAssemblyCapacity;
+  final int? shelterCapacity, shelterGap;
+  final bool assemblyCapacityComplete;
   factory QuakeTotals.fromJson(Map<String, dynamic> j) => QuakeTotals(
-        population: _int(j['population']),
-        trapped: _int(j['trapped']),
-        injured: _int(j['injured']),
-        needShelter: _int(j['needShelter']),
-        severeNeighborhoods: _int(j['severeNeighborhoods']),
-        roadsHighRisk: _int(j['roadsHighRisk']),
-        shelterCapacity: _int(j['shelterCapacity']),
-        shelterGap: _int(j['shelterGap']),
-      );
+      population: _int(j['population']),
+      trapped: _int(j['trapped']),
+      injured: _int(j['injured']),
+      needShelter: _int(j['needShelter']),
+      severeNeighborhoods: _int(j['severeNeighborhoods']),
+      roadsHighRisk: _int(j['roadsHighRisk']),
+      shelterCapacity: _numOrNull(j['shelterCapacity'])?.round(),
+      shelterGap: _numOrNull(j['shelterGap'])?.round(),
+      knownAssemblyCapacity: _int(j['knownAssemblyCapacity']),
+      assemblyCapacityComplete: j['assemblyCapacityComplete'] == true);
 }
 
 class QuakeHood {
-  const QuakeHood({required this.id, required this.name, required this.population, required this.mmi,
-      required this.mmiRoman, required this.distanceKm, required this.heavyDamageShare,
-      required this.moderateDamageShare, required this.trapped, required this.injured, required this.needShelter,
-      this.assignedAssembly, required this.severity, required this.rank});
+  const QuakeHood(
+      {required this.id,
+      required this.name,
+      required this.population,
+      required this.mmi,
+      required this.mmiRoman,
+      required this.distanceKm,
+      required this.heavyDamageShare,
+      required this.moderateDamageShare,
+      required this.trapped,
+      required this.injured,
+      required this.needShelter,
+      this.assignedAssembly,
+      required this.severity,
+      required this.rank});
 
   final String id, name, mmiRoman, severity;
   final int population, trapped, injured, needShelter, rank;
@@ -352,14 +452,20 @@ class QuakeHood {
 }
 
 class QuakeRoad {
-  const QuakeRoad({required this.mmi, required this.risk, required this.reason});
+  const QuakeRoad(
+      {required this.mmi, required this.risk, required this.reason});
 
   final double mmi;
   final String risk, reason;
 }
 
 class QuakeAssembly {
-  const QuakeAssembly({required this.name, required this.point, this.capacity, required this.demand, this.loadRatio});
+  const QuakeAssembly(
+      {required this.name,
+      required this.point,
+      this.capacity,
+      required this.demand,
+      this.loadRatio});
 
   final String name;
   final LatLng point;
@@ -378,7 +484,8 @@ class QuakeAssembly {
 
 /// Hazır senaryolar (sunucudaki `QuakeSimulation.PRESETS` ile aynı kimlikler).
 class QuakePreset {
-  const QuakePreset(this.id, this.label, this.magnitude, this.depthKm, this.localHour, this.epicenter);
+  const QuakePreset(this.id, this.label, this.magnitude, this.depthKm,
+      this.localHour, this.epicenter);
 
   final String id, label;
   final double magnitude, depthKm;
@@ -386,9 +493,12 @@ class QuakePreset {
   final LatLng epicenter;
 
   static const all = [
-    QuakePreset('ERZINCAN_1992', '1992 Erzincan (Ms 6.8)', 6.8, 10, 19, LatLng(39.71, 39.63)),
-    QuakePreset('NAF_72_NIGHT', 'Şehrin altında M7.2, gece', 7.2, 12, 3, LatLng(39.745, 39.50)),
-    QuakePreset('MODERATE_58', 'Batıda M5.8, gündüz', 5.8, 8, 14, LatLng(39.78, 39.30)),
+    QuakePreset('ERZINCAN_1992', '1992 girdileri · temsili', 6.8, 10, 19,
+        LatLng(39.71, 39.63)),
+    QuakePreset('NAF_72_NIGHT', 'Şehrin altında M7.2, gece', 7.2, 12, 3,
+        LatLng(39.745, 39.50)),
+    QuakePreset(
+        'MODERATE_58', 'Batıda M5.8, gündüz', 5.8, 8, 14, LatLng(39.78, 39.30)),
   ];
 }
 
@@ -396,7 +506,11 @@ class QuakePreset {
 
 /// `GET /api/panel/twin/timeline?hours=` cevabı.
 class TwinTimeline {
-  const TwinTimeline({required this.from, required this.to, required this.bucketMinutes, required this.buckets,
+  const TwinTimeline(
+      {required this.from,
+      required this.to,
+      required this.bucketMinutes,
+      required this.buckets,
       required this.events});
 
   final DateTime from, to;
@@ -407,7 +521,8 @@ class TwinTimeline {
   factory TwinTimeline.fromJson(Map<String, dynamic> j) => TwinTimeline(
         from: DateTime.tryParse('${j['from']}') ?? DateTime.now(),
         to: DateTime.tryParse('${j['to']}') ?? DateTime.now(),
-        bucketMinutes: _int(j['bucketMinutes']) == 0 ? 60 : _int(j['bucketMinutes']),
+        bucketMinutes:
+            _int(j['bucketMinutes']) == 0 ? 60 : _int(j['bucketMinutes']),
         buckets: _list(j['buckets']).map((e) {
           final b = _map(e);
           return TimelineBucket(
@@ -430,15 +545,20 @@ class TwinTimeline {
 }
 
 class TimelineBucket {
-  const TimelineBucket({required this.start, required this.newReports, required this.urgentReports,
-      required this.needHelp, required this.safe});
+  const TimelineBucket(
+      {required this.start,
+      required this.newReports,
+      required this.urgentReports,
+      required this.needHelp,
+      required this.safe});
 
   final DateTime start;
   final int newReports, urgentReports, needHelp, safe;
 }
 
 class TimelineEvent {
-  const TimelineEvent({required this.at, required this.category, required this.urgency});
+  const TimelineEvent(
+      {required this.at, required this.category, required this.urgency});
 
   final DateTime at;
   final String category;

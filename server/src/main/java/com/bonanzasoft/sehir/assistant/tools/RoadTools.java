@@ -32,10 +32,11 @@ public class RoadTools {
     private static final Set<String> GENERIC = Set.of("Ana yol", "Birincil yol", "İkincil yol", "Bağlantı yolu");
     private static final Map<RoadCondition, String> CONDITION_TR = Map.of(
             RoadCondition.NORMAL, "normal", RoadCondition.WET, "ıslak", RoadCondition.SNOW, "karlı",
-            RoadCondition.ICE_RISK, "buzlanma riski", RoadCondition.ICE, "buzlu", RoadCondition.CLOSED, "kapalı");
+            RoadCondition.ICE_RISK, "buzlanma riski", RoadCondition.ICE, "yetkili tarafından buzlu işaretlendi", RoadCondition.CLOSED, "kapalı",
+            RoadCondition.ICE_REPORTED, "buzlanma bildirildi; doğrulanmadı", RoadCondition.UNKNOWN, "bilinmiyor");
     private static final Map<TrafficLevel, String> TRAFFIC_TR = Map.of(
             TrafficLevel.FREE, "akıcı", TrafficLevel.MODERATE, "orta", TrafficLevel.HEAVY, "yoğun",
-            TrafficLevel.JAM, "tıkalı", TrafficLevel.CLOSED, "yol kapalı");
+            TrafficLevel.JAM, "tıkalı", TrafficLevel.CLOSED, "yol kapalı", TrafficLevel.UNKNOWN, "bilinmiyor");
 
     private final TwinService twin;
     private final Map<String, Source> sources = new LinkedHashMap<>();
@@ -76,7 +77,7 @@ public class RoadTools {
         String q = roadName == null || roadName.isBlank() ? null : roadName.strip().toLowerCase(TR);
         for (RoadDto r : layers.roads()) {
             boolean generic = GENERIC.contains(r.name());
-            boolean problem = r.condition() == RoadCondition.CLOSED || r.condition() == RoadCondition.ICE
+            boolean problem = r.condition() == RoadCondition.CLOSED || r.condition() == RoadCondition.ICE || r.condition() == RoadCondition.ICE_REPORTED
                     || r.condition() == RoadCondition.SNOW || r.condition() == RoadCondition.ICE_RISK;
             if (q != null && r.name().toLowerCase(TR).contains(q)) {
                 // aynı caddenin en kötü parçası
@@ -93,7 +94,7 @@ public class RoadTools {
             }
             if (r.condition() == RoadCondition.CLOSED) {
                 closed.putIfAbsent(r.name(), info(r));
-            } else if (r.condition() == RoadCondition.ICE || r.condition() == RoadCondition.SNOW) {
+            } else if (r.condition() == RoadCondition.ICE || r.condition() == RoadCondition.ICE_REPORTED || r.condition() == RoadCondition.SNOW) {
                 icy.putIfAbsent(r.name(), info(r));
             }
             if (r.traffic() == TrafficLevel.HEAVY || r.traffic() == TrafficLevel.JAM) {
@@ -125,7 +126,8 @@ public class RoadTools {
     private static int severity(RoadCondition c) {
         return switch (c) {
             case CLOSED -> 5;
-            case ICE -> 4;
+            case ICE, ICE_REPORTED -> 4;
+            case UNKNOWN -> 2;
             case SNOW -> 3;
             case ICE_RISK -> 2;
             case WET -> 1;
@@ -153,9 +155,9 @@ public class RoadTools {
         if (w.surfaceTempC() != null) {
             s.append(String.format(Locale.ROOT, ", zemin %.1f°C", w.surfaceTempC()));
         }
-        if (w.snow6hCm() > 0) {
+        if (w.snow6hCm() != null && w.snow6hCm() > 0) {
             s.append(String.format(Locale.ROOT, ", son 6 saatte %.1f cm kar", w.snow6hCm()));
-        } else if (w.precip6hMm() > 0) {
+        } else if (w.precip6hMm() != null && w.precip6hMm() > 0) {
             s.append(String.format(Locale.ROOT, ", son 6 saatte %.1f mm yağış", w.precip6hMm()));
         }
         if ("DEMO".equals(w.source())) {

@@ -3,10 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/city_mode_service.dart';
-import '../../../core/models/categories.dart';
 import '../../../core/models/city_state.dart';
 import '../data/panel_controller.dart';
 import '../data/panel_models.dart';
+import '../data/emergency_categories.dart';
 import '../ui/city_map.dart';
 import '../ui/tokens.dart';
 import '../ui/widgets.dart';
@@ -19,9 +19,6 @@ class CrisisPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = context.watch<PanelController>();
     final safety = data.safety;
-    final crisisReports = data.openReports
-        .where((r) => r.type == ReportTypes.acil || ReportCategories.crisis.containsKey(r.category))
-        .length;
 
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 1150;
@@ -41,9 +38,9 @@ class CrisisPage extends StatelessWidget {
           icon: Icons.sos_outlined,
         ),
         KpiTile(
-          label: 'Açık acil talep',
-          value: '$crisisReports',
-          hint: 'Enkaz, yaralı, yangın, gaz…',
+          label: 'Acil durum bildirimi',
+          value: '${safety.total}',
+          hint: 'Güvende + yardım bekleyen cihazlar',
           icon: Icons.report_outlined,
         ),
         KpiTile(
@@ -76,7 +73,7 @@ class CrisisPage extends StatelessWidget {
                   lng: p.lng,
                   color: Pt.danger,
                   size: 11,
-                  tooltip: p.needs.map(ReportCategories.label).join(', '),
+                  tooltip: p.needs.map(EmergencyCategories.needLabel).join(', '),
                 ),
             ],
             legend: const Row(mainAxisSize: MainAxisSize.min, children: [
@@ -94,7 +91,7 @@ class CrisisPage extends StatelessWidget {
           color: Pt.danger,
           items: [
             for (final e in (safety.needs.entries.toList()..sort((a, b) => b.value.compareTo(a.value))))
-              (ReportCategories.label(e.key), e.value),
+              (EmergencyCategories.needLabel(e.key), e.value),
           ],
         ),
       );
@@ -115,6 +112,8 @@ class CrisisPage extends StatelessWidget {
               subtitle: 'Kriz modu açılınca bütün telefonlardaki uygulama kriz uygulamasına dönüşür.',
             ),
             const _ModeControl(),
+            const SizedBox(height: Pt.gap),
+            const _SafetyMessages(),
             const SizedBox(height: Pt.gap),
             Row(children: [
               for (var i = 0; i < kpis.length; i++) ...[
@@ -146,6 +145,73 @@ class CrisisPage extends StatelessWidget {
         ),
       );
     });
+  }
+}
+
+class _SafetyMessages extends StatefulWidget {
+  const _SafetyMessages();
+
+  @override
+  State<_SafetyMessages> createState() => _SafetyMessagesState();
+}
+
+class _SafetyMessagesState extends State<_SafetyMessages> {
+  String? _status;
+  String? _category;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = context.watch<PanelController>();
+    final messages = data.safetyMessages.where((m) =>
+      (_status == null || m.status == _status) &&
+      (_category == null || m.categories.contains(_category))).toList();
+    return PanelCard(
+      title: 'Acil durum mesajları',
+      subtitle: 'Son 100 cihaz bildirimi · Her cihazın son durumu · 15 saniyede bir yenilenir',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final filter in <String?, String>{null: 'Tümü', 'NEED_HELP': 'Yardım bekliyor', 'SAFE': 'Güvende'}.entries)
+            ChoiceChip(label: Text(filter.value), selected: _status == filter.key,
+              onSelected: (_) => setState(() => _status = filter.key)),
+        ]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final filter in <String?, String>{null: 'Tüm acil sınıflar', ...EmergencyCategories.labels}.entries)
+            ChoiceChip(label: Text(filter.value), selected: _category == filter.key,
+              onSelected: (_) => setState(() => _category = filter.key)),
+        ]),
+        if (data.safetyMessagesError != null)
+          Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(data.safetyMessagesError!, style: const TextStyle(color: Pt.danger))),
+        if (data.loading)
+          const LinearProgressIndicator()
+        else if (messages.isEmpty)
+          EmptyState(icon: Icons.message_outlined,
+            text: data.safetyMessagesError != null ? 'Mesaj listesi yüklenemedi.' : 'Bu filtrede acil durum mesajı yok.')
+        else
+          ConstrainedBox(constraints: const BoxConstraints(maxHeight: 400),
+            child: ListView.separated(shrinkWrap: true, itemCount: messages.length,
+              separatorBuilder: (context, index) => const Divider(),
+              itemBuilder: (context, index) {
+                final m = messages[index];
+                final safe = m.status == 'SAFE';
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(safe ? Icons.verified_user_outlined : Icons.sos,
+                    color: safe ? Pt.success : Pt.danger),
+                  title: Text('${safe ? "Güvende" : "Yardım bekliyor"} · ${m.deviceId}'),
+                  subtitle: Text([
+                    m.deviceId.startsWith('mesh-') ? 'LoRa ağı' : 'Cihaz bildirimi',
+                    if (m.categories.isNotEmpty) 'Sınıf: ${m.categories.map(EmergencyCategories.label).join(', ')}',
+                    if (m.needs.isNotEmpty) m.needs.map(EmergencyCategories.needLabel).join(', '),
+                    m.lat != null && m.lng != null
+                        ? 'Konum: ${m.lat!.toStringAsFixed(5)}, ${m.lng!.toStringAsFixed(5)}' : 'Konum paylaşılmadı',
+                    formatDate(m.createdAt),
+                  ].join('\n')),
+                );
+              })),
+      ]),
+    );
   }
 }
 

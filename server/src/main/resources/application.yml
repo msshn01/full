@@ -75,14 +75,14 @@ spring:
             temperature: 0.3
 
     # Yerel model (KVKK seçeneği): AI_CHAT=ollama. Veri bilgisayardan dışarı çıkmaz.
-    # Model araç çağırmayı (tools) desteklemeli: qwen2.5:3b, llama3.2:3b gibi. Önce: ollama pull qwen2.5:3b
+    # Yerel Gemma 3 4B. Önce: ollama pull gemma3:4b
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
-        model: ${OLLAMA_MODEL:qwen2.5:3b}
+        model: ${OLLAMA_MODEL:gemma3:4b}
         temperature: 0.3
         options:
-          model: ${OLLAMA_MODEL:qwen2.5:3b}
+          model: ${OLLAMA_MODEL:gemma3:4b}
           temperature: 0.3
       init:
         pull-model-strategy: never   # model indirmek açılışı dakikalarca kilitlemesin; elle "ollama pull"
