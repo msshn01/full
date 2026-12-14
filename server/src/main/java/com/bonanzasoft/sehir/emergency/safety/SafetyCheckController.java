@@ -17,8 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/safety-checks")
 public class SafetyCheckController {
 
-    /** {@code { status: "SAFE" | "NEED_HELP", lat, lng, needs[] }} */
-    public record SafetyCheckRequest(String status, Double lat, Double lng, List<String> needs) {
+    /**
+     * {@code { status: "SAFE" | "NEED_HELP", lat, lng, needs[], meshId? }}. {@code meshId}: uygulamanın LoRa ağındaki
+     * 8 haneli kişi kimliği; varsa kayıt MERKEZ kartından gelenle aynı kişi sayılır (çift sayım olmaz).
+     */
+    public record SafetyCheckRequest(String status, Double lat, Double lng, List<String> needs, String meshId) {
     }
 
     private final SafetyCheckService service;
@@ -31,8 +34,9 @@ public class SafetyCheckController {
     public ResponseEntity<SafetyCheckDto> create(
             @RequestHeader(name = Headers.DEVICE_ID, required = false) String deviceId,
             @RequestBody(required = false) SafetyCheckRequest request) {
-        SafetyCheckRequest body = request == null ? new SafetyCheckRequest(null, null, null, null) : request;
-        SafetyCheckDto saved = service.record(deviceId, body.status(), body.lat(), body.lng(), body.needs());
+        SafetyCheckRequest body = request == null ? new SafetyCheckRequest(null, null, null, null, null) : request;
+        String device = SafetyCheckService.deviceKey(deviceId, body.meshId());
+        SafetyCheckDto saved = service.record(device, body.status(), body.lat(), body.lng(), body.needs());
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 

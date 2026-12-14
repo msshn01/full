@@ -51,7 +51,7 @@ class EmergencyHttpTest {
         assertThat(json.readTree(safe.body()).get("status").asString()).isEqualTo("SAFE");
 
         // MERKEZ kartı, gateway.c'nin gönderdiği biçimde: kart adlarıyla ihtiyaçlar
-        HttpResponse<String> mesh = post("mesh-0a1b2c3d",
+        HttpResponse<String> mesh = post("mesh-0A1B2C3D",
                 "{\"status\":\"NEED_HELP\",\"lat\":39.74990,\"lng\":39.49010,\"needs\":[\"MAHSUR\",\"SU\",\"YARALI\",\"BEBEK\"]}");
         assertThat(mesh.statusCode()).isEqualTo(201);
         JsonNode saved = json.readTree(mesh.body());
@@ -88,6 +88,13 @@ class EmergencyHttpTest {
         assertThat(regions.toString()).contains("\"name\":\"Fatih\",\"safe\":1,\"needHelp\":1");
         assertThat(regions.toString()).contains("\"name\":\"Kazım Karabekir\",\"safe\":1,\"needHelp\":0");
         assertThat(regions.toString()).contains("\"name\":\"Konum yok\",\"safe\":0,\"needHelp\":1");
+
+        // Aynı kişi uygulamadan (internetle) "güvendeyim" der: meshId ile kart kaydının yerine geçer, çift sayılmaz
+        assertThat(post("app-9", "{\"status\":\"SAFE\",\"meshId\":\"0a1b2c3d\"}").statusCode()).isEqualTo(201);
+        JsonNode after = json.readTree(get("/api/safety-checks/summary", "test-key").body());
+        assertThat(after.get("safe").asInt()).isEqualTo(3);
+        assertThat(after.get("needHelp").asInt()).isEqualTo(1);
+        assertThat(after.get("total").asInt()).isEqualTo(4);
     }
 
     @Test

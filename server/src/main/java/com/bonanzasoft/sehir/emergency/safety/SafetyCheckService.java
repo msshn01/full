@@ -108,6 +108,14 @@ public class SafetyCheckService {
                 Instant.now());
     }
 
+    /** Uygulama LoRa kişi kimliğini verdiyse kart kaydıyla aynı anahtar: {@code mesh-<KİŞİ>} (gateway.c ile aynı). */
+    static String deviceKey(String deviceId, String meshId) {
+        if (meshId != null && meshId.trim().matches("[0-9A-Fa-f]{8}")) {
+            return "mesh-" + meshId.trim().toUpperCase(Locale.ROOT);
+        }
+        return deviceId;
+    }
+
     static SafetyStatus parseStatus(String status) {
         if (status != null) {
             String s = status.trim().toUpperCase(Locale.ROOT);
