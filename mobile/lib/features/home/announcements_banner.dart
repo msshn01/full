@@ -234,6 +234,26 @@ class _AnnouncementTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(a.body, style: text.bodyMedium),
+                  // Panelden fotoğraflı yayınlanan duyurular (fotoğraf yüklenemezse gizlenir)
+                  if (a.imageUrl != null) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: AspectRatio(
+                        aspectRatio: 16 / 9,
+                        child: Image.network(
+                          a.imageUrl!,
+                          fit: BoxFit.cover,
+                          cacheWidth:
+                              (MediaQuery.sizeOf(context).width *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                          semanticLabel: 'Duyuru fotoğrafı',
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

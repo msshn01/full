@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/theme.dart';
+import '../../core/app_navigator.dart';
+import '../../core/services.dart';
 import '../../data/air_quality.dart';
 import '../../data/announcements.dart';
+import '../../data/briefing.dart';
 import '../../data/earthquakes.dart';
 import '../../data/events.dart';
 import '../../data/news.dart';
@@ -15,6 +20,7 @@ import '../../data/transit.dart';
 import '../../data/weather.dart';
 import 'air_quality_card.dart';
 import 'announcements_banner.dart';
+import 'briefing_card.dart';
 import 'earthquake_card.dart';
 import 'erzincan_hero.dart';
 import 'events_card.dart';
@@ -54,18 +60,69 @@ class _HomePageState extends State<HomePage> {
   late Future<PrayerTimesData> _prayer;
   late Future<EventsData> _events;
   late Future<TransitData> _transit;
+  late Future<Briefing?> _briefing;
+
+  AppNavigator? _navigator;
+  Timer? _announcementTimer;
+
+  /// Panelden yeni duyuru yayınlanınca ana sayfaya bu sürede gelir.
+  static const announcementRefresh = Duration(seconds: 20);
 
   @override
   void initState() {
     super.initState();
     _load();
+    _announcementTimer = Timer.periodic(
+      announcementRefresh,
+      (_) => _refreshAnnouncements(),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_navigator == null) {
+      _navigator = ServicesScope.of(context).navigator;
+      _navigator!.addListener(_onNavigate);
+    }
   }
 
   @override
   void dispose() {
+    _announcementTimer?.cancel();
+    _navigator?.removeListener(_onNavigate);
     _scrollController.dispose();
     super.dispose();
   }
+
+  /// Uygulama öndeyken duyuruları sessizce yeniler (eski veri yenisi gelene kadar ekranda kalır).
+  void _refreshAnnouncements() {
+    if (!mounted) return;
+    final life = WidgetsBinding.instance.lifecycleState;
+    if (life != null && life != AppLifecycleState.resumed) return;
+    setState(() => _announcements = getAnnouncements());
+  }
+
+  /// Asistanın "ilgili karta git" isteği: bölümü kategoriye çevirip açar.
+  void _onNavigate() {
+    final section = _navigator?.takeSection(AppTab.home);
+    if (section == null || !mounted) return;
+    _selectCategory(categoryForSection(section));
+  }
+
+  /// API sözleşmesindeki `DAILY` bölüm adları → ana sayfa kategorileri.
+  static HomeCategory categoryForSection(String section) =>
+      switch (section.toLowerCase()) {
+        'weather' || 'air_quality' => HomeCategory.weather,
+        'roads' => HomeCategory.roads,
+        'outages' => HomeCategory.outages,
+        'earthquakes' => HomeCategory.quakes,
+        'pharmacies' => HomeCategory.pharmacies,
+        'transit' => HomeCategory.transit,
+        'prayer' => HomeCategory.prayer,
+        'news' || 'events' => HomeCategory.city,
+        _ => HomeCategory.overview,
+      };
 
   void _load({bool force = false}) {
     _weather = getWeather(forceRefresh: force);
@@ -79,6 +136,7 @@ class _HomePageState extends State<HomePage> {
     _prayer = getPrayerTimes(forceRefresh: force);
     _events = getEvents(forceRefresh: force);
     _transit = getTransit(forceRefresh: force);
+    _briefing = getBriefing();
   }
 
   void _reload() => setState(() => _load(force: true));
@@ -187,6 +245,8 @@ class _HomePageState extends State<HomePage> {
         children: [
           // Tek uyarı alanı: duyuru ve hava uyarılarından yalnız en önemlisi, bir kez.
           HomeAlert(announcements: _announcements, weather: _weather),
+          // Sunucudaki "Günün özeti" (sunucuya ulaşılamazsa görünmez)
+          BriefingCard(future: _briefing),
           // Sade, tek bakışta okunabilir özet kartları
           HomeOverviewGrid(
             now: now,

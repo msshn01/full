@@ -61,7 +61,13 @@ cd app; flutter run -d chrome -t lib/main_panel.dart --dart-define=API_BASE_URL=
 
 ## Emircan'ın mobil uygulaması (Flutter) — `mobile/`
 
-Günlük kısım ve uygulama arayüzü bu klasörde hazırlandı; `app/` ile birleştirme ekiple yapılacak.
+Günlük kısım ve uygulama arayüzü bu klasörde hazırlandı.
+
+**Sunucuya bağlanma:** Uygulama Spring sunucusundan kriz modunu (5 saniyede bir), duyuruları, "Günün özeti"ni ve asistan cevaplarını alır. Sunucuya ulaşamazsa yerel/örnek veriyle çalışmaya devam eder.
+- Telefon laptopla aynı ağdaysa: Uygulama → Ayarlar → **Sunucu Bağlantısı** → laptopun IP'si (`ipconfig` → IPv4), örnek `192.168.43.10:8080` → "Kaydet ve bağlantıyı dene".
+- Ya da derlerken: `flutter run --dart-define=API_BASE_URL=http://<laptop-IP>:8080`
+- Telefon USB ile bağlıysa ağ gerekmez: `adb reverse tcp:8080 tcp:8080` (varsayılan adres `http://127.0.0.1:8080`).
+- Asistanın yapay zekâ ile cevap vermesi için `server/.env` içinde `GEMINI_API_KEY` ve `AI_CHAT=google-genai` olmalı (`.env` repoya girmez).
 
 Vatandaş uygulamasının Android sürümü Flutter ile yazıldı. Gerekenler: Flutter 3.47+ ve Android SDK.
 

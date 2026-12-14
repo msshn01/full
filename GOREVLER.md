@@ -61,11 +61,12 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
   - Kriz modunda menü değişir (Musa ile birlikte)
 - [x] P0 — Ana sayfa kartları: hava, buzlanma uyarısı, son depremler — `mobile/` içinde hazır
 - [x] P1 — Ana sayfa kartları: kesintiler, eczaneler, haberler, yol durumu — `mobile/` içinde hazır
-- [ ] P1 — Duyuru banner'ı (`GET /api/announcements`)
-- [ ] P1 — "Günaydın" brifing kartı (`GET /api/daily/briefing`, Temel sağlar)
+- [x] P1 — Duyuru banner'ı (`GET /api/announcements`) — `mobile/`, 20 sn'de bir yenilenir, fotoğraflı duyuru destekli
+- [x] P1 — "Günaydın" brifing kartı (`GET /api/daily/briefing`, Temel sağlar) — `mobile/` "Günün özeti"
 
 - [x] Ek: kayan fotoğraflı haberler, hava kalitesi, namaz vakitleri, etkinlikler, toplu taşıma, kayıt ekranı, ayarlar — `mobile/`
-- [ ] `mobile/` uygulamasını `app/` ile birleştir (Spring API'ye bağla)
+- [x] `mobile/` Spring API'ye bağlandı: kriz modu (5 sn yoklama), duyurular, günün özeti, asistan sohbeti, cihaz kaydı
+- [ ] `mobile/` için kalan: İhbar ve Acil (SOS) ekranları — İzzet'in ve Musa'nın sunucu uçları hazır olunca
 
 **Spring servisleri (`daily/`)**
 - [ ] P0 — `WeatherService`: Open-Meteo, anlık + saatlik + 7 günlük tahmin, buzlanma ve kar uyarısı kuralı

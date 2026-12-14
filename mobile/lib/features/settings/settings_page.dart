@@ -9,6 +9,7 @@ import '../../utils/phone.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/ui.dart';
 import '../auth/register_page.dart';
+import 'server_settings_card.dart';
 
 /// Yumuşak geçişle tam ekran Ayarlar & Profil sayfasını açar.
 Future<void> openSettingsPage(BuildContext context) {
@@ -111,6 +112,15 @@ class SettingsPage extends StatelessWidget {
                   delay: const Duration(milliseconds: 170),
                   child: _CrisisPreviewCard(state: state),
                 ),
+                const SizedBox(height: AppSpacing.lg),
+
+                const SectionHeader(
+                  title: 'Sunucu Bağlantısı',
+                  subtitle: 'Belediye paneli, duyurular ve asistan bu sunucudan gelir',
+                  icon: Icons.dns_rounded,
+                  accent: AppColors.alpineTeal,
+                ),
+                const ServerSettingsCard(),
                 const SizedBox(height: AppSpacing.lg),
 
                 const SectionHeader(
