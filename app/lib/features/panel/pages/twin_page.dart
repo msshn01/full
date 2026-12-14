@@ -820,8 +820,8 @@ class _RiskBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: c.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: c.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.withValues(alpha: 0.35)),
       ),
       child: Text('$score',
           style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: large ? 17 : 14, fontFeatures: Pt.tabular)),
@@ -838,21 +838,29 @@ class _DetailBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
-            pill,
-          ],
-        ),
-        const SizedBox(height: 6),
-        if (reasons.isEmpty)
-          const _Reason(text: 'Özel bir durum yok')
-        else
-          for (final r in reasons) _Reason(text: r),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Pt.surfaceMuted,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Pt.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
+              pill,
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (reasons.isEmpty)
+            const _Reason(text: 'Özel bir durum yok')
+          else
+            for (final r in reasons) _Reason(text: r),
+        ],
+      ),
     );
   }
 }
