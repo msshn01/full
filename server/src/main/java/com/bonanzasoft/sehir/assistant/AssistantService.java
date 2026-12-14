@@ -155,7 +155,7 @@ public class AssistantService {
                 // Aynı salt okunur araçlardan ilgili bilgileri önceden alıp isteme ekle.
                 String prompt = option.local()
                         ? localPrompt(crisis, city.message(),
-                                localFacts(question, cityData, knowledge, roads, navigation))
+                                localFacts(question, crisis, cityData, knowledge, roads, navigation))
                         : system;
                 ChatClient.ChatClientRequestSpec spec = option.client().prompt()
                         .system(prompt)
@@ -302,13 +302,14 @@ public class AssistantService {
                 + "Hayati tehlikede önce 112'yi öner. Kullanıcı adına ihbar gönderme veya başvuru yaptığını söyleme. "
                 + "Araç, fonksiyon ve buton adlarını yanıtında yazma; ekrandaki butonlar ayrıca gösterilir. "
                 + "Şehir içi yol verisinden şehirlerarası yolun anlık durumunu çıkarma. "
-                + "Mod: " + (crisis ? "KRİZ" : "NORMAL") + ". "
+                + "Mod: " + (crisis ? "KRİZ. Kısa, sakin ve adım adım konuş; önce en yakın toplanma alanını söyle"
+                        : "NORMAL") + ". "
                 + (cityMessage == null ? "" : "Yetkili mesajı: " + cityMessage + ". ")
                 + facts;
     }
 
-    private static String localFacts(String question, CityDataTools cityData, KnowledgeTools knowledge,
-                                     RoadTools roads, NavigationTools navigation) {
+    private static String localFacts(String question, boolean crisis, CityDataTools cityData,
+                                     KnowledgeTools knowledge, RoadTools roads, NavigationTools navigation) {
         String q = normalize(question);
         StringBuilder facts = new StringBuilder("\n\nGüncel yerel veriler (yalnızca aşağıdakileri canlı bilgi say; "
                 + "olmayan veriyi uydurma):\n");
@@ -320,7 +321,8 @@ public class AssistantService {
         }
         appendFact(facts, "Bilgi tabanı", () -> knowledge.searchKnowledge(question, 2).stream()
                 .map(hit -> hit.document() + " / " + hit.section() + ": " + hit.text()).toList());
-        if (containsAny(q, "toplanma", "guvenli alan")) {
+        // Kriz modunda en yakın toplanma alanı her cevapta verilir (CLAUDE.md: kriz rehberi önce onu söyler).
+        if (crisis || containsAny(q, "toplanma", "guvenli alan")) {
             appendFact(facts, "Toplanma alanları", () -> cityData.getNearestAssemblyPoints().stream()
                     .map(point -> point.name() + " (" + point.neighborhood() + ", "
                             + point.distanceKm() + " km, kapasite " + point.capacity() + ")").toList());
