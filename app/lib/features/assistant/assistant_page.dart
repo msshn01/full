@@ -1,12 +1,275 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/city_mode_service.dart';
+import 'assistant_controller.dart';
+import 'assistant_models.dart';
 
 /// LLM şehir asistanı sohbet ekranı (sahibi: Temel).
-/// POST /api/assistant/chat → { reply, sources[], actions[] }
 class AssistantPage extends StatelessWidget {
   const AssistantPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: Text('Şehir Asistanı — Temel'));
+    return ChangeNotifierProvider(
+      create: (_) => AssistantController(),
+      child: const _AssistantView(),
+    );
+  }
+}
+
+class _AssistantView extends StatefulWidget {
+  const _AssistantView();
+
+  @override
+  State<_AssistantView> createState() => _AssistantViewState();
+}
+
+class _AssistantViewState extends State<_AssistantView> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+
+  static const _normalSuggestions = [
+    'Bugün hava nasıl, buzlanma var mı?',
+    'Mahallemde su kesintisi var mı?',
+    'Sokağımızdaki lamba yanmıyor',
+    'Nöbetçi eczane hangisi?',
+  ];
+
+  static const _crisisSuggestions = [
+    'En yakın toplanma alanı nerede?',
+    'Enkaz altında biri var, ne yapmalıyım?',
+    'Deprem sırasında ne yapmalıyım?',
+    'Su ve battaniye nereden bulabilirim?',
+  ];
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send(String text) async {
+    _input.clear();
+    // TODO(Temel): konum servisi core/'a eklenince lat/lng gönder.
+    await context.read<AssistantController>().send(text);
+    if (_scroll.hasClients) {
+      _scroll.animateTo(_scroll.position.maxScrollExtent + 200,
+          duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = context.watch<AssistantController>();
+    final isCrisis = context.watch<CityModeService>().isCrisis;
+    final suggestions = isCrisis ? _crisisSuggestions : _normalSuggestions;
+
+    return Column(
+      children: [
+        Expanded(
+          child: controller.messages.isEmpty
+              ? _EmptyState(isCrisis: isCrisis, suggestions: suggestions, onTap: _send)
+              : ListView.builder(
+                  controller: _scroll,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  itemCount: controller.messages.length + (controller.loading ? 1 : 0),
+                  itemBuilder: (context, i) {
+                    if (i == controller.messages.length) return const _TypingBubble();
+                    return _MessageBubble(message: controller.messages[i]);
+                  },
+                ),
+        ),
+        if (controller.messages.isNotEmpty)
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              children: [
+                for (final s in suggestions)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: ActionChip(label: Text(s), onPressed: controller.loading ? null : () => _send(s)),
+                  ),
+              ],
+            ),
+          ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _input,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: _send,
+                    decoration: InputDecoration(
+                      hintText: isCrisis ? 'Durumunuzu yazın...' : 'Şehirle ilgili bir şey sorun...',
+                      border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(24))),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton.filled(
+                  icon: const Icon(Icons.send),
+                  onPressed: controller.loading ? null : () => _send(_input.text),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.isCrisis, required this.suggestions, required this.onTap});
+
+  final bool isCrisis;
+  final List<String> suggestions;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Icon(isCrisis ? Icons.health_and_safety : Icons.assistant, size: 56, color: theme.colorScheme.primary),
+        const SizedBox(height: 12),
+        Text(isCrisis ? 'Kriz Rehberi' : 'Şehir Asistanı',
+            textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        Text(
+          isCrisis
+              ? 'Ne yapmanız gerektiğini adım adım söyleyeyim.'
+              : 'Hava, yollar, kesintiler, duyurular ve ihbarlar hakkında sorun.',
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 24),
+        for (final s in suggestions)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton(onPressed: () => onTap(s), child: Text(s)),
+          ),
+      ],
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({required this.message});
+
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isUser = message.isUser;
+    return Align(
+      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.82),
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isUser ? scheme.primary : scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SelectableText(message.content, style: TextStyle(color: isUser ? scheme.onPrimary : scheme.onSurface)),
+            if (message.sources.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final s in message.sources)
+                    Chip(
+                      visualDensity: VisualDensity.compact,
+                      avatar: const Icon(Icons.source, size: 16),
+                      label: Text(s.updatedAt == null ? s.title : '${s.title} · ${s.updatedAt}',
+                          style: const TextStyle(fontSize: 12)),
+                    ),
+                ],
+              ),
+            ],
+            if (message.actions.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [for (final a in message.actions) _ActionButton(action: a)],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({required this.action});
+
+  final ChatAction action;
+
+  Future<void> _run(BuildContext context) async {
+    switch (action.type) {
+      case 'CALL':
+        await launchUrl(Uri(scheme: 'tel', path: action.payload['number']?.toString() ?? '112'));
+      default:
+        // TODO(Temel): SHOW_ASSEMBLY_POINTS → Acil sekmesi (Musa), CREATE_REPORT_DRAFT → ihbar formu (İzzet),
+        // OPEN_MAP → harita. Sekme geçişi için kabukta (Emircan) bir navigasyon yöntemi gerekiyor.
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${action.label}: yakında')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isCall = action.type == 'CALL';
+    return FilledButton.icon(
+      style: isCall ? FilledButton.styleFrom(backgroundColor: Colors.red) : null,
+      icon: Icon(isCall ? Icons.call : Icons.arrow_forward, size: 18),
+      label: Text(action.label),
+      onPressed: () => _run(context),
+    );
+  }
+}
+
+class _TypingBubble extends StatelessWidget {
+  const _TypingBubble();
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+            SizedBox(width: 10),
+            Text('Yazıyor...'),
+          ],
+        ),
+      ),
+    );
   }
 }
