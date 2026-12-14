@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -97,25 +99,33 @@ class _QuakeViewState extends State<QuakeView> {
       final wide = c.maxWidth >= 980;
       final side = SizedBox(width: wide ? 360 : double.infinity, child: _side(r));
       final map = _map(r);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _Banner(),
-          const SizedBox(height: 12),
-          _kpis(r),
-          const SizedBox(height: Pt.gap),
-          Expanded(
-            child: wide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [Expanded(child: map), const SizedBox(width: Pt.gap), side],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [Expanded(flex: 3, child: map), const SizedBox(height: Pt.gap), Expanded(flex: 3, child: side)],
-                  ),
-          ),
-        ],
+      final bodyHeight = wide ? math.max(c.maxHeight - 40, 560.0) : 1100.0;
+      return SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _Banner(),
+            const SizedBox(height: 12),
+            _kpis(r),
+            const SizedBox(height: Pt.gap),
+            SizedBox(
+              height: bodyHeight,
+              child: wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [Expanded(child: map), const SizedBox(width: Pt.gap), side],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 3, child: map),
+                        const SizedBox(height: Pt.gap),
+                        Expanded(flex: 3, child: side)
+                      ],
+                    ),
+            ),
+          ],
+        ),
       );
     });
   }
@@ -129,7 +139,9 @@ class _QuakeViewState extends State<QuakeView> {
       KpiTile(
         label: 'Şehir merkezinde şiddet',
         value: s == null ? '—' : s.cityCenterRoman,
-        hint: s == null ? 'Hesaplanıyor' : 'MMI ${s.cityCenterMmi.toStringAsFixed(1)} · ${t.severeNeighborhoods} mahallede VIII+',
+        hint: s == null
+            ? 'Hesaplanıyor'
+            : 'MMI ${s.cityCenterMmi.toStringAsFixed(1)} · ${t.severeNeighborhoods} mahallede VIII+',
         tone: s == null ? null : quakeColor(s.cityCenterMmi),
         icon: Icons.vibration,
       ),
@@ -193,8 +205,8 @@ class _QuakeViewState extends State<QuakeView> {
       for (final road in widget.twin.roads)
         if (road.points.length >= 2)
           switch (r?.roads[road.id]?.risk) {
-            'HIGH' => MapLine(id: road.id, points: road.points, color: const Color(0xFF7A1010), width: 2.5,
-                dashed: true),
+            'HIGH' =>
+              MapLine(id: road.id, points: road.points, color: const Color(0xFF7A1010), width: 2.5, dashed: true),
             'MEDIUM' => MapLine(id: road.id, points: road.points, color: const Color(0xFFE5730F), width: 3),
             _ => MapLine(id: road.id, points: road.points, color: const Color(0xFF8C9196), width: 2.5),
           },

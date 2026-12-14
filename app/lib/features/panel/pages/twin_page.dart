@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -79,8 +80,8 @@ class _TwinPageState extends State<TwinPage> {
 
   Future<void> _loadTimeline() async {
     try {
-      final json = await _client.get('/api/panel/twin/timeline', query: {'hours': '$_rangeHours'})
-          as Map<String, dynamic>;
+      final json =
+          await _client.get('/api/panel/twin/timeline', query: {'hours': '$_rangeHours'}) as Map<String, dynamic>;
       if (!mounted) return;
       setState(() => _timeline = TwinTimeline.fromJson(json));
     } catch (_) {
@@ -131,8 +132,8 @@ class _TwinPageState extends State<TwinPage> {
     _fetching = true;
     try {
       final at = _at;
-      final json = await _client.get('/api/panel/twin',
-          query: at == null ? null : {'at': at.toUtc().toIso8601String()}) as Map<String, dynamic>;
+      final json = await _client.get('/api/panel/twin', query: at == null ? null : {'at': at.toUtc().toIso8601String()})
+          as Map<String, dynamic>;
       final twin = TwinSnapshot.fromJson(json);
       if (!mounted || at != _at) return; // bu arada başka ana geçildiyse eski cevabı at
       setState(() {
@@ -146,9 +147,7 @@ class _TwinPageState extends State<TwinPage> {
       setState(() {
         _loading = false;
         // Son başarılı görüntü ekranda kalır; sadece uyarı gösterilir.
-        _error = e is ApiException
-            ? 'Sunucu dijital ikizi veremedi (${e.statusCode}).'
-            : 'Sunucuya ulaşılamadı.';
+        _error = e is ApiException ? 'Sunucu dijital ikizi veremedi (${e.statusCode}).' : 'Sunucuya ulaşılamadı.';
       });
     } finally {
       _fetching = false;
@@ -230,51 +229,60 @@ class _TwinPageState extends State<TwinPage> {
       final wide = c.maxWidth >= 980;
       final side = SizedBox(width: wide ? 340 : double.infinity, child: _sidePanel(twin));
       final map = _mapCard(twin);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            _Notice(text: '$_error Son alınan görüntü gösteriliyor.', color: Pt.warning),
+      // Sayfa kayar; harita + yan panel ekran boyuna yakın yükseklik alır (küçük ekranda ezilmesin).
+      final bodyHeight = wide ? math.max(c.maxHeight - 90, 560.0) : 1000.0;
+      return SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              _Notice(text: '$_error Son alınan görüntü gösteriliyor.', color: Pt.warning),
+            ],
+            const SizedBox(height: Pt.gap),
+            TwinTimelineBar(
+              timeline: _timeline,
+              at: _at,
+              playing: _playTimer != null,
+              rangeHours: _rangeHours,
+              onSeek: (at) {
+                _stopPlay();
+                _seek(at);
+              },
+              onPlayPause: _togglePlay,
+              onRange: (h) {
+                _stopPlay();
+                setState(() => _rangeHours = h);
+                _loadTimeline();
+                _seek(null);
+              },
+              onLive: () {
+                _stopPlay();
+                _seek(null);
+              },
+            ),
+            const SizedBox(height: Pt.gap),
+            _kpis(twin),
+            const SizedBox(height: Pt.gap),
+            SizedBox(
+              height: bodyHeight,
+              child: wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [Expanded(child: map), const SizedBox(width: Pt.gap), side],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 3, child: map),
+                        const SizedBox(height: Pt.gap),
+                        Expanded(flex: 2, child: side)
+                      ],
+                    ),
+            ),
           ],
-          const SizedBox(height: Pt.gap),
-          TwinTimelineBar(
-            timeline: _timeline,
-            at: _at,
-            playing: _playTimer != null,
-            rangeHours: _rangeHours,
-            onSeek: (at) {
-              _stopPlay();
-              _seek(at);
-            },
-            onPlayPause: _togglePlay,
-            onRange: (h) {
-              _stopPlay();
-              setState(() => _rangeHours = h);
-              _loadTimeline();
-              _seek(null);
-            },
-            onLive: () {
-              _stopPlay();
-              _seek(null);
-            },
-          ),
-          const SizedBox(height: Pt.gap),
-          _kpis(twin),
-          const SizedBox(height: Pt.gap),
-          Expanded(
-            child: wide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [Expanded(child: map), const SizedBox(width: Pt.gap), side],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [Expanded(flex: 3, child: map), const SizedBox(height: Pt.gap), Expanded(flex: 2, child: side)],
-                  ),
-          ),
-        ],
+        ),
       );
     });
   }
@@ -302,9 +310,7 @@ class _TwinPageState extends State<TwinPage> {
       KpiTile(
         label: 'Yoğun trafik (tahmini)',
         value: '${s.heavyTrafficRoads}',
-        hint: s.closedRoads > 0
-            ? '${s.closedRoads} yol belediyece kapatıldı'
-            : 'Yoğun ya da tıkalı yol parçası',
+        hint: s.closedRoads > 0 ? '${s.closedRoads} yol belediyece kapatıldı' : 'Yoğun ya da tıkalı yol parçası',
         tone: s.heavyTrafficRoads > 0 ? _Colors.heavy : null,
         icon: Icons.traffic_outlined,
       ),
@@ -444,8 +450,10 @@ class _TwinPageState extends State<TwinPage> {
         children: [
           SegmentedButton<_RoadLayer>(
             segments: const [
-              ButtonSegment(value: _RoadLayer.condition, label: Text('Yol durumu'), icon: Icon(Icons.ac_unit, size: 16)),
-              ButtonSegment(value: _RoadLayer.traffic, label: Text('Trafik'), icon: Icon(Icons.traffic_outlined, size: 16)),
+              ButtonSegment(
+                  value: _RoadLayer.condition, label: Text('Yol durumu'), icon: Icon(Icons.ac_unit, size: 16)),
+              ButtonSegment(
+                  value: _RoadLayer.traffic, label: Text('Trafik'), icon: Icon(Icons.traffic_outlined, size: 16)),
             ],
             selected: {_layer},
             showSelectedIcon: false,
@@ -493,18 +501,40 @@ class _TwinPageState extends State<TwinPage> {
     final width = switch (r.roadClass) { 'trunk' || 'primary' => 5.0, 'secondary' => 4.0, _ => 3.0 };
     if (r.condition == 'CLOSED') {
       // Kapalı yol iki katmanda da aynı: koyu kırmızı kesikli.
-      return MapLine(id: r.id, points: r.points, color: _Colors.closed, width: width + 1.5, casing: Colors.white,
-          dashed: true, selected: selected);
+      return MapLine(
+          id: r.id,
+          points: r.points,
+          color: _Colors.closed,
+          width: width + 1.5,
+          casing: Colors.white,
+          dashed: true,
+          selected: selected);
     }
     if (_layer == _RoadLayer.traffic) {
       return MapLine(id: r.id, points: r.points, color: _trafficColor(r.traffic), width: width, selected: selected);
     }
     return switch (r.condition) {
-      'ICE' => MapLine(id: r.id, points: r.points, color: _Colors.ice, width: width + 1.5, casing: _Colors.iceCasing,
+      'ICE' => MapLine(
+          id: r.id,
+          points: r.points,
+          color: _Colors.ice,
+          width: width + 1.5,
+          casing: _Colors.iceCasing,
           selected: selected),
-      'ICE_RISK' => MapLine(id: r.id, points: r.points, color: _Colors.iceRisk, width: width, casing: _Colors.iceCasing,
-          dashed: true, selected: selected),
-      'SNOW' => MapLine(id: r.id, points: r.points, color: _Colors.snow, width: width + 1, casing: _Colors.snowCasing,
+      'ICE_RISK' => MapLine(
+          id: r.id,
+          points: r.points,
+          color: _Colors.iceRisk,
+          width: width,
+          casing: _Colors.iceCasing,
+          dashed: true,
+          selected: selected),
+      'SNOW' => MapLine(
+          id: r.id,
+          points: r.points,
+          color: _Colors.snow,
+          width: width + 1,
+          casing: _Colors.snowCasing,
           selected: selected),
       'WET' => MapLine(id: r.id, points: r.points, color: _Colors.wet, width: width, selected: selected),
       _ => MapLine(id: r.id, points: r.points, color: _Colors.normal, width: width - 1, selected: selected),
@@ -620,8 +650,7 @@ class _TwinPageState extends State<TwinPage> {
       ('Yoğun trafikli yol', '${n.heavyTrafficRoads}'),
       if (n.nearestAssembly != null)
         ('En yakın toplanma alanı', '${n.nearestAssembly} · ${n.nearestAssemblyKm?.toStringAsFixed(1)} km'),
-      if (n.assemblyCapacityRatio != null)
-        ('Alan kapasitesi / nüfus', '%${(n.assemblyCapacityRatio! * 100).round()}'),
+      if (n.assemblyCapacityRatio != null) ('Alan kapasitesi / nüfus', '%${(n.assemblyCapacityRatio! * 100).round()}'),
     ];
     return PanelCard(
       title: '${n.name} Mahallesi',
@@ -795,8 +824,7 @@ class _RiskBadge extends StatelessWidget {
         border: Border.all(color: c.withValues(alpha: 0.4)),
       ),
       child: Text('$score',
-          style: TextStyle(
-              color: c, fontWeight: FontWeight.w700, fontSize: large ? 17 : 14, fontFeatures: Pt.tabular)),
+          style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: large ? 17 : 14, fontFeatures: Pt.tabular)),
     );
   }
 }
@@ -820,7 +848,10 @@ class _DetailBlock extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        if (reasons.isEmpty) const _Reason(text: 'Özel bir durum yok') else for (final r in reasons) _Reason(text: r),
+        if (reasons.isEmpty)
+          const _Reason(text: 'Özel bir durum yok')
+        else
+          for (final r in reasons) _Reason(text: r),
       ],
     );
   }
@@ -840,7 +871,10 @@ class _Reason extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 6, right: 8),
-            child: SizedBox(width: 4, height: 4, child: DecoratedBox(decoration: BoxDecoration(color: Pt.ink3, shape: BoxShape.circle))),
+            child: SizedBox(
+                width: 4,
+                height: 4,
+                child: DecoratedBox(decoration: BoxDecoration(color: Pt.ink3, shape: BoxShape.circle))),
           ),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5, color: Pt.ink2, height: 1.35))),
         ],
