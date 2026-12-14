@@ -19,7 +19,11 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Service;
 
 /**
@@ -38,19 +42,28 @@ public class AssistantService {
     private final CityModeService cityModeService;
     private final PromptLibrary prompts;
     private final AssistantDataRepository dataRepository;
+    /** Ana model hata verirse (503 yoğunluk, 429 kota) sırayla denenecek modeller. */
+    private final List<String> fallbackModels;
+    /** Ayarlardaki ana model. Her istekte açıkça gönderilir: Spring AI araç kullanırken aksi halde kendi varsayılanına dönüyor. */
+    private final String primaryModel;
 
-    public AssistantService(ObjectProvider<ChatClient.Builder> chatClientBuilder,
+    public AssistantService(ObjectProvider<ChatModel> chatModel,
                             CityModeService cityModeService,
                             PromptLibrary prompts,
-                            AssistantDataRepository dataRepository) {
-        // AI_CHAT=none iken ChatClient.Builder bean'i yoktur: asistan yedek modda çalışır.
-        ChatClient.Builder builder = chatClientBuilder.getIfAvailable();
-        this.chatClient = builder == null ? null : builder.build();
+                            AssistantDataRepository dataRepository,
+                            @Value("${app.ai.fallback-models:}") List<String> fallbackModels) {
+        // AI_CHAT=none iken ChatModel bean'i yoktur: asistan yedek modda çalışır.
+        ChatModel model = chatModel.getIfAvailable();
+        this.chatClient = model == null ? null : ChatClient.create(model);
+        this.primaryModel = model == null || model.getDefaultOptions() == null ? null : model.getDefaultOptions().getModel();
         this.cityModeService = cityModeService;
         this.prompts = prompts;
         this.dataRepository = dataRepository;
+        this.fallbackModels = fallbackModels.stream().map(String::strip).filter(m -> !m.isEmpty()).toList();
         if (chatClient == null) {
             log.warn("LLM kapalı (AI_CHAT=none veya GEMINI_API_KEY yok): asistan yedek cevaplarla çalışacak.");
+        } else {
+            log.info("LLM açık: ana model={}, yedekler={}", primaryModel, this.fallbackModels);
         }
     }
 
@@ -63,26 +76,44 @@ public class AssistantService {
             return fallback(crisis, actions, "Asistan şu an yapılandırılmamış.");
         }
 
-        try {
-            String system = prompts.system(crisis, request.lat(), request.lng(), city.message());
-            // Araç örnekleri istek başına yeni: önerilen butonlar bu isteğe özel toplanır.
+        String system = prompts.system(crisis, request.lat(), request.lng(), city.message());
+        List<Message> messages = toMessages(request.messages());
+
+        // Önce ana model, sonra yedek modeller sırayla
+        List<String> models = new ArrayList<>();
+        models.add(primaryModel);
+        fallbackModels.stream().filter(m -> !m.equals(primaryModel)).forEach(models::add);
+
+        for (String model : models) {
+            // Araç örnekleri deneme başına yeni: önerilen butonlar ve kaynaklar bu cevaba özel toplanır.
             NavigationTools navigation = new NavigationTools();
             CityDataTools cityData = new CityDataTools(dataRepository, cityModeService, request.lat(), request.lng());
-            String reply = chatClient.prompt()
-                    .system(system)
-                    .messages(toMessages(request.messages()))
-                    .tools(cityData, navigation)
-                    .call()
-                    .content();
-            if (reply == null || reply.isBlank()) {
-                return fallback(crisis, actions, "Asistan boş cevap döndü.");
+            try {
+                ChatClient.ChatClientRequestSpec spec = chatClient.prompt()
+                        .system(system)
+                        .messages(messages)
+                        .tools(cityData, navigation);
+                if (model != null) {
+                    ChatOptions.Builder<?> options = ChatOptions.builder().model(model);
+                    spec = spec.options(options);
+                }
+                org.springframework.ai.chat.model.ChatResponse response = spec.call().chatResponse();
+                String reply = response == null || response.getResult() == null
+                        ? null : response.getResult().getOutput().getText();
+                if (reply == null || reply.isBlank()) {
+                    log.warn("LLM boş cevap döndü (model: {})", model == null ? "ana" : model);
+                    continue;
+                }
+                String usedModel = response.getMetadata() == null ? null : response.getMetadata().getModel();
+                log.info("Asistan cevabı: model={}", usedModel != null ? usedModel : model);
+                return new ChatResponse(reply.strip(), cityData.sources(),
+                        mergeActions(navigation.actions(), actions), city.mode().name(), false);
+            } catch (Exception e) {
+                Throwable root = NestedExceptionUtils.getMostSpecificCause(e);
+                log.warn("LLM çağrısı başarısız (model: {}): {}", model == null ? "ana" : model, root.toString());
             }
-            return new ChatResponse(reply.strip(), cityData.sources(), mergeActions(navigation.actions(), actions),
-                    city.mode().name(), false);
-        } catch (Exception e) {
-            log.warn("LLM çağrısı başarısız: {}", e.toString());
-            return fallback(crisis, actions, "Asistana şu an ulaşılamıyor.");
         }
+        return fallback(crisis, actions, "Asistana şu an ulaşılamıyor.");
     }
 
     private ChatResponse fallback(boolean crisis, List<Action> actions, String reason) {

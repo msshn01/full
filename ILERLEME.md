@@ -73,9 +73,10 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 ## Temel — Web paneli + LLM
 
-**Şu an:** Asistan 2. adım bitti (veritabanı araçları + konum). Sıradaki: Gemini anahtarıyla uçtan uca test, `classifyWithLlm` (İzzet için), RAG.
+**Şu an:** Asistan gerçek Gemini ile test edildi (8 demo sorusu, hepsi başarılı). AÇIK KONU: Spring AI araç kullanırken ayardaki ana modeli (gemini-2.5-flash) değil kendi varsayılanını (gemini-3.5-flash-lite) kullanıyordu; düzeltme yazıldı (model her istekte açıkça gönderiliyor) ama canlı testle doğrulanmadı. Sıradaki: bu doğrulama → Supabase bağlantısı (server/.env: DB_URL/DB_USER/DB_PASSWORD boş) → duyurular API + panel → RAG.
 
 **Log:**
+- 13:17 — Canlı Gemini testi (`AssistantGeminiLiveTest`, `-Dlive=true`, H2 ile, Supabase'siz): 8/8 soru yedeğe düşmeden cevaplandı. Düzeltilenler: anahtarsız sunucu açılmıyordu (embedding project-id hatası + ChatClient.Builder), Gemini 503'te tek soru 6+ dk sürüyordu (retry 2 deneme + yedek model zinciri `app.ai.fallback-models`), model ayarı `spring.ai.google.genai.chat.model`. Rapor: `server/target/live-assistant-report.md`.
 - 12:41 — Asistan veritabanı araçları (sadece okuma): `getRecentReports`, `getNearestAssemblyPoints` (kullanıcı konumuna göre mesafe + yol tarifi linki), `getAnnouncements`, `getCityStatus`; cevapta `sources[]` doluyor. Flutter: `core/location_service.dart`, asistan konum gönderiyor. `seed.sql` UTF-8 okuması düzeltildi. Sunucu 10 test geçti.
 - 12:36 — Asistan ekran yönlendirme: LLM araçları `suggestScreen`, `prepareReportDraft`, `suggestLink` → `actions[]` (NAVIGATE / OPEN_URL / CALL). Flutter: `core/app_navigator.dart` + kabukta sekme geçişi. Sunucu 6, Flutter 3 test geçti.
 - 12:29 — Asistan 1. adım: `POST /api/assistant/chat` (Spring AI ChatClient, normal/kriz prompt'ları, yedek cevap, kriz butonları), Flutter sohbet ekranı (öneriler, kaynak etiketleri, aksiyon butonları, 112 arama). Birim testleri geçti. Gemini anahtarı ve veritabanı olmadığı için uçtan uca test edilmedi.

@@ -31,6 +31,14 @@ spring:
       max-request-size: 12MB
 
   ai:
+    # Gemini 503/429 verince dakikalarca beklememek için: en fazla 2 deneme, kısa bekleme.
+    # Sonra AssistantService yedek modele geçer (app.ai.fallback-models).
+    retry:
+      max-attempts: 2
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 3s
     # Yapay zekâ varsayılan olarak KAPALI: sunucu GEMINI_API_KEY olmadan da açılır.
     # Temel açar: AI_CHAT=google-genai, AI_EMBEDDING=google-genai, AI_VECTORSTORE=pgvector
     model:
@@ -40,13 +48,25 @@ spring:
       type: ${AI_VECTORSTORE:none}
     google:
       genai:
-        api-key: ${GEMINI_API_KEY:}
+        # Anahtar yoksa "unset": Spring AI bağlantı ayarı anahtarsız kalınca sunucuyu açmıyor (project-id hatası).
+        # LLM'i kapatmak için anahtarı silmek değil AI_CHAT=none kullanılır.
+        api-key: ${GEMINI_API_KEY:unset}
+        embedding:
+          api-key: ${GEMINI_API_KEY:unset}
+        chat:
+          # Spring AI 2.1 "chat.model"/"chat.temperature" okuyor; eski ad "chat.options.*" de bırakıldı.
+          model: ${GEMINI_MODEL:gemini-2.5-flash}
+          temperature: 0.3        # Şehir bilgisi: yaratıcılık değil tutarlılık
+          options:
+            model: ${GEMINI_MODEL:gemini-2.5-flash}
+            temperature: 0.3
 
 app:
   admin-key: ${ADMIN_KEY:dev-admin-key}
   triage-url: ${TRIAGE_URL:http://localhost:8000}
   ai:
     provider: ${AI_PROVIDER:gemini}   # İleride: ollama (yerel model, KVKK seçeneği)
+    fallback-models: ${GEMINI_FALLBACK_MODELS:gemini-3.5-flash-lite,gemini-3-flash-preview}
 
 management:
   endpoints:
