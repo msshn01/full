@@ -1,0 +1,10 @@
+# Satır sonlarını herkes için LF'de sabitler (Windows'ta gereksiz diff ve çakışmayı önler)
+* text=auto eol=lf
+# Windows betikleri CRLF olmalı, yoksa cmd'de bozulur (ör. android/gradlew.bat)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
