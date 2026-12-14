@@ -70,10 +70,10 @@ public class TwinService {
     public TwinSnapshot snapshot(Instant atOrNull) {
         Instant now = clock.instant();
         Instant at = atOrNull == null || atOrNull.isAfter(now) ? now : atOrNull;
-        boolean live = Duration.between(at, now).toMinutes() < 2;
-        String mode = mode();
+        boolean live = atOrNull == null;
+        String mode = live ? mode() : "UNKNOWN";
         boolean crisis = "CRISIS".equals(mode);
-        RoadWeather w = weather.current();
+        RoadWeather w = live ? weather.current() : RoadWeather.unavailable("HISTORY_UNAVAILABLE", null, null);
         List<ReportRow> reports = live ? repo.reports(at)
                 : repo.reports(at).stream().map(r -> r.asOf(at)).toList();
         List<SafetyRow> safety = repo.latestSafetyChecks(at);
@@ -101,8 +101,8 @@ public class TwinService {
 
         List<String> notes = new ArrayList<>(baseNotes(w));
         if (!live) {
-            notes.add("Geçmiş an gösteriliyor: ihbar ve bildirimler o ana göre; hava ve şehir modu güncel değer. "
-                    + "Durum geçmişi tutulmadığı için o andan sonra işleme alınan ihbarlar o anda \"Alındı\" sayılır.");
+            notes.add("Geçmiş kayıt görünümü: hava, trafik ve şehir modu arşivlenmediği için bilinmiyor. "
+                    + "Sonradan güncellenmiş ihbarın o andaki durumu UNKNOWN; sayılar açık veya durumu bilinmeyen kayıtları içerir.");
         }
         return new TwinSnapshot(at, live, mode, weatherDto(w), summary, hoods, roads, reportDtos, help,
                 assembly.stream().map(TwinService::assemblyDto).toList(), notes);
@@ -145,7 +145,7 @@ public class TwinService {
         }
         events.sort(Comparator.comparing(TwinDtos.TimelineEvent::at));
         return new TwinDtos.Timeline(from, to, bucket, buckets, events, List.of(
-                "Geçmiş anlarda hava ve şehir modu güncel değerdir; ihbar durumları yaklaşıktır."));
+                "Geçmiş hava, trafik ve şehir modu arşivlenmemiştir. Sonradan güncellenmiş ihbarların geçmiş durumu bilinmiyor."));
     }
 
     private static int index(Instant from, Instant t, long bucketSec, int n) {
@@ -199,9 +199,11 @@ public class TwinService {
             if (condition == RoadCondition.CLOSED) {
                 trafficLevel = TrafficLevel.CLOSED;
                 trReasons = List.of("Yol kapalı");
+            } else if ("HISTORY_UNAVAILABLE".equals(w.source())) {
+                trafficLevel = TrafficLevel.UNKNOWN;
+                trReasons = List.of("Geçmiş trafik verisi arşivlenmedi");
             } else {
-                var tr = TwinRules.traffic(road.roadClass(), local, condition, countNear(road, traffic), crisis,
-                        TwinRules.jitter(road.id()));
+                var tr = TwinRules.traffic(road.roadClass(), local, condition, countNear(road, traffic), crisis);
                 trafficLevel = tr.value();
                 trReasons = new ArrayList<>(tr.reasons());
                 trReasons.add("Tahmini (canlı trafik verisi yok)");
@@ -295,7 +297,7 @@ public class TwinService {
                 continue;
             }
             int[] c = roadsBy.computeIfAbsent(n.id(), k -> new int[2]);
-            if (r.condition() == RoadCondition.ICE) {
+            if (r.condition() == RoadCondition.ICE || r.condition() == RoadCondition.ICE_REPORTED) {
                 c[0]++;
             }
             if (isHeavy(r.traffic())) {
@@ -346,7 +348,8 @@ public class TwinService {
         try {
             return cityMode.current().mode().name();
         } catch (RuntimeException e) {
-            return "NORMAL";
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Şehir modu okunamadı; normal durum varsayılamaz.", e);
         }
     }
 
@@ -354,17 +357,19 @@ public class TwinService {
         List<String> notes = new ArrayList<>();
         notes.add("Trafik tahminidir: saat, yol sınıfı, hava, trafik ihbarları ve kriz modundan hesaplanır.");
         notes.add("Mahalle sınırları yaklaşıktır, nüfuslar tahminidir (OSM mahalle noktaları).");
+        notes.add("0–100 puan, kayıtlara dayalı operasyon önceliğidir; deprem tehlikesi, yapı dayanımı veya olasılık ölçüsü değildir.");
+        notes.add("İhbar, yetkili yol işaretlemesi ve hava modelinden çıkarım ayrı kanıtlardır. Hava tek şehir noktası içindir; yol sensörü değildir.");
         if ("DEMO".equals(w.source())) {
             notes.add("Hava: sunum için demo senaryosu (app.twin.demo-weather), gerçek ölçüm değil.");
         } else if (!w.known()) {
-            notes.add("Hava verisi alınamadı: yol durumu yalnızca vatandaş bildirimlerinden.");
+            notes.add("Güncel hava verisi kullanılamıyor (" + w.source() + "). Bildirim veya yetkili işareti olmayan yollar bilinmiyor.");
         }
         return notes;
     }
 
     private static WeatherDto weatherDto(RoadWeather w) {
-        return new WeatherDto(w.airTempC(), w.surfaceTempC(), w.humidity(), round1(w.precip6hMm()),
-                round1(w.snow6hCm()), w.fetchedAt(), w.source());
+        return new WeatherDto(w.airTempC(), w.surfaceTempC(), w.humidity(), w.known() ? round1(w.precip6hMm()) : null,
+                w.known() ? round1(w.snow6hCm()) : null, w.fetchedAt(), w.source(), w.observedAt());
     }
 
     private static AssemblyDto assemblyDto(AssemblyRow a) {
@@ -376,7 +381,7 @@ public class TwinService {
     }
 
     private static boolean isIcy(RoadCondition c) {
-        return c == RoadCondition.ICE || c == RoadCondition.ICE_RISK;
+        return c == RoadCondition.ICE || c == RoadCondition.ICE_REPORTED || c == RoadCondition.ICE_RISK;
     }
 
     private static boolean isHeavy(TrafficLevel t) {

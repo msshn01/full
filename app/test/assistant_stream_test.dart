@@ -21,7 +21,7 @@ class _FakeClient implements ApiClient {
         'defaultProvider': 'gemini',
         'providers': [
           {'id': 'gemini', 'label': 'Gemini', 'model': 'gemini-3.5-flash-lite', 'local': false, 'available': true},
-          {'id': 'ollama', 'label': 'Yerel model', 'model': 'qwen2.5:3b', 'local': true, 'available': true},
+          {'id': 'ollama', 'label': 'Yerel model', 'model': 'gemma3:4b', 'local': true, 'available': true},
         ],
       };
 

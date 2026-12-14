@@ -25,6 +25,8 @@ class PanelController extends ChangeNotifier {
 
   List<Report> reports = const [];
   SafetySummary safety = SafetySummary.empty;
+  List<SafetyMessage> safetyMessages = const [];
+  String? safetyMessagesError;
   List<AssemblyPoint> assemblyPoints = const [];
 
   bool loading = true;
@@ -44,7 +46,7 @@ class PanelController extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
-    final results = await Future.wait([_loadReports(), _loadSafety(), _loadAssembly()]);
+    final results = await Future.wait([_loadReports(), _loadSafety(), _loadAssembly(), _loadSafetyMessages()]);
     serverReachable = results.any((ok) => ok);
     loading = false;
     lastUpdated = DateTime.now();
@@ -81,6 +83,20 @@ class PanelController extends ChangeNotifier {
     } catch (e) {
       if (!demoSources.contains('safety') || safety.total == 0) safety = DemoData.safety();
       demoSources.add('safety');
+      return e is ApiException;
+    }
+  }
+
+  Future<bool> _loadSafetyMessages() async {
+    try {
+      final list = await _client.get('/api/safety-checks', query: {'limit': 100}) as List<dynamic>;
+      safetyMessages = list.map((e) => SafetyMessage.fromJson(e as Map<String, dynamic>)).toList();
+      safetyMessagesError = null;
+      return true;
+    } catch (e) {
+      safetyMessagesError = e is ApiException && (e.statusCode == 401 || e.statusCode == 403)
+          ? 'Mesajları görmek için panel anahtarını kontrol edin.'
+          : 'Acil durum mesajları yenilenemedi. Görünen kayıtlar güncel olmayabilir.';
       return e is ApiException;
     }
   }

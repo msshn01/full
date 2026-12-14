@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 
-/** Panelden elle işaretlenen yol durumları ({@code road_marks}). Tablo yoksa okuma boş döner. */
+/** Panelden elle işaretlenen yol durumları ({@code road_marks}). Okuma hatası bilinmeyen yol durumunu açık yol olarak göstermemek için 503 döner. */
 @Repository
 public class RoadMarkRepository {
 
@@ -40,7 +40,9 @@ public class RoadMarkRepository {
                     new MapSqlParameterSource("at", Timestamp.from(at)), (rs, i) -> map(rs));
         } catch (RuntimeException e) {
             log.warn("İkiz: yol işaretleri okunamadı: {}", e.getMessage());
-            return List.of();
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Yol işaretleri okunamadı; yolların açık olduğu varsayılamaz.", e);
         }
     }
 

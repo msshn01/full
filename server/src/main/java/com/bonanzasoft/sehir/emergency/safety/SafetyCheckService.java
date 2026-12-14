@@ -57,6 +57,10 @@ public class SafetyCheckService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "X-Device-Id başlığı gerekli");
         }
         SafetyStatus parsed = parseStatus(status);
+        if ((lat == null) != (lng == null) || (lat != null &&
+                (!Double.isFinite(lat) || !Double.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enlem/boylam birlikte ve geçerli aralıkta olmalıdır");
+        }
         boolean hasLocation = validLocation(lat, lng);
         return repository.insert(device, parsed, hasLocation ? lat : null, hasLocation ? lng : null,
                 parsed == SafetyStatus.SAFE ? List.of() : normalizeNeeds(needs));

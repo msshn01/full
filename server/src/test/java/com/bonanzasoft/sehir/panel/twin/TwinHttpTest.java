@@ -59,13 +59,13 @@ class TwinHttpTest {
         assertThat(t.path("weather").path("source").asString()).isEqualTo("DEMO");
         assertThat(t.path("roads").size()).isGreaterThan(100);
         assertThat(t.path("neighborhoods").size()).isGreaterThan(30);
-        // demo hava buzlu: yollar en az "buzlanma riski"; ihbar yakınındaki yol "ICE"
+        // demo hava buzlu: yollar en az "buzlanma riski"; ihbar yakınındaki yol "ICE_REPORTED"
         assertThat(t.path("summary").path("icyRoads").asInt()).isGreaterThan(100);
-        boolean confirmedIce = false;
+        boolean reportedIce = false;
         for (JsonNode r : t.path("roads")) {
-            confirmedIce |= "ICE".equals(r.path("condition").asString());
+            reportedIce |= "ICE_REPORTED".equals(r.path("condition").asString());
         }
-        assertThat(confirmedIce).isTrue();
+        assertThat(reportedIce).isTrue();
         // çözülmüş ihbar sayılmaz; aynı cihazın son bildirimi geçerli (SAFE → NEED_HELP)
         assertThat(t.path("summary").path("openReports").asInt()).isEqualTo(2);
         assertThat(t.path("summary").path("needHelp").asInt()).isEqualTo(1);
@@ -90,13 +90,19 @@ class TwinHttpTest {
         String hourAgo = java.time.Instant.now().minusSeconds(3600).toString();
         JsonNode past = json.readTree(get("/api/panel/twin?at=" + hourAgo, "test-key").body());
         assertThat(past.path("live").asBoolean()).isFalse();
-        // sadece 3 saat önceki ihbar vardı ve o an henüz çözülmemişti
+        // Sadece 3 saat önceki ihbar vardı; güncelleme geçmişi olmadığından eski durumu bilinmiyor.
         assertThat(past.path("summary").path("openReports").asInt()).isEqualTo(1);
-        assertThat(past.path("reports").get(0).path("status").asString()).isEqualTo("RECEIVED");
+        assertThat(past.path("reports").get(0).path("status").asString()).isEqualTo("UNKNOWN");
+        assertThat(past.path("mode").asString()).isEqualTo("UNKNOWN");
+        assertThat(past.path("weather").path("source").asString()).isEqualTo("HISTORY_UNAVAILABLE");
+        assertThat(past.path("weather").path("precip6hMm").isNull()).isTrue();
+        for (JsonNode road : past.path("roads")) {
+            assertThat(road.path("traffic").asString()).isEqualTo("UNKNOWN");
+        }
         // o an cihaz-9 SAFE idi (NEED_HELP daha sonra geldi)
         assertThat(past.path("summary").path("needHelp").asInt()).isZero();
         assertThat(past.path("summary").path("safe").asInt()).isEqualTo(1);
-        assertThat(past.path("notes").toString()).contains("Geçmiş an");
+        assertThat(past.path("notes").toString()).contains("Geçmiş kayıt");
 
         assertThat(get("/api/panel/twin/timeline", null).statusCode()).isIn(401, 403);
         JsonNode tl = json.readTree(get("/api/panel/twin/timeline?hours=6", "test-key").body());
@@ -189,6 +195,9 @@ class TwinHttpTest {
                 HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         assertThat(res.statusCode()).isEqualTo(200);
         JsonNode r = json.readTree(res.body());
+        assertThat(r.path("modelStatus").asString()).isEqualTo("ILLUSTRATIVE_UNVALIDATED");
+        assertThat(r.path("totals").path("shelterCapacity").isNull()).isTrue();
+        assertThat(r.path("totals").path("shelterGap").isNull()).isTrue();
         assertThat(r.path("scenario").path("preset").asString()).isEqualTo("NAF_72_NIGHT");
         assertThat(r.path("neighborhoods").size()).isGreaterThan(30);
         assertThat(r.path("totals").path("trapped").asInt()).isPositive();

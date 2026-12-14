@@ -67,7 +67,7 @@ public class ChatModels {
                       @Value("${spring.ai.model.chat:none}") String primaryProvider,
                       @Value("${app.ai.ollama.enabled:false}") boolean ollamaEnabled,
                       @Value("${spring.ai.ollama.base-url:http://localhost:11434}") String ollamaBaseUrl,
-                      @Value("${spring.ai.ollama.chat.model:qwen2.5:3b}") String ollamaModel,
+                      @Value("${spring.ai.ollama.chat.model:gemma3:4b}") String ollamaModel,
                       @Value("${app.ai.ollama.keep-alive:30m}") String keepAlive,
                       @Value("${app.ai.default-provider:}") String defaultProvider) {
         this.ollamaBaseUrl = ollamaBaseUrl.replaceAll("/+$", "");
@@ -179,7 +179,7 @@ public class ChatModels {
         return note;
     }
 
-    /** /api/tags cevabÄ±nda model adÄ± var mÄ±? "qwen2.5:3b" ile "qwen2.5" (= ":latest") ikisi de tanÄ±nÄ±r. */
+    /** /api/tags cevabında model adı var mı? Etiketsiz ad ":latest" olarak aranır. */
     public static boolean hasModel(String tagsJson, String model) {
         if (model == null || tagsJson == null) {
             return false;

@@ -45,3 +45,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Android generated build reports
+mobile/android/build/
