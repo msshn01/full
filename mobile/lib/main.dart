@@ -59,7 +59,12 @@ Future<void> main() async {
     api: services.api,
     onChange: (crisis, message) {
       serverCrisis = crisis;
-      if (!crisis && mesh.networkAcil) return;
+      if (!crisis && mesh.networkAcil) {
+        // Kriz artık yalnızca kartlardan geliyor: kart NORMAL deyince kapanabilsin diye
+        // krizi kartın mesajıyla sürdür (sunucunun mesajı kalırsa kriz hiç kapanmaz).
+        state.setCityMode(CityMode.crisis, message: meshCrisisMessage);
+        return;
+      }
       state.setCityMode(
         crisis ? CityMode.crisis : CityMode.normal,
         message: message,
