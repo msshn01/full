@@ -132,7 +132,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [ ] P2 — Düdük/fener butonu (ekranı yanıp söndürme + ses)
 
 **Spring servisleri (`emergency/`)**
-- [ ] P0 — `SafetyCheck` entity + `POST /api/safety-checks` + `GET /api/safety-checks/summary`
+- [x] P0 — `SafetyCheck` entity + `POST /api/safety-checks` + `GET /api/safety-checks/summary` (Emircan yazdı, `emergency/safety/`)
 - [ ] P0 — `AssemblyPointService`: en yakın toplanma alanları (Haversine mesafe) + `GET /api/assembly-points`
 - [ ] P1 — FCM gönderimi: `common/` içindeki FCM servisi. Kriz modu açılınca tüm cihazlara push (Temel ile birlikte).
 
