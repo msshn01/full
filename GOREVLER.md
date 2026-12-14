@@ -11,9 +11,9 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 
 ## 0. Ortak kurulum (ilk iş, birlikte)
 
-- [ ] P0 — Repo + Vite/React/TS/Tailwind iskeleti + klasör yapısı (bkz. `CLAUDE.md`)
+- [x] P0 — Repo + Vite/React/TS/Tailwind iskeleti + klasör yapısı (bkz. `CLAUDE.md`) — Emircan, `emir` branch'inde
 - [ ] P0 — Firebase projesi oluşturma (Firestore, Storage, Auth — anonim giriş)
-- [ ] P0 — `.env.example`, `.gitignore` içinde `.env.local`
+- [x] P0 — `.env.example`, `.gitignore` içinde `.env.local`
 - [ ] P0 — `src/shared/types.ts`: veri sözleşmesinin TypeScript tipleri
 - [ ] P0 — `CityModeContext`: `cityState/current` belgesini dinleyen context
 - [ ] P0 — Seed verisi:
@@ -26,6 +26,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 ## 1. Emircan — Günlük kısım + uygulama arayüzü
 
 **Arayüz kabuğu**
+- [x] P0 — Mobil uygulama altyapısı: Capacitor ile Android (APK) — `npm run android:apk`
 - [ ] P0 — Mobil görünümlü uygulama kabuğu, alt menü: Ana Sayfa · Asistan · Bildir · Acil
 - [ ] P0 — Tema ve tasarım sistemi (renkler, kart bileşeni, tipografi). Kriz modunda kırmızı tema.
 - [ ] P1 — Bildirim/uyarı banner'ı (`announcements` koleksiyonundan)
