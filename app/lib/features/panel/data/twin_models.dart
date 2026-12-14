@@ -217,3 +217,152 @@ List<LatLng> _points(Object? o) => [
       for (final p in _list(o))
         if (p is List && p.length >= 2) LatLng(_num(p[0]), _num(p[1])),
     ];
+
+// ------------------------------------------------------------------ Deprem senaryosu
+
+/// `POST /api/panel/twin/simulate` cevabı.
+class QuakeResult {
+  QuakeResult({
+    required this.scenario,
+    required this.totals,
+    required this.neighborhoods,
+    required this.roads,
+    required this.assemblyPoints,
+    required this.priorities,
+    required this.notes,
+  });
+
+  final QuakeScenario scenario;
+  final QuakeTotals totals;
+  final List<QuakeHood> neighborhoods;
+  final Map<String, QuakeRoad> roads;
+  final List<QuakeAssembly> assemblyPoints;
+  final List<String> priorities;
+  final List<String> notes;
+
+  factory QuakeResult.fromJson(Map<String, dynamic> j) => QuakeResult(
+        scenario: QuakeScenario.fromJson(_map(j['scenario'])),
+        totals: QuakeTotals.fromJson(_map(j['totals'])),
+        neighborhoods: _list(j['neighborhoods']).map((e) => QuakeHood.fromJson(_map(e))).toList(),
+        roads: {
+          for (final e in _list(j['roads']))
+            '${_map(e)['id']}': QuakeRoad(
+              mmi: _num(_map(e)['mmi']),
+              risk: '${_map(e)['risk'] ?? 'LOW'}',
+              reason: '${_map(e)['reason'] ?? ''}',
+            ),
+        },
+        assemblyPoints: _list(j['assemblyPoints']).map((e) => QuakeAssembly.fromJson(_map(e))).toList(),
+        priorities: _strings(j['priorities']),
+        notes: _strings(j['notes']),
+      );
+}
+
+class QuakeScenario {
+  const QuakeScenario({required this.preset, required this.label, required this.epicenter, required this.magnitude,
+      required this.depthKm, required this.localHour, required this.cityCenterMmi, required this.cityCenterRoman});
+
+  final String preset, label, cityCenterRoman;
+  final LatLng epicenter;
+  final double magnitude, depthKm, cityCenterMmi;
+  final int localHour;
+
+  factory QuakeScenario.fromJson(Map<String, dynamic> j) => QuakeScenario(
+        preset: '${j['preset'] ?? ''}',
+        label: '${j['label'] ?? ''}',
+        epicenter: LatLng(_num(j['lat']), _num(j['lng'])),
+        magnitude: _num(j['magnitude']),
+        depthKm: _num(j['depthKm']),
+        localHour: _int(j['localHour']),
+        cityCenterMmi: _num(j['cityCenterMmi']),
+        cityCenterRoman: '${j['cityCenterRoman'] ?? ''}',
+      );
+}
+
+class QuakeTotals {
+  const QuakeTotals({this.population = 0, this.trapped = 0, this.injured = 0, this.needShelter = 0,
+      this.severeNeighborhoods = 0, this.roadsHighRisk = 0, this.shelterCapacity = 0, this.shelterGap = 0});
+
+  final int population, trapped, injured, needShelter, severeNeighborhoods, roadsHighRisk, shelterCapacity, shelterGap;
+
+  factory QuakeTotals.fromJson(Map<String, dynamic> j) => QuakeTotals(
+        population: _int(j['population']),
+        trapped: _int(j['trapped']),
+        injured: _int(j['injured']),
+        needShelter: _int(j['needShelter']),
+        severeNeighborhoods: _int(j['severeNeighborhoods']),
+        roadsHighRisk: _int(j['roadsHighRisk']),
+        shelterCapacity: _int(j['shelterCapacity']),
+        shelterGap: _int(j['shelterGap']),
+      );
+}
+
+class QuakeHood {
+  const QuakeHood({required this.id, required this.name, required this.population, required this.mmi,
+      required this.mmiRoman, required this.distanceKm, required this.heavyDamageShare,
+      required this.moderateDamageShare, required this.trapped, required this.injured, required this.needShelter,
+      this.assignedAssembly, required this.severity, required this.rank});
+
+  final String id, name, mmiRoman, severity;
+  final int population, trapped, injured, needShelter, rank;
+  final double mmi, distanceKm, heavyDamageShare, moderateDamageShare;
+  final String? assignedAssembly;
+
+  factory QuakeHood.fromJson(Map<String, dynamic> j) => QuakeHood(
+        id: '${j['id']}',
+        name: '${j['name'] ?? ''}',
+        population: _int(j['population']),
+        mmi: _num(j['mmi']),
+        mmiRoman: '${j['mmiRoman'] ?? ''}',
+        distanceKm: _num(j['distanceKm']),
+        heavyDamageShare: _num(j['heavyDamageShare']),
+        moderateDamageShare: _num(j['moderateDamageShare']),
+        trapped: _int(j['trapped']),
+        injured: _int(j['injured']),
+        needShelter: _int(j['needShelter']),
+        assignedAssembly: j['assignedAssembly'] as String?,
+        severity: '${j['severity'] ?? 'LOW'}',
+        rank: _int(j['rank']),
+      );
+}
+
+class QuakeRoad {
+  const QuakeRoad({required this.mmi, required this.risk, required this.reason});
+
+  final double mmi;
+  final String risk, reason;
+}
+
+class QuakeAssembly {
+  const QuakeAssembly({required this.name, required this.point, this.capacity, required this.demand, this.loadRatio});
+
+  final String name;
+  final LatLng point;
+  final int? capacity;
+  final int demand;
+  final double? loadRatio;
+
+  factory QuakeAssembly.fromJson(Map<String, dynamic> j) => QuakeAssembly(
+        name: '${j['name'] ?? ''}',
+        point: LatLng(_num(j['lat']), _num(j['lng'])),
+        capacity: _numOrNull(j['capacity'])?.round(),
+        demand: _int(j['demand']),
+        loadRatio: _numOrNull(j['loadRatio']),
+      );
+}
+
+/// Hazır senaryolar (sunucudaki `QuakeSimulation.PRESETS` ile aynı kimlikler).
+class QuakePreset {
+  const QuakePreset(this.id, this.label, this.magnitude, this.depthKm, this.localHour, this.epicenter);
+
+  final String id, label;
+  final double magnitude, depthKm;
+  final int localHour;
+  final LatLng epicenter;
+
+  static const all = [
+    QuakePreset('ERZINCAN_1992', '1992 Erzincan (Ms 6.8)', 6.8, 10, 19, LatLng(39.71, 39.63)),
+    QuakePreset('NAF_72_NIGHT', 'Şehrin altında M7.2, gece', 7.2, 12, 3, LatLng(39.745, 39.50)),
+    QuakePreset('MODERATE_58', 'Batıda M5.8, gündüz', 5.8, 8, 14, LatLng(39.78, 39.30)),
+  ];
+}

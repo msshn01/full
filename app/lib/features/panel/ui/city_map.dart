@@ -106,6 +106,7 @@ class CityMap extends StatefulWidget {
     this.onLineTap,
     this.onAreaTap,
     this.onEmptyTap,
+    this.onPointTap,
   });
 
   final List<MapPin> pins;
@@ -119,6 +120,9 @@ class CityMap extends StatefulWidget {
   final ValueChanged<String>? onLineTap;
   final ValueChanged<String>? onAreaTap;
   final VoidCallback? onEmptyTap;
+
+  /// Verilirse her tıklama yalnızca buna gider (ör. haritadan nokta seçme modu).
+  final ValueChanged<LatLng>? onPointTap;
 
   static const erzincan = LatLng(39.7500, 39.4920);
 
@@ -231,6 +235,10 @@ class _CityMapState extends State<CityMap> {
   }
 
   void _handleTap(LatLng p) {
+    if (widget.onPointTap != null) {
+      widget.onPointTap!(p);
+      return;
+    }
     if (widget.onLineTap != null && widget.lines.isNotEmpty) {
       double zoom;
       try {

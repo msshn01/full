@@ -8,6 +8,7 @@ import '../data/twin_models.dart';
 import '../ui/city_map.dart';
 import '../ui/tokens.dart';
 import '../ui/widgets.dart';
+import 'twin_quake.dart';
 
 /// Yol katmanında ne gösterilsin.
 enum _RoadLayer { condition, traffic }
@@ -41,6 +42,9 @@ class _TwinPageState extends State<TwinPage> {
   bool _showAreas = true;
   bool _showPins = true;
   _Selection? _selected;
+
+  /// false: canlı ikiz, true: deprem senaryosu.
+  bool _quakeMode = false;
 
   @override
   void initState() {
@@ -90,18 +94,31 @@ class _TwinPageState extends State<TwinPage> {
 
     final header = PageHeader(
       title: 'Dijital ikiz',
-      subtitle: 'Erzincan\'ın anlık durumu: yollar, trafik, mahalle riski. Her renk tıklanınca gerekçesini gösterir.',
+      subtitle: _quakeMode
+          ? 'Deprem olursa şehir ne durumda olur? Şiddet, hasar, enkaz riski, barınma ihtiyacı ve öncelikler.'
+          : 'Erzincan\'ın anlık durumu: yollar, trafik, mahalle riski. Her renk tıklanınca gerekçesini gösterir.',
       actions: [
-        if (_updated != null)
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('Canlı'), icon: Icon(Icons.sensors, size: 16)),
+            ButtonSegment(value: true, label: Text('Deprem senaryosu'), icon: Icon(Icons.vibration, size: 16)),
+          ],
+          selected: {_quakeMode},
+          showSelectedIcon: false,
+          onSelectionChanged: (s) => setState(() => _quakeMode = s.first),
+        ),
+        const SizedBox(width: 12),
+        if (_updated != null && !_quakeMode)
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Text('Güncellendi ${formatTime(_updated!)}', style: const TextStyle(fontSize: 12, color: Pt.ink3)),
           ),
-        OutlinedButton.icon(
-          onPressed: _load,
-          icon: const Icon(Icons.refresh, size: 17),
-          label: const Text('Yenile'),
-        ),
+        if (!_quakeMode)
+          OutlinedButton.icon(
+            onPressed: _load,
+            icon: const Icon(Icons.refresh, size: 17),
+            label: const Text('Yenile'),
+          ),
       ],
     );
 
@@ -121,6 +138,17 @@ class _TwinPageState extends State<TwinPage> {
               ),
             ),
           ),
+        ],
+      );
+    }
+
+    if (_quakeMode) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          const SizedBox(height: Pt.gap),
+          Expanded(child: QuakeView(twin: twin, client: _client)),
         ],
       );
     }
