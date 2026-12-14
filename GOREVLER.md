@@ -27,25 +27,26 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 
 **Arayüz kabuğu**
 - [x] P0 — Mobil uygulama altyapısı: Capacitor ile Android (APK) — `npm run android:apk`
-- [ ] P0 — Mobil görünümlü uygulama kabuğu, alt menü: Ana Sayfa · Asistan · Bildir · Acil
-- [ ] P0 — Tema ve tasarım sistemi (renkler, kart bileşeni, tipografi). Kriz modunda kırmızı tema.
-- [ ] P1 — Bildirim/uyarı banner'ı (`announcements` koleksiyonundan)
+- [x] P0 — Flutter mobil uygulama (`mobile/`), Android'de çalışıyor
+- [x] P0 — Mobil görünümlü uygulama kabuğu, alt menü: Ana Sayfa · Asistan · Bildir · Acil
+- [x] P0 — Tema ve tasarım sistemi (renkler, kart bileşeni, tipografi). Kriz modunda kırmızı tema. + Yazı boyutu ayarı (Normal/Büyük/Çok büyük)
+- [x] P1 — Bildirim/uyarı banner'ı (`announcements` yapısıyla; Firebase gelene kadar seed)
 
 **Ana sayfa kartları**
-- [ ] P0 — Hava durumu: anlık, saatlik ve 7 günlük tahmin (Open-Meteo)
-- [ ] P0 — Buzlanma/kar uyarısı (sıcaklık + yağışa göre kural)
-- [ ] P0 — Son depremler (AFAD/Kandilli; olmazsa seed)
-- [ ] P1 — Hava kalitesi / PM2.5 (Open-Meteo Air Quality)
-- [ ] P1 — Su, elektrik ve doğalgaz kesintileri (seed)
-- [ ] P1 — Nöbetçi eczaneler (seed veya API)
-- [ ] P1 — Haberler ve belediye duyuruları (RSS veya seed)
-- [ ] P1 — Yol durumu: Sakaltutan, Kızıldağ, Kemah yolu (seed)
-- [ ] P2 — Etkinlikler, pazar günleri
-- [ ] P2 — Namaz vakitleri
+- [x] P0 — Hava durumu: anlık, saatlik ve 7 günlük tahmin (Open-Meteo)
+- [x] P0 — Buzlanma/kar uyarısı (sıcaklık + yağışa göre kural)
+- [x] P0 — Son depremler (AFAD/Kandilli; olmazsa seed)
+- [x] P1 — Hava kalitesi / PM2.5 (Open-Meteo Air Quality)
+- [x] P1 — Su, elektrik ve doğalgaz kesintileri (seed)
+- [x] P1 — Nöbetçi eczaneler (seed veya API)
+- [x] P1 — Haberler ve belediye duyuruları (RSS veya seed)
+- [x] P1 — Yol durumu: Sakaltutan, Kızıldağ, Kemah yolu (seed)
+- [x] P2 — Etkinlikler, pazar günleri
+- [x] P2 — Namaz vakitleri
 - [ ] P2 — Toplu taşıma saatleri
 
 **Asistan için veri fonksiyonları**
-- [ ] P0 — `src/lib/data/` altındaki fonksiyonlar saf olacak, JSON döndürecek; asistan bunları araç olarak kullanacak:
+- [x] P0 — `src/lib/data/` altındaki fonksiyonlar saf olacak, JSON döndürecek; asistan bunları araç olarak kullanacak (Flutter'da: `mobile/lib/data/tools.dart`, + `getAnnouncements`, `getPrayerTimes`):
   - `getWeather`
   - `getAirQuality`
   - `getEarthquakes`
