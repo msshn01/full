@@ -1,0 +1,22 @@
+# LILYGO T3 V1.6.1 (ESP32)
+CONFIG_IDF_TARGET="esp32"
+
+# Bluetooth: NimBLE. Kart hem telefonlara bağlantı verir (peripheral) hem de
+# telefonların "buradayım" yayınlarını dinler (observer).
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+# Bir karta aynı anda en fazla 4 telefon (config.h -> MAX_PHONES ile aynı olmalı)
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=4
+CONFIG_BTDM_CTRL_BLE_MAX_CONN=4
+CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y
+
+# Ana döngü tüm işi yapıyor; yığını geniş tut
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# Bölümler: 128 KB kalıcı bellek (kayıtlar) + 1,6 MB uygulama (Bluetooth + Wi-Fi). 2 MB flash'a sığar.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_ESPTOOLPY_FLASHSIZE_2MB=y
