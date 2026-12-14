@@ -155,6 +155,8 @@ void chat_send_from_phone(phone_t *ph, uint32_t dst, const uint8_t *hint_card,
 // ---------------------------------------------------------------- emergency.c
 typedef struct {
     bool     used;
+    // used ile person arasındaki dolgu baytında: yapının boyutu değişmez, kalıcı bellekteki eski kayıtlar okunmaya devam eder
+    uint8_t  safe_version;               // bu kartın kabul ettiği en son GÜVENDE'nin sürümü (0 = hiç)
     uint32_t person;                     // 0 = kişi kimliği bilinmiyor (sadece TC kodu var)
     uint8_t  status;
     uint8_t  version;

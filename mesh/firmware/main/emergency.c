@@ -194,6 +194,7 @@ static record_t *apply_rec_body(uint32_t person, const uint8_t *body, int len, u
     }
     r->status = b->status;
     r->version = b->version;
+    if (b->status == ST_GUVENDE && b->version > r->safe_version) r->safe_version = b->version;
     r->by_role = BY_KISI;
     r->tc = tc;
     memcpy(r->close_hash, b->close_hash, 4);
@@ -306,9 +307,12 @@ static record_t *apply_durum(uint32_t person, const durum_body_t *d, uint8_t hop
             // (ör. SOS'u hiç duymamış uzak bir toplanma kartı sürüm 1 yollar, ağda sürüm 3 vardır).
             // İmzalı GÜVENDE yine de kazanır. Tek istisna: SOS'u bu paketi çıkaran kartın kendisinde
             // verilmişse o kart son sürümü biliyordu, yani SOS GÜVENDE'den SONRA verildi: ezilmez.
+            // İkinci istisna: bu kart bu sürümde (ya da daha yenisinde) bir GÜVENDE'yi zaten işlemişse
+            // gelen paket onun gecikmiş kopyası / tekrarıdır; kişi sonradan yeniden SOS vermiştir: ezilmez.
             bool signed_safe = d->status == ST_GUVENDE && (d->by_role == BY_TOPLANMA || d->by_role == BY_YETKILI);
             bool sos_from_signer = src_card && card_eq(r->origin_card, src_card);
-            if (!(signed_safe && status_active(r->status) && !sos_from_signer)) return NULL;
+            bool stale_safe = r->safe_version != 0 && d->version <= r->safe_version;
+            if (!(signed_safe && status_active(r->status) && !sos_from_signer && !stale_safe)) return NULL;
             version = r->version;                // sürümü koru: eski SOS tekrarları geri çeviremesin
             if (upgraded) *upgraded = true;
         }
@@ -319,6 +323,7 @@ static record_t *apply_durum(uint32_t person, const durum_body_t *d, uint8_t hop
     }
     r->status = d->status;
     r->version = version;
+    if (d->status == ST_GUVENDE && version > r->safe_version) r->safe_version = version;
     r->by_role = d->by_role;
     if (r->tc == TC_NONE) r->tc = tc;
     r->hops = hops;
@@ -361,6 +366,7 @@ static void records_load(void)
         nvs_get_blob(h, "recs", s_recs, &len);
         int n = (int)(len / sizeof(record_t));
         for (int i = 0; i < n; i++) {
+            s_recs[i].safe_version = 0;      // eski sürümün kaydında bu bayt dolguydu: güvenli varsayılan
             s_recs[i].updated_s = 0;         // kartın saati yeniden başladı
             s_recs[i].last_sync_s = 0;
             s_recs[i].order = ++s_rec_order;
