@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../data/air_quality.dart';
 import '../../data/earthquakes.dart';
 import '../../data/weather.dart';
 import '../../utils/tr_format.dart';
+import 'air_quality_card.dart';
 import 'earthquake_card.dart';
 import 'weather_card.dart';
 
@@ -19,6 +21,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late Future<WeatherData> _weather;
   late Future<EarthquakeData> _quakes;
+  late Future<AirQualityData> _air;
 
   @override
   void initState() {
@@ -29,11 +32,12 @@ class _HomePageState extends State<HomePage> {
   void _load({bool force = false}) {
     _weather = getWeather(forceRefresh: force);
     _quakes = getEarthquakes(forceRefresh: force);
+    _air = getAirQuality(forceRefresh: force);
   }
 
   Future<void> _refresh() async {
     setState(() => _load(force: true));
-    await Future.wait<Object>([_weather, _quakes]);
+    await Future.wait<Object>([_weather, _quakes, _air]);
   }
 
   @override
@@ -54,6 +58,11 @@ class _HomePageState extends State<HomePage> {
           WeatherWarnings(future: _weather),
           WeatherCard(
             future: _weather,
+            onRetry: () => setState(() => _load(force: true)),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AirQualityCard(
+            future: _air,
             onRetry: () => setState(() => _load(force: true)),
           ),
           const SizedBox(height: AppSpacing.md),
