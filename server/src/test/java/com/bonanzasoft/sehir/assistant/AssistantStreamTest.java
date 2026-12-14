@@ -35,7 +35,7 @@ class AssistantStreamTest {
                     List.of(new Source("Deprem rehberi", null, "14.12.2026")),
                     List.of(new Action("CALL", "112'yi ara", Map.of("number", "112"))), "NORMAL", false);
         });
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(new AssistantController(service)).build();
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new AssistantController(service, mock(com.bonanzasoft.sehir.assistant.llm.ChatModels.class))).build();
 
         MvcResult started = mvc.perform(post("/api/assistant/chat/stream")
                         .contentType(MediaType.APPLICATION_JSON)

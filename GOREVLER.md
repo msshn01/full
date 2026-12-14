@@ -155,7 +155,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [ ] P2 — RAG 4c: Açılışta ve sunucu açıkken günlük otomatik güncelleme: RSS ve resmi web kaynakları, sadece değişen içerik yeniden işlenir
 - [x] P1 — `GET /api/daily/briefing`: Günaydın özeti
 - [x] P1 — Sohbetten ihbar: `createReportDraft` aracı + onay butonu (`actions[]`)
-- [ ] P2 — Yerel model (Ollama + Gemma), KVKK seçeneği olarak
+- [x] P2 — Yerel model (Ollama + Qwen2.5 3B; Gemma araç çağırmayı desteklemiyor), KVKK seçeneği olarak. Asistan ekranında Gemini / Yerel model seçici
 - [x] P2 — Streaming cevap (SSE) _(sesli soru yapılmadı)_
 
 **Web paneli (Flutter web, `main_panel.dart` + `features/panel/`)**

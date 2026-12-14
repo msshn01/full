@@ -111,6 +111,7 @@ _TODO_
 - **Yapay zekâ araçları (geliştirme):** Claude (Anthropic) — planlama, proje iskeleti ve kod yardımı
 - **Spring Initializr** — sunucu proje iskeleti
 - **Google Gemini API** — LLM asistan, yedek sınıflandırma
+- **Ollama** (ollama.com) + **Qwen2.5 3B** (Alibaba, Apache 2.0) — yerel dil modeli: asistan ekranında "Yerel model" seçilince veri laptoptan çıkmaz (KVKK seçeneği)
 - **Open-Meteo** — hava durumu / hava kalitesi
 - **OpenStreetMap** — harita karoları; dijital ikizdeki yol ve mahalle verisi Overpass API ile OSM'den indirildi (© OpenStreetMap katkıcıları, ODbL). Mahalle sınırları OSM merkez noktalarından yaklaşık olarak üretildi, nüfuslar tahminidir (`server/tools/twin/README.md`).
 - **Open-Meteo** — dijital ikizde yol durumu için zemin sıcaklığı, yağış ve kar
