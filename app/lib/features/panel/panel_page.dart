@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/city_mode_service.dart';
 import 'data/panel_controller.dart';
@@ -27,8 +28,29 @@ enum PanelSection {
 
 /// Sayfalar arası geçiş (ör. genel bakıştaki bir ihbara tıklayınca İhbarlar sayfasında açılır).
 class PanelNav extends ChangeNotifier {
+  PanelNav() {
+    SharedPreferences.getInstance().then((p) {
+      final v = p.getBool(_collapsedKey);
+      if (v != null && v != sidebarCollapsed) {
+        sidebarCollapsed = v;
+        notifyListeners();
+      }
+    }).catchError((_) {});
+  }
+
+  static const _collapsedKey = 'panel.sidebarCollapsed';
+
   PanelSection section = PanelSection.overview;
   int? selectedReportId;
+
+  /// Sol menü kapalıysa sadece simgeler görünür.
+  bool sidebarCollapsed = false;
+
+  void toggleSidebar() {
+    sidebarCollapsed = !sidebarCollapsed;
+    notifyListeners();
+    SharedPreferences.getInstance().then((p) => p.setBool(_collapsedKey, sidebarCollapsed)).catchError((_) => false);
+  }
 
   void go(PanelSection s, {int? reportId}) {
     section = s;
@@ -116,100 +138,191 @@ class _Shell extends StatelessWidget {
 class _Sidebar extends StatelessWidget {
   const _Sidebar();
 
+  static const expandedWidth = 236.0;
+  static const collapsedWidth = 68.0;
+
   @override
   Widget build(BuildContext context) {
     final nav = context.watch<PanelNav>();
     final data = context.watch<PanelController>();
     final crisis = context.watch<CityModeService>().isCrisis;
-    return Container(
-      width: 236,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      width: nav.sidebarCollapsed ? collapsedWidth : expandedWidth,
       color: Pt.side,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 26),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(color: Pt.accent, borderRadius: BorderRadius.circular(8)),
-                  alignment: Alignment.center,
-                  child:
-                      const Text('E', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
+      child: ClipRect(
+        child: LayoutBuilder(builder: (context, c) {
+          // Animasyon sırasında taşma olmasın: dar alanda simge düzenine geç.
+          final compact = c.maxWidth < 160;
+          final serverColor = data.serverReachable ? const Color(0xFF3FB27F) : const Color(0xFFE5484D);
+          final serverText = data.serverReachable ? 'Sunucu bağlı' : 'Sunucuya ulaşılamıyor';
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: compact ? const EdgeInsets.fromLTRB(0, 22, 0, 26) : const EdgeInsets.fromLTRB(20, 22, 20, 26),
+                child: Row(
+                  mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(color: Pt.accent, borderRadius: BorderRadius.circular(8)),
+                      alignment: Alignment.center,
+                      child: const Text('E',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
+                    ),
+                    if (!compact) ...[
+                      const SizedBox(width: 11),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Erzincan',
+                                maxLines: 1,
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
+                            SizedBox(height: 1),
+                            Text('Belediye · AFAD paneli',
+                                maxLines: 1, style: TextStyle(color: Pt.sideText, fontSize: 11.5)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: 11),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              if (compact)
+                const Padding(padding: EdgeInsets.fromLTRB(18, 0, 18, 8), child: Divider(color: Color(0xFF2A2E36)))
+              else
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text('YÖNETİM',
+                      maxLines: 1, style: TextStyle(color: Color(0xFF6E7178), fontSize: 10.5, letterSpacing: 1.1)),
+                ),
+              for (final s in PanelSection.values)
+                _NavItem(
+                  section: s,
+                  compact: compact,
+                  selected: nav.section == s,
+                  badge: switch (s) {
+                    PanelSection.reports => data.openReports.length,
+                    _ => null,
+                  },
+                  alert: s == PanelSection.crisis && crisis,
+                  onTap: () => nav.go(s),
+                ),
+              const Spacer(),
+              if (compact)
+                Tooltip(
+                  message: '$serverText · Son güncelleme ${formatTime(data.lastUpdated)}',
+                  child: Container(
+                    margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    height: 40,
+                    decoration: BoxDecoration(color: Pt.sideHover, borderRadius: BorderRadius.circular(8)),
+                    alignment: Alignment.center,
+                    child: Container(
+                        width: 8, height: 8, decoration: BoxDecoration(color: serverColor, shape: BoxShape.circle)),
+                  ),
+                )
+              else
+                Container(
+                  margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: Pt.sideHover, borderRadius: BorderRadius.circular(8)),
+                  child: Row(
                     children: [
-                      Text('Erzincan',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
-                      SizedBox(height: 1),
-                      Text('Belediye · AFAD paneli', style: TextStyle(color: Pt.sideText, fontSize: 11.5)),
+                      Container(
+                          width: 8, height: 8, decoration: BoxDecoration(color: serverColor, shape: BoxShape.circle)),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(serverText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style:
+                                    const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500)),
+                            Text('Son güncelleme ${formatTime(data.lastUpdated)}',
+                                maxLines: 1, style: const TextStyle(color: Pt.sideText, fontSize: 11)),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              _CollapseButton(compact: compact, onTap: nav.toggleSidebar),
+            ],
+          );
+        }),
+      ),
+    );
+  }
+}
+
+/// Menünün en altındaki aç/kapa düğmesi.
+class _CollapseButton extends StatefulWidget {
+  const _CollapseButton({required this.compact, required this.onTap});
+
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  State<_CollapseButton> createState() => _CollapseButtonState();
+}
+
+class _CollapseButtonState extends State<_CollapseButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Icon(
+      widget.compact ? Icons.keyboard_double_arrow_right : Icons.keyboard_double_arrow_left,
+      size: 18,
+      color: _hover ? Colors.white : Pt.sideText,
+    );
+    return Tooltip(
+      message: widget.compact ? 'Menüyü aç' : 'Menüyü daralt',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: Container(
+            height: 44,
+            decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF2A2E36)))),
+            padding: EdgeInsets.symmetric(horizontal: widget.compact ? 0 : 20),
+            alignment: widget.compact ? Alignment.center : Alignment.centerLeft,
+            child: widget.compact
+                ? icon
+                : Row(children: [
+                    icon,
+                    const SizedBox(width: 10),
+                    Text('Daralt',
+                        maxLines: 1, style: TextStyle(color: _hover ? Colors.white : Pt.sideText, fontSize: 13)),
+                  ]),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text('YÖNETİM', style: TextStyle(color: Color(0xFF6E7178), fontSize: 10.5, letterSpacing: 1.1)),
-          ),
-          for (final s in PanelSection.values)
-            _NavItem(
-              section: s,
-              selected: nav.section == s,
-              badge: switch (s) {
-                PanelSection.reports => data.openReports.length,
-                _ => null,
-              },
-              alert: s == PanelSection.crisis && crisis,
-              onTap: () => nav.go(s),
-            ),
-          const Spacer(),
-          Container(
-            margin: const EdgeInsets.all(12),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Pt.sideHover, borderRadius: BorderRadius.circular(8)),
-            child: Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: data.serverReachable ? const Color(0xFF3FB27F) : const Color(0xFFE5484D),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(data.serverReachable ? 'Sunucu bağlı' : 'Sunucuya ulaşılamıyor',
-                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500)),
-                      Text('Son güncelleme ${formatTime(data.lastUpdated)}',
-                          style: const TextStyle(color: Pt.sideText, fontSize: 11)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
 class _NavItem extends StatefulWidget {
-  const _NavItem({required this.section, required this.selected, required this.onTap, this.badge, this.alert = false});
+  const _NavItem({
+    required this.section,
+    required this.selected,
+    required this.onTap,
+    this.compact = false,
+    this.badge,
+    this.alert = false,
+  });
 
   final PanelSection section;
   final bool selected;
+  final bool compact;
   final VoidCallback onTap;
   final int? badge;
   final bool alert;
@@ -224,7 +337,58 @@ class _NavItemState extends State<_NavItem> {
   @override
   Widget build(BuildContext context) {
     final sel = widget.selected;
-    return MouseRegion(
+    final color = sel ? Colors.white : Pt.sideText;
+    final hasBadge = widget.badge != null && widget.badge! > 0;
+
+    final Widget content;
+    if (widget.compact) {
+      content = SizedBox(
+        height: 22,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Icon(widget.section.icon, size: 20, color: color),
+            if (widget.alert || hasBadge)
+              Positioned(
+                top: -3,
+                right: 8,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: widget.alert ? Pt.danger : const Color(0xFF6B9BD1),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Pt.side, width: 1.5),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    } else {
+      content = Row(
+        children: [
+          Icon(widget.section.icon, size: 18, color: color),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Text(
+              widget.section.label,
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              softWrap: false,
+              style: TextStyle(color: color, fontSize: 13.5, fontWeight: sel ? FontWeight.w600 : FontWeight.w500),
+            ),
+          ),
+          if (widget.alert)
+            const Pill(label: 'AKTİF', color: Colors.white, background: Pt.danger)
+          else if (hasBadge)
+            Text('${widget.badge}', style: const TextStyle(color: Pt.sideText, fontSize: 12, fontFeatures: Pt.tabular)),
+        ],
+      );
+    }
+
+    Widget item = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
@@ -232,35 +396,23 @@ class _NavItemState extends State<_NavItem> {
         onTap: widget.onTap,
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          padding: EdgeInsets.symmetric(horizontal: widget.compact ? 0 : 10, vertical: 9),
           decoration: BoxDecoration(
             color: sel ? const Color(0xFF2A2E36) : (_hover ? Pt.sideHover : Colors.transparent),
             borderRadius: BorderRadius.circular(7),
           ),
-          child: Row(
-            children: [
-              Icon(widget.section.icon, size: 18, color: sel ? Colors.white : Pt.sideText),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Text(
-                  widget.section.label,
-                  style: TextStyle(
-                    color: sel ? Colors.white : Pt.sideText,
-                    fontSize: 13.5,
-                    fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
-                  ),
-                ),
-              ),
-              if (widget.alert)
-                const Pill(label: 'AKTİF', color: Colors.white, background: Pt.danger)
-              else if (widget.badge != null && widget.badge! > 0)
-                Text('${widget.badge}',
-                    style: const TextStyle(color: Pt.sideText, fontSize: 12, fontFeatures: Pt.tabular)),
-            ],
-          ),
+          child: content,
         ),
       ),
     );
+    if (widget.compact) {
+      final extra = widget.alert ? ' · KRİZ AKTİF' : (hasBadge ? ' · ${widget.badge} açık' : '');
+      item = Tooltip(
+        message: '${widget.section.label}$extra',
+        child: item,
+      );
+    }
+    return item;
   }
 }
 
