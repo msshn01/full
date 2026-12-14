@@ -117,6 +117,8 @@ _TODO_
 - **Open-Meteo** — dijital ikizde yol durumu için zemin sıcaklığı, yağış ve kar
 - **Deprem senaryosu modeli** — şiddet: Bakun, W. H. ve Wentworth, C. M. (1997), *Estimating earthquake location and magnitude from seismic intensity data*, BSSA 87(6); hasar ve insan etkisi oranları ekibin kaba kabulüdür (bilimsel tahmin değildir). 1992 Erzincan depremi bilgileri (13 Mart 1992, Ms 6.8, şehirde IX şiddet) genel kaynaklardan; merkez üssü yaklaşıktır.
 - **H2 Database** — testler ve Supabase'siz yerel demo sunucusu
+- **Triyaj eğitim verisi** — sentetik; Gemini ve Claude ile üretildi. Üslup için Şikayetvar'daki herkese açık şikayetler incelendi, metinleri eğitimde kullanılmadı. Ayrıntı: `triage/data/README.md`
+- **Triyaj dil modeli** — `intfloat/multilingual-e5-base` (Hugging Face, MIT lisansı). Cümle vektörleri için hazır kullanıldı, üstündeki sınıflandırıcıyı biz eğittik. Kütüphaneler: scikit-learn, sentence-transformers, FastAPI
 - **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
 - **Mobil uygulama (`mobile/`):** Flutter, Dart paketleri (shared_preferences, http, http_parser, url_launcher, xml, flutter_localizations, geolocator: telefon konumu, flutter_map ve latlong2: Erzincan ulaşım haritası), Material Icons
 - **Open-Meteo Air Quality** — hava kalitesi
@@ -125,5 +127,4 @@ _TODO_
 - **Haberler.com Erzincan RSS** — ana sayfadaki fotoğraflı, kayan haber şeridi
 - **Google Haberler RSS** — Erzincan haber başlıkları (yedek kaynak)
 - **e-Devlet TİTCK nöbetçi eczane sorgulama** — resmî liste bağlantısı
-- _TODO: Kandilli, eğitim verisi kaynağı…_
-- _(eski TODO) AFAD/Kandilli, RSS kaynakları, eğitim verisi kaynağı…_
+- _TODO: Kandilli…_

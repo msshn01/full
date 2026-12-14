@@ -60,7 +60,9 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 **Şu an:**
 
 **Log:**
--
+- 14 Aralık: Triyaj verisine gerçek şikayet üslubunda 1817 örnek eklendi (kategori başına en az 100), model yeniden eğitildi. eval.csv %96,7, çapraz doğrulama %83,3.
+- 15:40 — Triyaja anlam modeli eklendi (kurulum: `python -m model.hibrit`, ~1,1 GB), çapraz doğrulama %90,3. Yeni kategori `CEVRE_DUZENI` (kaldırım işgali, Zabıta): Flutter ve Spring kategori listelerine de eklenmeli.
+- 14:30 — Triyaj aciliyet kuralları düzeltildi: ifadeler artık kelime başından aranıyor ("bakımsız" → "akım", "kanalizasyon" → "kan" yanlış eşleşmeleri giderildi), Türkçe karaktersiz yazım da tanınıyor. Testler: `triage/tests/test_rules.py`.
 
 **Diğerlerine hazır olanlar:**
 -

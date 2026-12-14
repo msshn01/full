@@ -16,6 +16,8 @@ from typing import Literal
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
+from model.kategoriler import moda_uygun
+
 from .rules import DEPARTMENTS, rule_category, rule_urgency
 
 MODEL_PATH = Path(__file__).resolve().parent.parent / "model" / "triage_model.joblib"
@@ -44,7 +46,9 @@ def _load_model():
         return None
     import joblib  # sadece model varsa gerekir
 
-    return joblib.load(MODEL_PATH)
+    model = joblib.load(MODEL_PATH)
+    model.predict_proba(["ısınma"])  # dil modeli açılışta yüklensin, ilk ihbar beklemesin
+    return model
 
 
 _model = _load_model()
@@ -60,12 +64,13 @@ def triage(req: TriageRequest) -> TriageResponse:
     reasons: list[str] = []
 
     if _model is not None:
-        # TODO(İzzet): model sınıflarının kategori listesiyle aynı olduğundan emin ol.
         probs = _model.predict_proba([req.text])[0]
-        best = int(probs.argmax())
-        category = str(_model.classes_[best])
-        confidence = float(probs[best])
-        reasons.append(f"Model tahmini: {category} (%{confidence * 100:.0f})")
+        # Moda uymayan kategorileri ele (NORMAL modda ENKAZ seçilmesin, tersi de)
+        uygun = [(float(p), str(c)) for p, c in zip(probs, _model.classes_) if moda_uygun(str(c), req.mode)]
+        toplam = sum(p for p, _ in uygun) or 1.0
+        confidence, category = max(uygun)
+        confidence /= toplam
+        reasons.append(f"Model tahmini: {category} (%{confidence * 100:.0f} güven)")
     else:
         category, confidence, rule_reasons = rule_category(req.text, req.mode)
         reasons.extend(rule_reasons)
