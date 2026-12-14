@@ -1,3 +1,3 @@
-# sehir_asistan
+# CanMobil
 
-ŞehirAsistan Erzincan mobil uygulaması
+CanMobil — Erzincan şehir uygulaması (Flutter). Paket adı: `sehir_asistan`.

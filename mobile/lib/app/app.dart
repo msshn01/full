@@ -29,7 +29,7 @@ class SehirAsistanApp extends StatelessWidget {
       child: ListenableBuilder(
         listenable: state,
         builder: (context, _) => MaterialApp(
-          title: 'ŞehirAsistan',
+          title: 'CanMobil',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.build(state.cityMode),
           locale: const Locale('tr', 'TR'),

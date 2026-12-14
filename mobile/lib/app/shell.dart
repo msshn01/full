@@ -54,7 +54,7 @@ class _AppShellState extends State<AppShell> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('ŞehirAsistan'),
+            const Text('CanMobil'),
             Text(
               state.isCrisis ? 'Erzincan · KRİZ MODU' : 'Erzincan',
               style: text.bodySmall?.copyWith(

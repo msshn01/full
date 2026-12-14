@@ -1,11 +1,11 @@
 {
-    "name": "sehir_asistan",
-    "short_name": "sehir_asistan",
+    "name": "CanMobil",
+    "short_name": "CanMobil",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "ŞehirAsistan Erzincan mobil uygulaması",
+    "description": "CanMobil — Erzincan şehir uygulaması",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
