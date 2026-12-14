@@ -72,4 +72,5 @@ _TODO_
 - **Google Gemini API** — LLM asistan, yedek sınıflandırma
 - **Open-Meteo** — hava durumu / hava kalitesi
 - **OpenStreetMap** — harita
-- _TODO: AFAD/Kandilli, RSS kaynakları, RAG dokümanları, eğitim verisi kaynağı…_
+- **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
+- _TODO: AFAD/Kandilli, RSS kaynakları, eğitim verisi kaynağı…_
