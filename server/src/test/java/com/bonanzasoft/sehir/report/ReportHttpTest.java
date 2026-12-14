@@ -76,8 +76,8 @@ class ReportHttpTest {
 
     @Test
     void createListAndTrack() throws Exception {
-        String data = "{\"type\":\"IHBAR\",\"description\":\"Yolda büyük çukur var, şişe döküldü\",\"lat\":39.74805,"
-                + "\"lng\":39.50972,\"urgency\":5,\"bilinmeyen\":1}";
+        String data = "{\"type\":\"IHBAR\",\"description\":\"Yolda büyük çukur var, şişe döküldü\",\"lat\":39.76210,"
+                + "\"lng\":39.47630,\"urgency\":5,\"bilinmeyen\":1}";
         HttpResponse<String> res = create(data, true, PNG, "cihaz-1");
         assertThat(res.statusCode()).isEqualTo(201);
         JsonNode r = MAPPER.readTree(res.body());
@@ -108,7 +108,7 @@ class ReportHttpTest {
         assertThat(get("/api/reports", null, "test-key").size()).isGreaterThan(10);
 
         // Yakındakiler: mesafeye göre sıralı, uzaktan boş
-        assertThat(get("/api/reports?near=39.74805,39.50972&radius=50", null, null).findValuesAsString("id"))
+        assertThat(get("/api/reports?near=39.76210,39.47630&radius=50", null, null).findValuesAsString("id"))
                 .contains(String.valueOf(id));
         assertThat(get("/api/reports?near=41.0,29.0", null, null).size()).isZero();
 
@@ -123,6 +123,61 @@ class ReportHttpTest {
         assertThat(status(999999, "RESOLVED", "test-key").statusCode()).isEqualTo(404);
         assertThat(status(id, "in_progress", "test-key").statusCode()).isEqualTo(200);
         assertThat(get("/api/reports?mine=true&status=IN_PROGRESS", "cihaz-1", null).size()).isEqualTo(1);
+    }
+
+    @Test
+    void sameProblemIsOneJobButEveryoneKeepsTheirReport() throws Exception {
+        long first = createdId("ALTYAPI_YOL", "Çukur var", 39.7000, 39.4000, "komsu-1");
+        long second = createdId("ALTYAPI_YOL", "Koca çukur, lastiğim patladı", 39.7002, 39.4000, "komsu-2"); // ~22 m
+        createdId("ALTYAPI_YOL", "Çukur hâlâ duruyor", 39.7000, 39.4000, "komsu-1"); // aynı kişi iki kez sayılmaz
+        createdId("ALTYAPI_YOL", "Başka çukur", 39.7020, 39.4000, "komsu-3"); // ~220 m: ayrı iş
+        createdId("COP_CEVRE", "Çöp birikti", 39.7000, 39.4000, "komsu-3"); // başka sorun
+        String near = "/api/reports?near=39.7,39.4&radius=100&category=ALTYAPI_YOL";
+
+        JsonNode panel = get(near, null, "test-key");
+        assertThat(panel.size()).isEqualTo(1);
+        assertThat(panel.get(0).path("id").asLong()).isEqualTo(first);
+        assertThat(panel.get(0).path("supportCount").asInt()).isEqualTo(1);
+        assertThat(panel.get(0).path("description").asString()).contains("Çukur var", "lastiğim patladı");
+
+        // Vatandaş başkasının yazdığını görmez, ilk bildiren bile; ama kendi ihbarını ve sayıyı görür
+        assertThat(get(near, "komsu-1", null).get(0).path("description").asString()).isEqualTo("Çukur var");
+        assertThat(get(near, "komsu-3", null).get(0).path("description").isNull()).isTrue();
+        JsonNode mine = get("/api/reports?mine=true", "komsu-2", null);
+        assertThat(mine.size()).isEqualTo(1);
+        assertThat(mine.get(0).path("id").asLong()).isEqualTo(second);
+        assertThat(mine.get(0).path("supportCount").asInt()).isEqualTo(1);
+
+        // Zaten bildiren destekleyemez, yeni kişi bir kez destekler
+        assertThat(support(first, "komsu-2").path("supportCount").asInt()).isEqualTo(1);
+        assertThat(support(first, "komsu-4").path("supportCount").asInt()).isEqualTo(2);
+        assertThat(support(second, "komsu-4").path("supportCount").asInt()).isEqualTo(2);
+
+        // Durum hepsinde birlikte değişir, sonradan gelen bildirim de aynı işe katılır
+        assertThat(status(first, "IN_PROGRESS", "test-key").statusCode()).isEqualTo(200);
+        assertThat(get("/api/reports/" + second, "komsu-2", null).path("status").asString()).isEqualTo("IN_PROGRESS");
+        createdId("ALTYAPI_YOL", "Burada çukur var", 39.7001, 39.4000, "komsu-5");
+        JsonNode later = get(near, null, "test-key");
+        assertThat(later.size()).isEqualTo(1);
+        assertThat(later.get(0).path("status").asString()).isEqualTo("IN_PROGRESS");
+        assertThat(later.get(0).path("supportCount").asInt()).isEqualTo(3);
+    }
+
+    @Test
+    void dangerousAndPersonalReportsAreNeverHidden() throws Exception {
+        createdId("AYDINLATMA", "Lamba yanmıyor", 39.6000, 39.3000, "a");
+        createdId("AYDINLATMA", "Teller yerde, kablo koptu", 39.6000, 39.3000, "b");
+        createdId("YARALI", "Yaralı var", 39.6000, 39.3000, "a");
+        createdId("YARALI", "Kardeşim yaralı", 39.6000, 39.3000, "b");
+        createdId("SOSYAL_YARDIM", "Market alışverişi", 39.6000, 39.3000, "a");
+        createdId("SOSYAL_YARDIM", "Kar küreme", 39.6000, 39.3000, "b");
+        assertThat(get("/api/reports?near=39.6,39.3&radius=100", null, "test-key").size()).isEqualTo(6);
+
+        // Konumsuz ihbarlar merkezde durur ama aynı yerde sayılmaz
+        int before = get("/api/reports?category=GURULTU", null, "test-key").size();
+        create("{\"category\":\"GURULTU\",\"description\":\"gürültü\"}", true, null, "a");
+        create("{\"category\":\"GURULTU\",\"description\":\"gürültü\"}", true, null, "b");
+        assertThat(get("/api/reports?category=GURULTU", null, "test-key").size()).isEqualTo(before + 2);
     }
 
     @Test
@@ -173,6 +228,13 @@ class ReportHttpTest {
     }
 
     // --- yardımcılar ---
+
+    private long createdId(String category, String text, double lat, double lng, String device) throws Exception {
+        HttpResponse<String> res = create("{\"category\":\"" + category + "\",\"description\":\"" + text
+                + "\",\"lat\":" + lat + ",\"lng\":" + lng + "}", true, null, device);
+        assertThat(res.statusCode()).isEqualTo(201);
+        return MAPPER.readTree(res.body()).path("id").asLong();
+    }
 
     private HttpResponse<String> classify(String json) throws Exception {
         return send(HttpRequest.newBuilder(url("/api/reports/classify")).header("Content-Type", "application/json")

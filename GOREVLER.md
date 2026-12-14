@@ -107,7 +107,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [x] P0 — `POST /api/reports` (multipart). Fotoğraf şimdilik laptopta `server/uploads/reports/` altında, Supabase Storage kurulunca `ReportPhotoStore` değişir.
 - [x] P0 — `GET /api/reports` (filtreler), `GET /api/reports/{id}`, `PATCH /api/reports/{id}/status`
 - [x] P0 — `POST /api/reports/classify`: Python servisini çağırır (`TRIAGE_URL`). Yedekleme zinciri: model → Gemini (Temel'in fonksiyonu) → anahtar kelime kuralları.
-- [ ] P1 — Yakın konumdaki aynı kategori ihbarları birleştirme
+- [x] P1 — Yakın konumdaki aynı kategori ihbarları birleştirme
 - [ ] P2 — Çözülen bildirim için "önce / sonra" fotoğrafı
 
 **Asistan için not**

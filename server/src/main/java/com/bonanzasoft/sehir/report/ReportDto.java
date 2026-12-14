@@ -17,6 +17,12 @@ public record ReportDto(long id, String type, String category, String descriptio
                 supportCount, confidence, classificationSource, createdAt, updatedAt);
     }
 
+    /** Görünen destek sayısı ve metin (aynı ihbarlar birleştirilince değişir, veritabanına yazılmaz). */
+    ReportDto withSupport(int supporters, String text) {
+        return new ReportDto(id, type, category, text, photoUrl, lat, lng, neighborhood, urgency, department, status,
+                supporters, confidence, classificationSource, createdAt, updatedAt);
+    }
+
     ReportDto withPhotoUrl(String url) {
         return new ReportDto(id, type, category, description, url, lat, lng, neighborhood, urgency, department, status,
                 supportCount, confidence, classificationSource, createdAt, updatedAt);
