@@ -92,7 +92,13 @@ app:
   uploads-dir: ${UPLOADS_DIR:uploads}   # Duyuru fotoğrafları laptopta burada durur (git'e girmez)
   triage-url: ${TRIAGE_URL:http://localhost:8000}
   ai:
-    provider: ${AI_PROVIDER:gemini}   # İleride: ollama (yerel model, KVKK seçeneği)
+    provider: ${AI_PROVIDER:gemini}
+    # Uygulamada model seçimi: kullanıcı asistan ekranından "Gemini" ya da "Yerel model" seçer.
+    # Gemini (AI_CHAT=google-genai) açıkken yerel modeli de açmak için OLLAMA_ENABLED=true.
+    default-provider: ${AI_DEFAULT_PROVIDER:gemini}   # seçim yapılmamışsa: gemini | ollama
+    ollama:
+      enabled: ${OLLAMA_ENABLED:false}
+      keep-alive: ${OLLAMA_KEEP_ALIVE:30m}   # model bellekte kalsın, ilk soru beklemesin
     fallback-models: ${GEMINI_FALLBACK_MODELS:gemini-3-flash-preview}
 
 management:
