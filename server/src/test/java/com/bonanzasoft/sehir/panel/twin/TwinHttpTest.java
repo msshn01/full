@@ -86,6 +86,30 @@ class TwinHttpTest {
     }
 
     @Test
+    void quakeSimulationEndpoint() throws Exception {
+        String body = "{\"preset\":\"NAF_72_NIGHT\"}";
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/panel/twin/simulate"))
+                .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body));
+        assertThat(http.send(b.build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isIn(401, 403);
+        HttpResponse<String> res = http.send(b.header("X-Admin-Key", "test-key").build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        assertThat(res.statusCode()).isEqualTo(200);
+        JsonNode r = json.readTree(res.body());
+        assertThat(r.path("scenario").path("preset").asString()).isEqualTo("NAF_72_NIGHT");
+        assertThat(r.path("neighborhoods").size()).isGreaterThan(30);
+        assertThat(r.path("totals").path("trapped").asInt()).isPositive();
+        assertThat(r.path("assemblyPoints").get(0).path("demand").asInt()).isPositive();
+
+        HttpResponse<String> bad = http.send(HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/api/panel/twin/simulate"))
+                .header("Content-Type", "application/json").header("X-Admin-Key", "test-key")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"magnitude\":12}")).build(),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        assertThat(bad.statusCode()).isEqualTo(400);
+        assertThat(get("/api/panel/twin/scenarios", "test-key").body()).contains("ERZINCAN_1992");
+    }
+
+    @Test
     void publicLayersHaveNoPersonalData() throws Exception {
         HttpResponse<String> res = get("/api/map/layers", null);
         assertThat(res.statusCode()).isEqualTo(200);
