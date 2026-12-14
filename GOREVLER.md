@@ -141,7 +141,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 
 **LLM asistan (Spring `assistant/` + Flutter `features/assistant/`)**
 - [ ] P0 — Spring AI + Gemini kurulumu. Sağlayıcı ayardan seçilecek (`app.ai.provider`).
-- [ ] P0 — `POST /api/assistant/chat`: araçlar (`@Tool`) diğer servisleri sarar.
+- [ ] P0 — `POST /api/assistant/chat`: araçlar (`@Tool`) diğer servisleri sarar. (Veritabanı araçları ✅: ihbarlar, toplanma alanları, duyurular, şehir durumu. Emircan'ın servisleri bekleniyor.)
 - [x] P0 — Normal ve kriz modu için ayrı system prompt'lar (`resources/prompts/`)
 - [x] P0 — Gemini hata verirse yedek: kriz modunda sabit güvenlik rehberi döner
 - [ ] P1 — Gemini ile yedek sınıflandırma servis metodu (`classifyWithLlm`). İzzet'in triyaj zincirinde ikinci adım olarak kullanılır. Kategori listesi `CLAUDE.md`'deki ile aynı olmalı.

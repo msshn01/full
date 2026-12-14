@@ -32,6 +32,7 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 -
 
 **Diğerlerine hazır olanlar:**
+- **YENİ — Konum:** `LocationService.current()` (`app/lib/core/location_service.dart`). İzin ister, olmazsa `null` döner, çökmez. İzzet ve Musa doğrudan kullanabilir.
 - **YENİ — Ekran yönlendirme:** `AppNavigator.take({AppScreen.xxx})` ile asistandan gelen isteği alın (bkz. CLAUDE.md → "Asistan aksiyonları"). İzzet: `REPORT_FORM` prefill + `MY_REPORTS`. Emircan: `DAILY` section/itemId. Musa: `EMERGENCY`, `ASSEMBLY_POINTS`.
 -
 
@@ -72,9 +73,10 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 ## Temel — Web paneli + LLM
 
-**Şu an:** Asistan 1. adım bitti (araçsız sohbet). Sıradaki: Gemini anahtarıyla uçtan uca test, ardından veritabanı araçları.
+**Şu an:** Asistan 2. adım bitti (veritabanı araçları + konum). Sıradaki: Gemini anahtarıyla uçtan uca test, `classifyWithLlm` (İzzet için), RAG.
 
 **Log:**
+- 12:41 — Asistan veritabanı araçları (sadece okuma): `getRecentReports`, `getNearestAssemblyPoints` (kullanıcı konumuna göre mesafe + yol tarifi linki), `getAnnouncements`, `getCityStatus`; cevapta `sources[]` doluyor. Flutter: `core/location_service.dart`, asistan konum gönderiyor. `seed.sql` UTF-8 okuması düzeltildi. Sunucu 10 test geçti.
 - 12:36 — Asistan ekran yönlendirme: LLM araçları `suggestScreen`, `prepareReportDraft`, `suggestLink` → `actions[]` (NAVIGATE / OPEN_URL / CALL). Flutter: `core/app_navigator.dart` + kabukta sekme geçişi. Sunucu 6, Flutter 3 test geçti.
 - 12:29 — Asistan 1. adım: `POST /api/assistant/chat` (Spring AI ChatClient, normal/kriz prompt'ları, yedek cevap, kriz butonları), Flutter sohbet ekranı (öneriler, kaynak etiketleri, aksiyon butonları, 112 arama). Birim testleri geçti. Gemini anahtarı ve veritabanı olmadığı için uçtan uca test edilmedi.
 - 11:47 — Ortak iskelet: `server/` (Spring Boot 4.2, common paketi, city-mode + devices uçları, schema/seed SQL), `app/` (Flutter: core, kabuk, alt menü, kriz teması, panel sayfasında kriz modu butonu), `triage/` (FastAPI + kural tabanlı triyaj + eğitim betiği).
