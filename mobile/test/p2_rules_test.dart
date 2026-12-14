@@ -47,6 +47,12 @@ void main() {
     expect(line.nextDepartures(day.add(const Duration(hours: 7, minutes: 5))),
         [day.add(const Duration(hours: 7, minutes: 20)), day.add(const Duration(hours: 7, minutes: 40))]);
     expect(line.nextDepartures(day.add(const Duration(hours: 8, minutes: 1))), isEmpty);
+
+    final sample = seedBusLines.first;
+    final pos = sample.estimatedPosition(day.add(const Duration(hours: 10, minutes: 12)));
+    expect(pos, isNotNull);
+    expect(sample.stops.length, greaterThanOrEqualTo(4));
+    expect(sample.estimatedPosition(day.add(const Duration(hours: 2))), isNull);
   });
 
   test('Pazarlar haftanın gününe göre seçilir', () {
