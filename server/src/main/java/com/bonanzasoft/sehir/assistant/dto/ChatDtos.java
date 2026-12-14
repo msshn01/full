@@ -34,8 +34,13 @@ public final class ChatDtos {
     }
 
     /**
-     * Uygulamanın buton olarak göstereceği aksiyon.
-     * type: CALL (payload.number), SHOW_ASSEMBLY_POINTS, CREATE_REPORT_DRAFT (payload: rapor alanları), OPEN_MAP (payload.lat/lng)
+     * Uygulamanın buton olarak göstereceği aksiyon (bkz. CLAUDE.md → "Asistan aksiyonları").
+     * <ul>
+     *   <li>NAVIGATE: payload.screen = DAILY | REPORT_FORM | MY_REPORTS | EMERGENCY | ASSEMBLY_POINTS;
+     *       isteğe bağlı payload.section (DAILY için), payload.itemId, payload.prefill (REPORT_FORM için)</li>
+     *   <li>CALL: payload.number</li>
+     *   <li>OPEN_URL: payload.url</li>
+     * </ul>
      */
     public record Action(String type, String label, Map<String, Object> payload) {
     }

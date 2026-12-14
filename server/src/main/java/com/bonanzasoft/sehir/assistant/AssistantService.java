@@ -4,6 +4,7 @@ import com.bonanzasoft.sehir.assistant.dto.ChatDtos.Action;
 import com.bonanzasoft.sehir.assistant.dto.ChatDtos.ChatMessage;
 import com.bonanzasoft.sehir.assistant.dto.ChatDtos.ChatRequest;
 import com.bonanzasoft.sehir.assistant.dto.ChatDtos.ChatResponse;
+import com.bonanzasoft.sehir.assistant.tools.NavigationTools;
 import com.bonanzasoft.sehir.common.citymode.CityMode;
 import com.bonanzasoft.sehir.common.citymode.CityModeService;
 import com.bonanzasoft.sehir.common.citymode.CityModeService.CityStateDto;
@@ -59,15 +60,19 @@ public class AssistantService {
 
         try {
             String system = prompts.system(crisis, request.lat(), request.lng(), city.message());
+            // Araç örnekleri istek başına yeni: önerilen butonlar bu isteğe özel toplanır.
+            NavigationTools navigation = new NavigationTools();
             String reply = chatClient.prompt()
                     .system(system)
                     .messages(toMessages(request.messages()))
+                    .tools(navigation)
                     .call()
                     .content();
             if (reply == null || reply.isBlank()) {
                 return fallback(crisis, actions, "Asistan boş cevap döndü.");
             }
-            return new ChatResponse(reply.strip(), List.of(), actions, city.mode().name(), false);
+            return new ChatResponse(reply.strip(), List.of(), mergeActions(navigation.actions(), actions),
+                    city.mode().name(), false);
         } catch (Exception e) {
             log.warn("LLM çağrısı başarısız: {}", e.toString());
             return fallback(crisis, actions, "Asistana şu an ulaşılamıyor.");
@@ -82,10 +87,23 @@ public class AssistantService {
     }
 
     /** Kriz modunda her cevabın altında gösterilecek sabit butonlar. */
-    private static List<Action> crisisActions() {
+    static List<Action> crisisActions() {
         return List.of(
                 new Action("CALL", "112'yi ara", Map.of("number", "112")),
-                new Action("SHOW_ASSEMBLY_POINTS", "En yakın toplanma alanı", Map.of()));
+                new Action("NAVIGATE", "En yakın toplanma alanı", Map.of("screen", "ASSEMBLY_POINTS")));
+    }
+
+    /** LLM'in önerdiği butonlar önce, sabit butonlar sonra; aynı hedefe giden tekrarlar atılır. */
+    static List<Action> mergeActions(List<Action> suggested, List<Action> fixed) {
+        List<Action> merged = new ArrayList<>(suggested);
+        for (Action a : fixed) {
+            boolean duplicate = merged.stream().anyMatch(m ->
+                    m.type().equals(a.type()) && m.payload().equals(a.payload()));
+            if (!duplicate) {
+                merged.add(a);
+            }
+        }
+        return merged;
     }
 
     /** Son MAX_HISTORY mesajı Spring AI mesajlarına çevirir. Geçmiş "assistant" ile başlayamaz. */
