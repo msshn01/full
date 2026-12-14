@@ -61,6 +61,19 @@ public final class TwinDtos {
                                List<HelpPointDto> helpPoints, List<AssemblyDto> assemblyPoints, List<String> notes) {
     }
 
+    /** Zaman çizelgesinde bir dilim: o aralıkta gelen ihbarlar ve güvenlik bildirimleri. */
+    public record TimelineBucket(Instant start, int newReports, int urgentReports, int needHelp, int safe) {
+    }
+
+    /** Zaman çubuğunda işaretlenecek acil ihbar. */
+    public record TimelineEvent(Instant at, long reportId, String category, int urgency) {
+    }
+
+    /** {@code GET /api/panel/twin/timeline} */
+    public record Timeline(Instant from, Instant to, int bucketMinutes, List<TimelineBucket> buckets,
+                           List<TimelineEvent> events, List<String> notes) {
+    }
+
     /** {@code GET /api/map/layers} (herkese açık) */
     public record MapLayers(Instant at, String mode, WeatherDto weather, List<RoadDto> roads,
                             List<PublicReportDto> reports, List<AssemblyDto> assemblyPoints, List<String> notes) {

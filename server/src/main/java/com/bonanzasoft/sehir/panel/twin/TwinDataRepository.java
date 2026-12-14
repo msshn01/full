@@ -23,7 +23,20 @@ import org.springframework.stereotype.Repository;
 public class TwinDataRepository {
 
     public record ReportRow(long id, String type, String category, String description, double lat, double lng,
-                            String neighborhood, int urgency, String status, int supportCount, Instant createdAt) {
+                            String neighborhood, int urgency, String status, int supportCount, Instant createdAt,
+                            Instant updatedAt) {
+
+        /**
+         * Geçmiş bir andaki durum. Durum geçmişi tutulmuyor: ihbar {@code at} anından sonra güncellendiyse o anda
+         * henüz "Alındı" olduğu kabul edilir (yaklaşık).
+         */
+        public ReportRow asOf(Instant at) {
+            if (updatedAt == null || !updatedAt.isAfter(at) || "RECEIVED".equals(status)) {
+                return this;
+            }
+            return new ReportRow(id, type, category, description, lat, lng, neighborhood, urgency, "RECEIVED",
+                    supportCount, createdAt, updatedAt);
+        }
     }
 
     public record SafetyRow(String deviceId, String status, Double lat, Double lng, List<String> needs,
@@ -46,7 +59,7 @@ public class TwinDataRepository {
         try {
             return jdbc.query("""
                             SELECT id, type, category, description, lat, lng, neighborhood, urgency, status,
-                                   support_count, created_at
+                                   support_count, created_at, updated_at
                             FROM reports WHERE created_at <= :at AND created_at >= :from
                             ORDER BY created_at DESC LIMIT 2000""",
                     new MapSqlParameterSource().addValue("at", Timestamp.from(at))
@@ -54,7 +67,7 @@ public class TwinDataRepository {
                     (rs, i) -> new ReportRow(rs.getLong("id"), rs.getString("type"), rs.getString("category"),
                             rs.getString("description"), rs.getDouble("lat"), rs.getDouble("lng"),
                             rs.getString("neighborhood"), rs.getInt("urgency"), rs.getString("status"),
-                            rs.getInt("support_count"), instant(rs, "created_at")));
+                            rs.getInt("support_count"), instant(rs, "created_at"), instant(rs, "updated_at")));
         } catch (RuntimeException e) {
             log.warn("İkiz: ihbarlar okunamadı: {}", e.getMessage());
             return List.of();
@@ -78,6 +91,23 @@ public class TwinDataRepository {
                 latest.putIfAbsent(r.deviceId(), r);
             }
             return new ArrayList<>(latest.values());
+        } catch (RuntimeException e) {
+            log.warn("İkiz: güvenlik bildirimleri okunamadı: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** {@code from} (hariç) ile {@code to} arasındaki bütün güvenlik bildirimleri (zaman çizelgesi için). */
+    public List<SafetyRow> safetyChecksBetween(Instant from, Instant to) {
+        try {
+            return jdbc.query("""
+                            SELECT device_id, status, lat, lng, needs, created_at FROM safety_checks
+                            WHERE created_at > :from AND created_at <= :to ORDER BY created_at LIMIT 50000""",
+                    new MapSqlParameterSource().addValue("from", Timestamp.from(from))
+                            .addValue("to", Timestamp.from(to)),
+                    (rs, i) -> new SafetyRow(rs.getString("device_id"), rs.getString("status"),
+                            (Double) rs.getObject("lat", Double.class), (Double) rs.getObject("lng", Double.class),
+                            needs(rs), instant(rs, "created_at")));
         } catch (RuntimeException e) {
             log.warn("İkiz: güvenlik bildirimleri okunamadı: {}", e.getMessage());
             return List.of();

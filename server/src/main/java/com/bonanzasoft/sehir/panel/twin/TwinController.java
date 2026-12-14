@@ -47,6 +47,13 @@ public class TwinController {
         return service.publicLayers();
     }
 
+    /** Panel: son {@code hours} saatte (1-168) gelen ihbar ve bildirimlerin zaman dilimlerine dağılımı. */
+    @AdminOnly
+    @GetMapping("/api/panel/twin/timeline")
+    public TwinDtos.Timeline timeline(@RequestParam(defaultValue = "24") int hours) {
+        return service.timeline(hours);
+    }
+
     /** Panel: hazır deprem senaryoları. */
     @AdminOnly
     @GetMapping("/api/panel/twin/scenarios")

@@ -69,7 +69,8 @@ public class TwinService {
         String mode = mode();
         boolean crisis = "CRISIS".equals(mode);
         RoadWeather w = weather.current();
-        List<ReportRow> reports = repo.reports(at);
+        List<ReportRow> reports = live ? repo.reports(at)
+                : repo.reports(at).stream().map(r -> r.asOf(at)).toList();
         List<SafetyRow> safety = repo.latestSafetyChecks(at);
         List<AssemblyRow> assembly = repo.assemblyPoints();
         List<RoadDto> roads = roads(at, w, reports, crisis);
@@ -94,13 +95,58 @@ public class TwinService {
 
         List<String> notes = new ArrayList<>(baseNotes(w));
         if (!live) {
-            notes.add("Geçmiş an gösteriliyor: ihbar ve bildirimler o ana göre, hava ve şehir modu güncel değer.");
+            notes.add("Geçmiş an gösteriliyor: ihbar ve bildirimler o ana göre; hava ve şehir modu güncel değer. "
+                    + "Durum geçmişi tutulmadığı için o andan sonra işleme alınan ihbarlar o anda \"Alındı\" sayılır.");
         }
         return new TwinSnapshot(at, live, mode, weatherDto(w), summary, hoods, roads, reportDtos, help,
                 assembly.stream().map(TwinService::assemblyDto).toList(), notes);
     }
 
     /** Herkese açık harita katmanları: kişisel veri yok (açıklama, cihaz, yardım konumu verilmez). */
+    /**
+     * Panel: son {@code hours} saatin özeti (zaman çubuğunun altındaki grafik). Dilim: 6 saate kadar 15 dk,
+     * 48 saate kadar 1 saat, üstü 3 saat.
+     */
+    public TwinDtos.Timeline timeline(int hours) {
+        int h = Math.max(1, Math.min(168, hours));
+        int bucket = h <= 6 ? 15 : h <= 48 ? 60 : 180;
+        Instant to = clock.instant();
+        Instant from = to.minus(Duration.ofHours(h));
+        long bucketSec = bucket * 60L;
+        int n = (int) Math.ceil(h * 3600.0 / bucketSec);
+        int[][] counts = new int[n][4]; // yeni, acil, yardım, güvende
+        List<TwinDtos.TimelineEvent> events = new ArrayList<>();
+        for (ReportRow r : repo.reports(to)) {
+            if (r.createdAt() == null || !r.createdAt().isAfter(from)) {
+                continue;
+            }
+            int i = index(from, r.createdAt(), bucketSec, n);
+            counts[i][0]++;
+            if (r.urgency() >= 4) {
+                counts[i][1]++;
+                events.add(new TwinDtos.TimelineEvent(r.createdAt(), r.id(), r.category(), r.urgency()));
+            }
+        }
+        for (SafetyRow s : repo.safetyChecksBetween(from, to)) {
+            if (s.createdAt() != null) {
+                counts[index(from, s.createdAt(), bucketSec, n)]["NEED_HELP".equals(s.status()) ? 2 : 3]++;
+            }
+        }
+        List<TwinDtos.TimelineBucket> buckets = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) {
+            buckets.add(new TwinDtos.TimelineBucket(from.plusSeconds(i * bucketSec), counts[i][0], counts[i][1],
+                    counts[i][2], counts[i][3]));
+        }
+        events.sort(Comparator.comparing(TwinDtos.TimelineEvent::at));
+        return new TwinDtos.Timeline(from, to, bucket, buckets, events, List.of(
+                "Geçmiş anlarda hava ve şehir modu güncel değerdir; ihbar durumları yaklaşıktır."));
+    }
+
+    private static int index(Instant from, Instant t, long bucketSec, int n) {
+        long i = Duration.between(from, t).getSeconds() / bucketSec;
+        return (int) Math.max(0, Math.min(n - 1, i));
+    }
+
     public MapLayers publicLayers() {
         Instant now = clock.instant();
         String mode = mode();
