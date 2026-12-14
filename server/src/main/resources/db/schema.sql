@@ -76,3 +76,16 @@ CREATE TABLE IF NOT EXISTS devices (
     fcm_token   TEXT,
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Panelden elle işaretlenen yol durumları (Temel: dijital ikiz). Vatandaş haritasında da görünür.
+CREATE TABLE IF NOT EXISTS road_marks (
+    id          BIGSERIAL PRIMARY KEY,
+    road_id     VARCHAR(32) NOT NULL,       -- resources/twin/roads.geojson kimliği (OSM way, ör. w123)
+    road_name   VARCHAR(200),
+    kind        VARCHAR(16) NOT NULL,       -- CLOSED | ICE | SNOW
+    note        TEXT,                       -- vatandaşlar da görür
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at  TIMESTAMPTZ,                -- boşsa elle kaldırılana kadar geçerli
+    cleared_at  TIMESTAMPTZ                 -- elle kaldırıldığı an
+);
+CREATE INDEX IF NOT EXISTS idx_road_marks_road ON road_marks (road_id, created_at DESC);

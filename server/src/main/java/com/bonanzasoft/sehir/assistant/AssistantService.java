@@ -11,6 +11,8 @@ import com.bonanzasoft.sehir.assistant.llm.ChatModels;
 import com.bonanzasoft.sehir.assistant.tools.CityDataTools;
 import com.bonanzasoft.sehir.assistant.tools.KnowledgeTools;
 import com.bonanzasoft.sehir.assistant.tools.NavigationTools;
+import com.bonanzasoft.sehir.assistant.tools.RoadTools;
+import com.bonanzasoft.sehir.panel.twin.TwinService;
 import com.bonanzasoft.sehir.common.citymode.CityMode;
 import com.bonanzasoft.sehir.common.citymode.CityModeService;
 import com.bonanzasoft.sehir.common.citymode.CityModeService.CityStateDto;
@@ -51,6 +53,7 @@ public class AssistantService {
     private final PromptLibrary prompts;
     private final AssistantDataRepository dataRepository;
     private final KnowledgeBase knowledgeBase;
+    private final TwinService twinService;
     /** Gemini hata verirse (503 yoğunluk, 429 kota) sırayla denenecek Gemini modelleri. */
     private final List<String> fallbackModels;
 
@@ -63,12 +66,14 @@ public class AssistantService {
                             PromptLibrary prompts,
                             AssistantDataRepository dataRepository,
                             KnowledgeBase knowledgeBase,
+                            TwinService twinService,
                             @Value("${app.ai.fallback-models:}") List<String> fallbackModels) {
         this.models = models;
         this.cityModeService = cityModeService;
         this.prompts = prompts;
         this.dataRepository = dataRepository;
         this.knowledgeBase = knowledgeBase;
+        this.twinService = twinService;
         this.fallbackModels = fallbackModels.stream().map(String::strip).filter(m -> !m.isEmpty()).toList();
         if (models.isEmpty()) {
             log.warn("LLM kapalı (AI_CHAT=none ve OLLAMA_ENABLED=false): asistan yedek cevaplarla çalışacak.");
@@ -131,11 +136,12 @@ public class AssistantService {
             NavigationTools navigation = new NavigationTools();
             CityDataTools cityData = new CityDataTools(dataRepository, cityModeService, request.lat(), request.lng());
             KnowledgeTools knowledge = new KnowledgeTools(knowledgeBase);
+            RoadTools roads = new RoadTools(twinService);
             try {
                 ChatClient.ChatClientRequestSpec spec = option.client().prompt()
                         .system(system)
                         .messages(messages)
-                        .tools(cityData, knowledge, navigation);
+                        .tools(cityData, knowledge, navigation, roads);
                 if (model != null && option.defaultOptions() != null) {
                     // Varsayılan ayarların kopyası (sıcaklık vb. korunur), sadece model adı değişir.
                     ChatOptions.Builder<?> options = option.defaultOptions().mutate().model(model);
@@ -158,6 +164,7 @@ public class AssistantService {
                 }
                 List<Source> sources = new ArrayList<>(cityData.sources());
                 sources.addAll(knowledge.sources());
+                sources.addAll(roads.sources());
                 return new ChatResponse(reply.strip(), sources,
                         mergeActions(navigation.actions(), actions), city.mode().name(), false, option.id());
             } catch (Exception e) {

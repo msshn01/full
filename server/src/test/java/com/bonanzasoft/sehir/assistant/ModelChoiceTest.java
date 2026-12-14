@@ -20,7 +20,7 @@ class ModelChoiceTest {
     private AssistantService service() {
         when(models.get("gemini")).thenReturn(Optional.of(gemini));
         when(models.get("ollama")).thenReturn(Optional.of(ollama));
-        return new AssistantService(models, null, null, null, null, List.of("gemini-3-flash-preview"));
+        return new AssistantService(models, null, null, null, null, null, List.of("gemini-3-flash-preview"));
     }
 
     private static List<String> names(List<AssistantService.Attempt> attempts) {

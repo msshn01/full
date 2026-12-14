@@ -7,6 +7,7 @@ import 'data/panel_controller.dart';
 import 'pages/announcements_page.dart';
 import 'pages/crisis_page.dart';
 import 'pages/overview_page.dart';
+import 'pages/twin_page.dart';
 import 'pages/reports_page.dart';
 import 'pages/system_page.dart';
 import 'ui/tokens.dart';
@@ -16,6 +17,7 @@ import 'ui/widgets.dart';
 enum PanelSection {
   overview('Genel bakış', Icons.space_dashboard_outlined),
   reports('İhbarlar', Icons.inbox_outlined),
+  twin('Dijital ikiz', Icons.layers_outlined),
   crisis('Kriz yönetimi', Icons.emergency_outlined),
   announcements('Duyurular', Icons.campaign_outlined),
   system('Sistem', Icons.tune);
@@ -121,6 +123,7 @@ class _Shell extends StatelessWidget {
                   child: switch (nav.section) {
                     PanelSection.overview => const OverviewPage(),
                     PanelSection.reports => const ReportsPage(),
+                    PanelSection.twin => const TwinPage(),
                     PanelSection.crisis => const CrisisPage(),
                     PanelSection.announcements => const AnnouncementsPage(),
                     PanelSection.system => const SystemPage(),
