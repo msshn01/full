@@ -54,6 +54,39 @@ public class TwinController {
         return service.timeline(hours);
     }
 
+    /** Elle yol işaretleme isteği. hours: 0 = süresiz, boşsa 12. */
+    public record RoadMarkRequest(String roadId, String kind, String note, Integer hours) {
+    }
+
+    /** Panel: şu an geçerli elle işaretler. */
+    @AdminOnly
+    @GetMapping("/api/panel/twin/road-marks")
+    public List<TwinDtos.RoadMarkDto> roadMarks() {
+        return service.activeMarks();
+    }
+
+    /** Panel: yolu kapalı / buzlu / karlı olarak işaretle. Vatandaş haritasında ({@code /api/map/layers}) da görünür. */
+    @AdminOnly
+    @PostMapping("/api/panel/twin/road-marks")
+    @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.CREATED)
+    public TwinDtos.RoadMarkDto mark(@RequestBody RoadMarkRequest req) {
+        try {
+            return service.mark(req.roadId(), req.kind(), req.note(), req.hours());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
+    }
+
+    /** Panel: işareti kaldır (silinmez, {@code cleared_at} yazılır; geçmişi oynatmada görünür kalır). */
+    @AdminOnly
+    @org.springframework.web.bind.annotation.DeleteMapping("/api/panel/twin/road-marks/{id}")
+    @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.NO_CONTENT)
+    public void clearMark(@org.springframework.web.bind.annotation.PathVariable long id) {
+        if (!service.clearMark(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "İşaret bulunamadı ya da zaten kaldırılmış");
+        }
+    }
+
     /** Panel: hazır deprem senaryoları. */
     @AdminOnly
     @GetMapping("/api/panel/twin/scenarios")

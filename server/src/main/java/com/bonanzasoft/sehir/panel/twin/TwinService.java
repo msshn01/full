@@ -40,20 +40,25 @@ import org.springframework.stereotype.Service;
 public class TwinService {
 
     static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
+    private static final java.time.format.DateTimeFormatter TIME =
+            java.time.format.DateTimeFormatter.ofPattern("dd.MM HH:mm").withZone(ZONE);
 
     private final TwinGeoData geo;
     private final TwinWeather weather;
     private final TwinDataRepository repo;
     private final CityModeService cityMode;
     private final Clock clock;
+    private final RoadMarkRepository marks;
 
     @Autowired
-    public TwinService(TwinGeoData geo, TwinWeather weather, TwinDataRepository repo, CityModeService cityMode) {
-        this(geo, weather, repo, cityMode, Clock.systemUTC());
+    public TwinService(TwinGeoData geo, TwinWeather weather, TwinDataRepository repo, CityModeService cityMode,
+                       RoadMarkRepository marks) {
+        this(geo, weather, repo, cityMode, marks, Clock.systemUTC());
     }
 
     TwinService(TwinGeoData geo, TwinWeather weather, TwinDataRepository repo, CityModeService cityMode,
-                Clock clock) {
+                RoadMarkRepository marks, Clock clock) {
+        this.marks = marks;
         this.geo = geo;
         this.weather = weather;
         this.repo = repo;
@@ -91,7 +96,8 @@ public class TwinService {
                 (int) safety.stream().filter(s -> "SAFE".equals(s.status())).count(),
                 (int) roads.stream().filter(r -> isIcy(r.condition())).count(),
                 (int) roads.stream().filter(r -> isHeavy(r.traffic())).count(),
-                (int) hoods.stream().filter(h -> h.riskLevel() == TwinDtos.RiskLevel.HIGH).count());
+                (int) hoods.stream().filter(h -> h.riskLevel() == TwinDtos.RiskLevel.HIGH).count(),
+                (int) roads.stream().filter(r -> r.condition() == RoadCondition.CLOSED).count());
 
         List<String> notes = new ArrayList<>(baseNotes(w));
         if (!live) {
@@ -171,19 +177,91 @@ public class TwinService {
         List<ReportRow> traffic = reports.stream().filter(r -> TwinRules.isOpen(r)
                 && "TRAFIK".equals(r.category()) && after(r, trafficFrom)).toList();
         LocalDateTime local = LocalDateTime.ofInstant(at, ZONE);
+        Map<String, RoadMarkRepository.RoadMark> markBy = new HashMap<>();
+        for (RoadMarkRepository.RoadMark m : marks.activeAt(at)) {
+            markBy.putIfAbsent(m.roadId(), m); // en yeni önce geliyor
+        }
 
         List<RoadDto> out = new ArrayList<>(geo.roads().size());
         for (Road road : geo.roads()) {
             int icyNear = countNear(road, icy);
-            var cond = TwinRules.roadCondition(w, icyNear);
-            var tr = TwinRules.traffic(road.roadClass(), local, cond.value(), countNear(road, traffic), crisis,
-                    TwinRules.jitter(road.id()));
-            List<String> trReasons = new ArrayList<>(tr.reasons());
-            trReasons.add("Tahmini (canlı trafik verisi yok)");
-            out.add(new RoadDto(road.id(), road.name(), road.roadClass(), road.points(), cond.value(),
-                    cond.reasons(), tr.value(), trReasons));
+            var auto = TwinRules.roadCondition(w, icyNear);
+            RoadMarkRepository.RoadMark m = markBy.get(road.id());
+            RoadCondition condition = auto.value();
+            List<String> condReasons = new ArrayList<>(auto.reasons());
+            if (m != null) {
+                // Belediyenin elle koyduğu işaret otomatik tahminden önce gelir.
+                condition = RoadCondition.valueOf(m.kind());
+                condReasons.add(0, markReason(m));
+            }
+            TrafficLevel trafficLevel;
+            List<String> trReasons;
+            if (condition == RoadCondition.CLOSED) {
+                trafficLevel = TrafficLevel.CLOSED;
+                trReasons = List.of("Yol kapalı");
+            } else {
+                var tr = TwinRules.traffic(road.roadClass(), local, condition, countNear(road, traffic), crisis,
+                        TwinRules.jitter(road.id()));
+                trafficLevel = tr.value();
+                trReasons = new ArrayList<>(tr.reasons());
+                trReasons.add("Tahmini (canlı trafik verisi yok)");
+            }
+            out.add(new RoadDto(road.id(), road.name(), road.roadClass(), road.points(), condition, condReasons,
+                    trafficLevel, trReasons, m == null ? null : markDto(m)));
         }
         return out;
+    }
+
+    private static String markReason(RoadMarkRepository.RoadMark m) {
+        String what = switch (m.kind()) {
+            case "CLOSED" -> "kapattı";
+            case "ICE" -> "buzlu olarak işaretledi";
+            default -> "karlı olarak işaretledi";
+        };
+        String when = m.createdAt() == null ? "" : " (" + TIME.format(m.createdAt()) + ")";
+        String note = m.note() == null || m.note().isBlank() ? "" : ": " + m.note().strip();
+        return "Belediye " + what + when + note;
+    }
+
+    static TwinDtos.RoadMarkDto markDto(RoadMarkRepository.RoadMark m) {
+        return new TwinDtos.RoadMarkDto(m.id(), m.roadId(), m.roadName(), m.kind(), m.note(), m.createdAt(),
+                m.expiresAt());
+    }
+
+    // ---------------------------------------------------------------- Elle yol işaretleme
+
+    public static final java.util.Set<String> MARK_KINDS = java.util.Set.of("CLOSED", "ICE", "SNOW");
+
+    /**
+     * Panel: yolu elle işaretle. {@code hours}: kaç saat geçerli (0 = elle kaldırılana kadar, en çok 168).
+     *
+     * @throws IllegalArgumentException geçersiz yol, tür, süre ya da çok uzun not
+     */
+    public TwinDtos.RoadMarkDto mark(String roadId, String kind, String note, Integer hours) {
+        Road road = geo.roads().stream().filter(r -> r.id().equals(roadId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Yol bulunamadı: " + roadId));
+        String k = kind == null ? "" : kind.strip().toUpperCase(java.util.Locale.ROOT);
+        if (!MARK_KINDS.contains(k)) {
+            throw new IllegalArgumentException("kind CLOSED, ICE ya da SNOW olmalı");
+        }
+        String n = note == null || note.isBlank() ? null : note.strip();
+        if (n != null && n.length() > 200) {
+            throw new IllegalArgumentException("Not en fazla 200 karakter olabilir");
+        }
+        int h = hours == null ? 12 : hours;
+        if (h < 0 || h > 168) {
+            throw new IllegalArgumentException("Süre 0 ile 168 saat arasında olmalı (0: süresiz)");
+        }
+        Instant expires = h == 0 ? null : clock.instant().plus(Duration.ofHours(h));
+        return markDto(marks.insert(road.id(), road.name(), k, n, expires));
+    }
+
+    public boolean clearMark(long id) {
+        return marks.clear(id);
+    }
+
+    public List<TwinDtos.RoadMarkDto> activeMarks() {
+        return marks.activeAt(clock.instant()).stream().map(TwinService::markDto).toList();
     }
 
     private List<NeighborhoodDto> neighborhoods(List<ReportRow> reports, List<SafetyRow> safety,

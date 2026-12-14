@@ -9,17 +9,25 @@ public final class TwinDtos {
     private TwinDtos() {
     }
 
-    /** NORMAL, WET (ıslak), SNOW (karlı), ICE_RISK (buzlanma riski), ICE (buzlu, vatandaş bildirimiyle doğrulandı). */
-    public enum RoadCondition { NORMAL, WET, SNOW, ICE_RISK, ICE }
+    /**
+     * NORMAL, WET (ıslak), SNOW (karlı), ICE_RISK (buzlanma riski), ICE (buzlu: vatandaş bildirdi ya da belediye
+     * işaretledi), CLOSED (belediye kapattı).
+     */
+    public enum RoadCondition { NORMAL, WET, SNOW, ICE_RISK, ICE, CLOSED }
 
-    /** Tahmini trafik yoğunluğu. */
-    public enum TrafficLevel { FREE, MODERATE, HEAVY, JAM }
+    /** Tahmini trafik yoğunluğu; CLOSED: yol kapalı. */
+    public enum TrafficLevel { FREE, MODERATE, HEAVY, JAM, CLOSED }
+
+    /** Panelden elle konmuş işaret (kind: CLOSED, ICE, SNOW). */
+    public record RoadMarkDto(long id, String roadId, String roadName, String kind, String note, Instant createdAt,
+                              Instant expiresAt) {
+    }
 
     public enum RiskLevel { LOW, MEDIUM, HIGH }
 
     public record RoadDto(String id, String name, String roadClass, List<double[]> points,
                           RoadCondition condition, List<String> conditionReasons,
-                          TrafficLevel traffic, List<String> trafficReasons) {
+                          TrafficLevel traffic, List<String> trafficReasons, RoadMarkDto mark) {
     }
 
     public record WeatherDto(Double airTempC, Double surfaceTempC, Integer humidity, double precip6hMm,
@@ -52,7 +60,7 @@ public final class TwinDtos {
     }
 
     public record SummaryDto(int openReports, int urgentReports, int needHelp, int safe, int icyRoads,
-                             int heavyTrafficRoads, int highRiskNeighborhoods) {
+                             int heavyTrafficRoads, int highRiskNeighborhoods, int closedRoads) {
     }
 
     /** {@code GET /api/panel/twin} */
