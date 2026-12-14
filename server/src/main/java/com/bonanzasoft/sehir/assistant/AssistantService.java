@@ -5,7 +5,10 @@ import com.bonanzasoft.sehir.assistant.dto.ChatDtos.ChatMessage;
 import com.bonanzasoft.sehir.assistant.dto.ChatDtos.ChatRequest;
 import com.bonanzasoft.sehir.assistant.dto.ChatDtos.ChatResponse;
 import com.bonanzasoft.sehir.assistant.data.AssistantDataRepository;
+import com.bonanzasoft.sehir.assistant.dto.ChatDtos.Source;
+import com.bonanzasoft.sehir.assistant.knowledge.KnowledgeBase;
 import com.bonanzasoft.sehir.assistant.tools.CityDataTools;
+import com.bonanzasoft.sehir.assistant.tools.KnowledgeTools;
 import com.bonanzasoft.sehir.assistant.tools.NavigationTools;
 import com.bonanzasoft.sehir.common.citymode.CityMode;
 import com.bonanzasoft.sehir.common.citymode.CityModeService;
@@ -42,6 +45,7 @@ public class AssistantService {
     private final CityModeService cityModeService;
     private final PromptLibrary prompts;
     private final AssistantDataRepository dataRepository;
+    private final KnowledgeBase knowledgeBase;
     /** Ana model hata verirse (503 yoğunluk, 429 kota) sırayla denenecek modeller. */
     private final List<String> fallbackModels;
     /** Ayarlardaki ana model. Her istekte açıkça gönderilir: Spring AI araç kullanırken aksi halde kendi varsayılanına dönüyor. */
@@ -56,6 +60,7 @@ public class AssistantService {
                             CityModeService cityModeService,
                             PromptLibrary prompts,
                             AssistantDataRepository dataRepository,
+                            KnowledgeBase knowledgeBase,
                             @Value("${app.ai.fallback-models:}") List<String> fallbackModels) {
         // AI_CHAT=none iken ChatModel bean'i yoktur: asistan yedek modda çalışır.
         ChatModel model = chatModel.getIfAvailable();
@@ -65,6 +70,7 @@ public class AssistantService {
         this.cityModeService = cityModeService;
         this.prompts = prompts;
         this.dataRepository = dataRepository;
+        this.knowledgeBase = knowledgeBase;
         this.fallbackModels = fallbackModels.stream().map(String::strip).filter(m -> !m.isEmpty()).toList();
         if (chatClient == null) {
             log.warn("LLM kapalı (AI_CHAT=none veya GEMINI_API_KEY yok): asistan yedek cevaplarla çalışacak.");
@@ -94,11 +100,12 @@ public class AssistantService {
             // Araç örnekleri deneme başına yeni: önerilen butonlar ve kaynaklar bu cevaba özel toplanır.
             NavigationTools navigation = new NavigationTools();
             CityDataTools cityData = new CityDataTools(dataRepository, cityModeService, request.lat(), request.lng());
+            KnowledgeTools knowledge = new KnowledgeTools(knowledgeBase);
             try {
                 ChatClient.ChatClientRequestSpec spec = chatClient.prompt()
                         .system(system)
                         .messages(messages)
-                        .tools(cityData, navigation);
+                        .tools(cityData, knowledge, navigation);
                 if (model != null && defaultOptions != null) {
                     // Varsayılan ayarların kopyası (sıcaklık vb. korunur), sadece model adı değişir.
                     ChatOptions.Builder<?> options = defaultOptions.mutate().model(model);
@@ -113,7 +120,9 @@ public class AssistantService {
                 }
                 String usedModel = response.getMetadata() == null ? null : response.getMetadata().getModel();
                 log.info("Asistan cevabı: model={}", usedModel != null ? usedModel : model);
-                return new ChatResponse(reply.strip(), cityData.sources(),
+                List<Source> sources = new ArrayList<>(cityData.sources());
+                sources.addAll(knowledge.sources());
+                return new ChatResponse(reply.strip(), sources,
                         mergeActions(navigation.actions(), actions), city.mode().name(), false);
             } catch (Exception e) {
                 Throwable root = NestedExceptionUtils.getMostSpecificCause(e);
