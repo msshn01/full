@@ -3,15 +3,15 @@
 | Dosya | İçerik | Satır |
 |---|---|---|
 | `train.csv` | İzzet'in verisi (`text,category`). `model/train.py` bu dosyayı okur. | — |
-| `synthetic_train.csv` | Sentetik veri. `generate_synthetic.py` üretir. `train.csv` ile birleştirilebilir. | 1620 (18 kategori × 90) |
-| `gercekci/*.txt` | Gerçek şikayet **üslubunda** tek tek yazılmış sentetik mesajlar. Her satır bir örnek, `{m}` yerine mahalle adı gelir. | 1817 (kategori başına 100-103) |
-| `gercekci_train.csv` | Yukarıdakilerin birleşimi. `python -m data.gercekci_birlestir` üretir. Elle düzenlenmez. | 1817 |
+| `synthetic_train.csv` | Sentetik veri. `generate_synthetic.py` üretir. `train.csv` ile birleştirilebilir. | 1710 (19 kategori × 90) |
+| `gercekci/*.txt` | Gerçek şikayet **üslubunda** tek tek yazılmış sentetik mesajlar. Her satır bir örnek, `{m}` yerine mahalle adı gelir. | 2473 (kategori başına 100-202) |
+| `gercekci_train.csv` | Yukarıdakilerin birleşimi. `python -m data.gercekci_birlestir` üretir. Elle düzenlenmez. | 2473 |
 | `eval.csv` | **Elle yazılmış** değerlendirme seti. Şablonlardan bağımsız cümleler. | 90 (kategori başına 5) |
 | `generate_synthetic.py` | Sentetik veri üretici (sabit tohum, tekrar üretilebilir) | — |
 
 ## Notlar (İzzet için)
 
-- **Kategoriler:** `synthetic_train.csv` ve `eval.csv`, CLAUDE.md'deki 18 kategoriyi kapsar. `model/kategoriler.py`'deki yeni `ELEKTRIK_TEHLIKE` ve `YAPI_TEHLIKE` için örnek **yok**. Bunlar için veri ayrıca eklenmeli.
+- **Kategoriler:** `synthetic_train.csv` ve `eval.csv`, `model/kategoriler.py` içindeki 19 kategoriyi kapsar. `CEVRE_DUZENI` (kaldırım işgali, seyyar satıcı, izinsiz tabela, hurda araç) sonradan eklendi.
 - **`eval.csv` ve `test.csv`:** İkisi de elle yazılmış ve modelin görmediği cümleler. İstersen `eval.csv` satırlarını `test.csv`'ye ekle. Ama eğitim verisine **koyma**, yoksa ölçüm şişer.
 
 ## Kaynak (hackathon kuralı: açıkça belirtilir)
@@ -51,17 +51,20 @@ Sentetik verinin rastgele %20'lik test bölümü aynı çekirdeklerden türediğ
 
 Servis sınıflandırmayı moda göre kısıtlarsa (normal moddaysa yalnızca normal kategoriler) bu hatalar düşer.
 
-**Gerçekçi veri eklendikten sonra** (mod filtresi açık, `python -m model.train --cogalt`):
+**Güncel model** (`model/hibrit.py`): harf/kelime modeli + `intfloat/multilingual-e5-base` cümle vektörleri (MIT lisanslı hazır dil modeli; üstündeki sınıflandırıcıyı biz eğittik).
 
-| Ölçüm | Önce | Sonra |
+| Ölçüm (mod filtresi açık) | İlk model | Güncel |
 |---|---|---|
+| Gerçekçi mesajlar, 5 katlı çapraz doğrulama | %83,3 (1817 mesaj) | **%90,3** (2473 mesaj) |
+| Aynı ölçüm, güven ≥ 0,6 olan mesajlar (%68'i) | — | **%97,6** |
 | `eval.csv` (90 mesaj) | %86,7 | %96,7 |
 | Gerçek Şikayetvar şikayetleri (36, repoda yok) | %63,9 | %77,8 |
-| `gercekci` verisi (sonra: 5 katlı çapraz doğrulama) | %67,0 | %83,3 |
 
-- `eval.csv` sonucu iyimser olabilir: gerçekçi veriyi yazan Claude bu seti daha önce görmüştü. Çok benzeyen cümleler için otomatik kontrol var (`gercekci_birlestir.py`).
-- 36 gerçek şikayetin etiketlerini Claude verdi, ekip kontrol etmeli. Üslup bu şikayetlerden alındığı için bu ölçüm de tamamen bağımsız değil.
-- En zayıf kategoriler: `GUVENLIK` (63/102) ve `COP_CEVRE` (67/100).
+- 15 kategori %90 ve üzerinde. Altında kalanlar: `GUVENLIK` %83, `CEVRE_DUZENI` %86, `ALTYAPI_YOL` %87, `COP_CEVRE` %87.
+- Güven 0,6'nın altındaysa Spring kararı Gemini'ye bırakır. Kategori bazlı sayılar `model/rapor.txt` içinde.
+- Çapraz doğrulama da sentetik mesajlarda yapılır. Gerçek kullanımda sonuç daha düşük olabilir: 36 gerçek şikayette %77,8.
+- `eval.csv` iyimser olabilir: gerçekçi veriyi yazan Claude bu seti daha önce görmüştü.
+- 36 gerçek şikayetin etiketlerini Claude verdi, ekip kontrol etmeli.
 
 **İyileştirme fikirleri:**
 - Zayıf kategorilere (`GUVENLIK`, `DIGER`) daha çok çekirdek cümle eklemek.

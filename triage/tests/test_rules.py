@@ -31,6 +31,7 @@ class GercekTehlike(unittest.TestCase):
             "direkten kablo sarkıyor", "DİREKTEN KABLO SARKIYOR", "direkten kablo sarkiyor",
             "direkte elektrik akımı var", "binada doğalgaz kokusu var", "gaz kacagi var",
             "balkon düşmek üzere", "konteynerden alevler çıkıyor",
+            "parkta bıçaklı kavga var", "silah sesi duyduk", "sokakta ates ediyorlar",
         ]:
             with self.subTest(metin):
                 self.assertEqual(aciliyet(metin), 5)

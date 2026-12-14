@@ -19,7 +19,8 @@ KEYWORDS: dict[str, list[str]] = {
     "TRAFIK": ["trafik", "kaza", "sinyal", "park", "araç", "otobüs"],
     "PARK_BAHCE": ["park", "ağaç", "bank", "oyun alanı", "çim"],
     "GURULTU": ["gürültü", "ses", "müzik", "bağır"],
-    "GUVENLIK": ["kavga", "hırsız", "şüpheli", "tehlike", "çatlak", "balkon", "metruk", "işgal"],
+    "GUVENLIK": ["kavga", "hırsız", "şüpheli", "tehlike", "çatlak", "balkon", "metruk", "silah", "bıçak"],
+    "CEVRE_DUZENI": ["işgal", "masa", "tezg", "seyyar", "tabela", "afiş", "hurda"],
     "KAR_BUZLANMA": ["kar", "buz", "buzlanma", "kaygan", "tuz"],
     "SOSYAL_YARDIM": ["yaşlı", "yardım", "engelli", "market", "muhtaç"],
     "ENKAZ": ["enkaz", "göçük", "mahsur", "yıkıl", "altında"],
@@ -41,7 +42,7 @@ RISK_WORDS = ["çocuk", "bebek", "yaşlı", "kan", "mahsur", "gaz kokusu", "yang
 BASE_URGENCY = {
     "ENKAZ": 5, "YARALI": 5, "YANGIN": 5, "GAZ_KACAGI": 5,
     "ILAC_SAGLIK": 4, "SU_GIDA": 4, "BARINMA": 4,
-    "SU_KANALIZASYON": 3, "KAR_BUZLANMA": 3, "GUVENLIK": 3, "ALTYAPI_YOL": 3, "TRAFIK": 3,
+    "SU_KANALIZASYON": 3, "KAR_BUZLANMA": 3, "GUVENLIK": 3, "CEVRE_DUZENI": 2, "ALTYAPI_YOL": 3, "TRAFIK": 3,
     "SOSYAL_YARDIM": 3, "AYDINLATMA": 2, "COP_CEVRE": 2, "PARK_BAHCE": 1, "GURULTU": 1, "DIGER": 2,
 }
 
@@ -65,6 +66,7 @@ HAYATI_TEHLIKE: dict[str, int] = {
     "gaz kokusu": 5, "gaz kaçağı": 5, "yangın": 5, "alev": 5,
     "balkon düş": 5, "düşmek üzere": 5, "çökmek üzere": 5, "çatlak": 4, "devrilecek": 4,
     "açık rögar": 4, "rögar kapağı": 4, "mahsur": 5,
+    "silah": 5, "bıçak": 5, "kurşun": 5, "ateş ed": 5, "ateş açıl": 5,
 }
 
 

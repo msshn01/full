@@ -34,7 +34,9 @@ def main():
     rnd = random.Random(42)
     satirlar, gorulen = [], set()
     for kat in KATEGORI_ADLARI:
-        for s in (ROOT / "gercekci" / f"{kat}.txt").read_text(encoding="utf-8").splitlines():
+        # GUVENLIK.txt + varsa GUVENLIK_ek.txt
+        dosyalar = [d for d in (ROOT / "gercekci" / f"{kat}.txt", ROOT / "gercekci" / f"{kat}_ek.txt") if d.exists()]
+        for s in (s for d in dosyalar for s in d.read_text(encoding="utf-8").splitlines()):
             s = s.strip()
             if s and s.lower() not in gorulen:
                 gorulen.add(s.lower())

@@ -1,43 +1,101 @@
-Eğitim verisi: 3467 örnek, 18 kategori (train.csv: 30, synthetic_train.csv: 1620, gercekci_train.csv: 1817) (+ veri çoğaltma)
+Eğitim verisi: 4213 örnek, 19 kategori (train.csv: 30, synthetic_train.csv: 1710, gercekci_train.csv: 2473)
 
 ⭐ TOPLAM TEST DOĞRULUĞU (elle yazılmış 90 mesaj): %96.7
 
-[1] Doğrulama (sentetik veri, %20 ayrılmış): doğruluk %87.9
+[1] 5 katlı çapraz doğrulama (2473 gerçekçi mesaj): doğruluk %90.3
+                 precision    recall  f1-score   support
 
-Çoğaltma sonrası eğitim: 10380 örnek
+    ALTYAPI_YOL       0.82      0.87      0.84       171
+     AYDINLATMA       0.91      0.90      0.91       151
+        BARINMA       0.94      0.94      0.94       128
+   CEVRE_DUZENI       0.87      0.86      0.87       146
+      COP_CEVRE       0.88      0.87      0.87       191
+          DIGER       0.92      0.92      0.92       103
+          ENKAZ       0.93      0.91      0.92       101
+     GAZ_KACAGI       0.95      0.91      0.93       101
+        GURULTU       0.93      0.90      0.91       100
+       GUVENLIK       0.88      0.83      0.85       202
+    ILAC_SAGLIK       0.95      0.93      0.94       100
+   KAR_BUZLANMA       0.94      0.92      0.93       102
+     PARK_BAHCE       0.86      0.92      0.88       130
+  SOSYAL_YARDIM       0.96      0.94      0.95       100
+        SU_GIDA       0.97      0.97      0.97       100
+SU_KANALIZASYON       0.86      0.90      0.88       170
+         TRAFIK       0.89      0.90      0.89       174
+         YANGIN       0.92      0.97      0.95       101
+         YARALI       0.93      0.95      0.94       102
 
+       accuracy                           0.90      2473
+      macro avg       0.91      0.91      0.91      2473
+   weighted avg       0.90      0.90      0.90      2473
+
+En sık karıştırılanlar (gerçek → tahmin):
+   10 kez: COP_CEVRE → SU_KANALIZASYON
+   8 kez: CEVRE_DUZENI → ALTYAPI_YOL
+   8 kez: ALTYAPI_YOL → TRAFIK
+   7 kez: CEVRE_DUZENI → COP_CEVRE
+   6 kez: GUVENLIK → PARK_BAHCE
+   6 kez: ALTYAPI_YOL → CEVRE_DUZENI
+   5 kez: SU_KANALIZASYON → ALTYAPI_YOL
+   5 kez: GUVENLIK → AYDINLATMA
+   5 kez: GUVENLIK → ALTYAPI_YOL
+   5 kez: GURULTU → GUVENLIK
+   5 kez: ENKAZ → YARALI
+   5 kez: COP_CEVRE → CEVRE_DUZENI
+
+Güven ≥ 0.6 olan mesajlar (kalanı yedeğe, Gemini'ye gider): mesajların %68'i, doğruluk %97.6
+   ALTYAPI_YOL      genel %87 | emin olduğunda %96 (mesajların %57'i)
+   AYDINLATMA       genel %90 | emin olduğunda %97 (mesajların %70'i)
+   BARINMA          genel %94 | emin olduğunda %98 (mesajların %84'i)
+   CEVRE_DUZENI     genel %86 | emin olduğunda %100 (mesajların %49'i)
+   COP_CEVRE        genel %87 | emin olduğunda %95 (mesajların %65'i)
+   DIGER            genel %92 | emin olduğunda %100 (mesajların %61'i)
+   ENKAZ            genel %91 | emin olduğunda %97 (mesajların %77'i)
+   GAZ_KACAGI       genel %91 | emin olduğunda %100 (mesajların %82'i)
+   GURULTU          genel %90 | emin olduğunda %99 (mesajların %67'i)
+   GUVENLIK         genel %83 | emin olduğunda %94 (mesajların %54'i)
+   ILAC_SAGLIK      genel %93 | emin olduğunda %99 (mesajların %74'i)
+   KAR_BUZLANMA     genel %92 | emin olduğunda %100 (mesajların %64'i)
+   PARK_BAHCE       genel %92 | emin olduğunda %96 (mesajların %59'i)
+   SOSYAL_YARDIM    genel %94 | emin olduğunda %99 (mesajların %78'i)
+   SU_GIDA          genel %97 | emin olduğunda %99 (mesajların %92'i)
+   SU_KANALIZASYON  genel %90 | emin olduğunda %96 (mesajların %72'i)
+   TRAFIK           genel %90 | emin olduğunda %96 (mesajların %60'i)
+   YANGIN           genel %97 | emin olduğunda %99 (mesajların %88'i)
+   YARALI           genel %95 | emin olduğunda %99 (mesajların %73'i)
 
 [TEST] eval.csv (elle yazılmış 90 mesaj): doğruluk %96.7 (87/90) [mod filtreli, servisteki gibi]
                  precision    recall  f1-score   support
 
-    ALTYAPI_YOL       1.00      0.80      0.89         5
-     AYDINLATMA       1.00      1.00      1.00         5
+    ALTYAPI_YOL       0.80      0.80      0.80         5
+     AYDINLATMA       0.83      1.00      0.91         5
         BARINMA       1.00      1.00      1.00         5
+   CEVRE_DUZENI       1.00      1.00      1.00         1
       COP_CEVRE       1.00      1.00      1.00         5
           DIGER       1.00      1.00      1.00         5
-          ENKAZ       0.83      1.00      0.91         5
+          ENKAZ       1.00      1.00      1.00         5
      GAZ_KACAGI       1.00      1.00      1.00         5
         GURULTU       1.00      1.00      1.00         5
-       GUVENLIK       0.83      1.00      0.91         5
+       GUVENLIK       1.00      1.00      1.00         4
     ILAC_SAGLIK       1.00      1.00      1.00         5
    KAR_BUZLANMA       1.00      1.00      1.00         5
      PARK_BAHCE       1.00      1.00      1.00         5
   SOSYAL_YARDIM       1.00      1.00      1.00         5
         SU_GIDA       1.00      1.00      1.00         5
 SU_KANALIZASYON       0.83      1.00      0.91         5
-         TRAFIK       1.00      0.80      0.89         5
+         TRAFIK       1.00      0.60      0.75         5
          YANGIN       1.00      1.00      1.00         5
-         YARALI       1.00      0.80      0.89         5
+         YARALI       1.00      1.00      1.00         5
 
        accuracy                           0.97        90
       macro avg       0.97      0.97      0.97        90
-   weighted avg       0.97      0.97      0.97        90
+   weighted avg       0.97      0.97      0.96        90
 
 En sık karıştırılanlar (gerçek → tahmin):
-   1 kez: YARALI → ENKAZ
-   1 kez: TRAFIK → GUVENLIK
+   1 kez: TRAFIK → AYDINLATMA
+   1 kez: TRAFIK → ALTYAPI_YOL
    1 kez: ALTYAPI_YOL → SU_KANALIZASYON
 Yanlış bilinen mesajlar:
    [ALTYAPI_YOL → SU_KANALIZASYON] okul yolundaki çukurlara su doluyor çocuklar ıslanıyor
-   [TRAFIK → GUVENLIK] Bu sokakta arabalar yarış yapıyor kasis istiyoruz
-   [YARALI → ENKAZ] Babamın ayağı enkaz altında ezildi yürüyemiyor
+   [TRAFIK → AYDINLATMA] Kavşaktaki ışıklar sürekli sarı yanıyor
+   [TRAFIK → ALTYAPI_YOL] Bu sokakta arabalar yarış yapıyor kasis istiyoruz

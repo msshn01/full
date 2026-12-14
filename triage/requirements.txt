@@ -6,3 +6,5 @@ joblib>=1.4
 # Sentetik veri üretimi için (model/veri_uret.py)
 google-genai>=1.0
 python-dotenv>=1.0
+# Triyajın anlam modeli (multilingual-e5-base): python -m model.hibrit ile bir kez indirilir
+sentence-transformers>=5.0

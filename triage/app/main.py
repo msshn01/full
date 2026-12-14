@@ -46,7 +46,9 @@ def _load_model():
         return None
     import joblib  # sadece model varsa gerekir
 
-    return joblib.load(MODEL_PATH)
+    model = joblib.load(MODEL_PATH)
+    model.predict_proba(["ısınma"])  # dil modeli açılışta yüklensin, ilk ihbar beklemesin
+    return model
 
 
 _model = _load_model()
