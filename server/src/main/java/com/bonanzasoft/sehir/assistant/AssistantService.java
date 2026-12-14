@@ -46,6 +46,11 @@ public class AssistantService {
     private final List<String> fallbackModels;
     /** Ayarlardaki ana model. Her istekte açıkça gönderilir: Spring AI araç kullanırken aksi halde kendi varsayılanına dönüyor. */
     private final String primaryModel;
+    /**
+     * Modelin kendi varsayılan ayarları (sağlayıcıya özel tip, ör. GoogleGenAiChatOptions).
+     * Model değiştirirken bunun kopyası kullanılır: genel ChatOptions.builder() Gemini'de yok sayılıyor.
+     */
+    private final ChatOptions defaultOptions;
 
     public AssistantService(ObjectProvider<ChatModel> chatModel,
                             CityModeService cityModeService,
@@ -55,7 +60,8 @@ public class AssistantService {
         // AI_CHAT=none iken ChatModel bean'i yoktur: asistan yedek modda çalışır.
         ChatModel model = chatModel.getIfAvailable();
         this.chatClient = model == null ? null : ChatClient.create(model);
-        this.primaryModel = model == null || model.getDefaultOptions() == null ? null : model.getDefaultOptions().getModel();
+        this.defaultOptions = model == null ? null : model.getDefaultOptions();
+        this.primaryModel = defaultOptions == null ? null : defaultOptions.getModel();
         this.cityModeService = cityModeService;
         this.prompts = prompts;
         this.dataRepository = dataRepository;
@@ -93,8 +99,9 @@ public class AssistantService {
                         .system(system)
                         .messages(messages)
                         .tools(cityData, navigation);
-                if (model != null) {
-                    ChatOptions.Builder<?> options = ChatOptions.builder().model(model);
+                if (model != null && defaultOptions != null) {
+                    // Varsayılan ayarların kopyası (sıcaklık vb. korunur), sadece model adı değişir.
+                    ChatOptions.Builder<?> options = defaultOptions.mutate().model(model);
                     spec = spec.options(options);
                 }
                 org.springframework.ai.chat.model.ChatResponse response = spec.call().chatResponse();
