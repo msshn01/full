@@ -127,4 +127,5 @@ _TODO_
 - **Haberler.com Erzincan RSS** — ana sayfadaki fotoğraflı, kayan haber şeridi
 - **Google Haberler RSS** — Erzincan haber başlıkları (yedek kaynak)
 - **e-Devlet TİTCK nöbetçi eczane sorgulama** — resmî liste bağlantısı
+- **Deprem anı rehberi** (mobil Acil sekmesi) — AFAD'ın deprem anında ve sonrasında yapılması gerekenler önerilerinden Claude yardımıyla özetlendi; acil numaralar 112, 185, 186, 187. **Yol tarifi** bağlantısı Google Haritalar'a açılır (anahtar gerekmez).
 - _TODO: Kandilli…_

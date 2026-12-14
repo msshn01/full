@@ -122,18 +122,18 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
   - Kırmızı tema
   - Ana sayfa yerine kriz ekranı
   - Menü değişir
-- [ ] P0 — "Güvendeyim" / "Yardım lazım" butonları → `POST /api/safety-checks`
-- [ ] P0 — En yakın toplanma alanı: harita + mesafe + "yol tarifi" (Google Maps linki)
+- [x] P0 — "Güvendeyim" / "Yardım lazım" butonları → `POST /api/safety-checks` (Emircan: önce LoRa kartı, internet varsa sunucu da; kart yoksa sadece sunucu)
+- [x] P0 — En yakın toplanma alanı: harita + mesafe + "yol tarifi" (Google Maps linki) (Emircan, internetsiz yedek listeli)
 - [ ] P0 — Acil ihtiyaç bildirimi: enkaz, yaralı, su, barınma, ilaç → `POST /api/reports` (type: ACIL)
 - [ ] P1 — FCM push alma: uygulama kapalıyken "KRİZ MODU" bildirimi gelir, dokununca kriz ekranı açılır
-- [ ] P1 — Deprem anı rehberi: çök-kapan-tutun, enkaz altındaysan ne yapmalı. Çevrimdışı çalışan statik içerik.
-- [ ] P1 — Acil numaralar (112, AFAD, itfaiye), tek dokunuşla arama
+- [x] P1 — Deprem anı rehberi: çök-kapan-tutun, enkaz altındaysan ne yapmalı. Çevrimdışı çalışan statik içerik. (Emircan)
+- [x] P1 — Acil numaralar (112, AFAD, itfaiye), tek dokunuşla arama (Emircan: 112 tek numara + 185/186/187)
 - [ ] P2 — Yakınlarım listesi: yakınların güvende olup olmadığını görme
 - [ ] P2 — Düdük/fener butonu (ekranı yanıp söndürme + ses)
 
 **Spring servisleri (`emergency/`)**
 - [x] P0 — `SafetyCheck` entity + `POST /api/safety-checks` + `GET /api/safety-checks/summary` (Emircan yazdı, `emergency/safety/`)
-- [ ] P0 — `AssemblyPointService`: en yakın toplanma alanları (Haversine mesafe) + `GET /api/assembly-points`
+- [x] P0 — `AssemblyPointService`: en yakın toplanma alanları (Haversine mesafe) + `GET /api/assembly-points` (Emircan, `emergency/assembly/`)
 - [ ] P1 — FCM gönderimi: `common/` içindeki FCM servisi. Kriz modu açılınca tüm cihazlara push (Temel ile birlikte).
 
 **Asistan için not**
