@@ -155,14 +155,14 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [ ] P2 — Streaming cevap (SSE), sesli soru
 
 **Web paneli (Flutter web, `main_panel.dart` + `features/panel/`)**
-- [ ] P0 — İhbar haritası + liste: aciliyete göre sıralı, filtreler
-- [ ] P0 — İhbar durumunu değiştirme (`PATCH /api/reports/{id}/status`)
-- [ ] P0 — **Kriz modu aç/kapat butonu** (`PUT /api/city-mode`)
-- [ ] P0 — Kriz görünümü:
+- [x] P0 — İhbar haritası + liste: aciliyete göre sıralı, filtreler
+- [x] P0 — İhbar durumunu değiştirme (`PATCH /api/reports/{id}/status`)
+- [x] P0 — **Kriz modu aç/kapat butonu** (`PUT /api/city-mode`)
+- [x] P0 — Kriz görünümü:
   - Güvende / yardım bekleyen sayıları ve haritası
   - Acil talep kuyruğu
 - [x] P1 — Duyuru yayınlama (`POST /api/announcements`)
-- [ ] P1 — İstatistikler: kategori dağılımı, mahalle bazlı yoğunluk
+- [x] P1 — İstatistikler: kategori dağılımı, mahalle bazlı yoğunluk
 
 ---
 

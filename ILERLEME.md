@@ -29,6 +29,7 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 **Şu an:**
 
 **Log:**
+- 14:18 — Admin paneli baştan yazıldı (`features/panel/`): koyu kenar çubuğu + 5 sayfa. **Genel bakış:** sayı kutucukları, aciliyet renkli ihbar haritası (OSM), acil kuyruk (4-5, en eski önce), kategori / mahalle / birim dağılımı. **İhbarlar:** arama, durum / kategori / aciliyet filtreleri, sıralama, liste ↔ harita, sağda detay (triyaj kaynağı + güven, konum haritası, İşleme al / Çözüldü / Yeniden aç → `PATCH /api/reports/{id}/status`). **Kriz yönetimi:** hazır mesajlarla kriz modu aç/kapat (onaylı), güvende / yardım bekleyen sayıları, yardım haritası + toplanma alanları, ihtiyaç ve mahalle tablosu. **Duyurular:** seviye seçimi, telefon bildirimi önizlemesi, liste. **Sistem:** sunucu ve veri kaynağı durumu, bilgi tabanı durumu + yeniden yükleme butonu. Veri 15 sn'de bir yenilenir. `GET /api/reports`, `GET /api/safety-checks/summary`, `GET /api/assembly-points` sunucuda henüz yok: panel bu durumda örnek veri gösterir ve üstte "Örnek veri" etiketi çıkar; uçlar gelince kod değişmeden canlı veriye geçer. Flutter analyze temiz, 4 test geçti; panel Chrome'da örnek veriyle denendi (sunucu kapalıyken).
 -
 
 **Diğerlerine hazır olanlar:**
@@ -73,7 +74,7 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 
 ## Temel — Web paneli + LLM
 
-**Şu an:** RAG 4a bitti (bilgi tabanı + asistan aracı). Sıradaki: Supabase bağlantısı (server/.env DB_* hâlâ boş) → pgvector'e yüklemeyi gerçek veritabanında doğrulama → panel ihbar haritası/kuyruğu → Günaydın brifingi.
+**Şu an:** Admin paneli yenilendi (5 sayfa). Sıradaki: Supabase bağlantısı → pgvector doğrulama → Günaydın brifingi. Panel, İzzet'in ihbar uçları ve Musa'nın güvenlik bildirimi uçları gelince otomatik canlı veriye geçer.
 
 **Log:**
 - 13:55 — RAG 4a: `rag-docs/` altında 6 doküman (acil numaralar, AFAD deprem rehberi, ihbar birimleri, uygulama/belediye hizmetleri, Erzincan deprem geçmişi, kış güvenliği), front-matter ile kaynak + tarih. `KnowledgeBase`: her zaman bellek içi anahtar kelime araması (Türkçe karakter/ek toleranslı, BM25); pgvector açıksa arka planda yükleme + SHA-256 ile değişiklik takibi (sadece değişen doküman yeniden embed edilir; `knowledge_docs` tablosu yerine vector_store metadata'sı, şema değişikliği yok). Asistan aracı `searchKnowledge` → cevapta kaynak adı + tarih. Panel uçları: `GET /api/assistant/knowledge`, `POST /api/assistant/knowledge/refresh` (@AdminOnly). Embedding: gemini-embedding-001, 768 boyut. Prompt: buton çağrılmadıysa "aşağıdaki butona basın" denmiyor. Sunucu 18 test geçti.
