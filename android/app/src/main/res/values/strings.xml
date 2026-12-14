@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ŞehirAsistan</string>
+    <string name="title_activity_main">ŞehirAsistan</string>
+    <string name="package_name">com.bonanzasoft.sehirasistan</string>
+    <string name="custom_url_scheme">com.bonanzasoft.sehirasistan</string>
+</resources>
