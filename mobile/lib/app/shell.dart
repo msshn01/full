@@ -6,7 +6,7 @@ import '../core/location/location_service.dart';
 import '../core/services.dart';
 import '../features/assistant/assistant_page.dart';
 import '../features/home/home_page.dart';
-import '../features/placeholders.dart';
+import '../features/emergency/emergency_page.dart';
 import '../features/report/report_page.dart';
 import '../widgets/motion.dart';
 import 'app.dart';
@@ -84,7 +84,7 @@ class _AppShellState extends State<AppShell>
     HomePage(),
     AssistantPage(),
     ReportPage(),
-    EmergencyPlaceholder(),
+    EmergencyPage(),
   ];
 
   @override
