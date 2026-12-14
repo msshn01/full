@@ -299,15 +299,24 @@ class _QuakeViewState extends State<QuakeView> {
           ),
           if (_picking)
             Positioned(
-              top: 10,
+              top: 12,
               left: 0,
               right: 0,
               child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  decoration: BoxDecoration(color: Pt.ink, borderRadius: BorderRadius.circular(8)),
-                  child: const Text('Depremin merkez üssü için haritada bir noktaya tıklayın',
-                      style: TextStyle(color: Colors.white, fontSize: 12.5)),
+                child: GlassBox(
+                  dark: true,
+                  radius: Pt.radiusPill,
+                  blur: 18,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.my_location_rounded, color: Colors.white, size: 15),
+                      SizedBox(width: 8),
+                      Text('Depremin merkez üssü için haritada bir noktaya tıklayın',
+                          style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -547,7 +556,11 @@ class _MmiBadge extends StatelessWidget {
       width: s,
       height: s,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: quakeColor(mmi), borderRadius: BorderRadius.circular(7)),
+      decoration: BoxDecoration(
+        color: quakeColor(mmi),
+        borderRadius: BorderRadius.circular(11),
+        boxShadow: [BoxShadow(color: quakeColor(mmi).withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3))],
+      ),
       child: Text(roman,
           style: TextStyle(
               color: mmi >= 7 ? Colors.white : Pt.ink, fontWeight: FontWeight.w700, fontSize: large ? 15 : 12)),
@@ -561,11 +574,11 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
       decoration: BoxDecoration(
         color: Pt.warningSoft,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Pt.warning.withValues(alpha: 0.35)),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Pt.warning.withValues(alpha: 0.28)),
       ),
       child: const Row(
         children: [

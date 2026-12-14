@@ -47,29 +47,62 @@ class _TwinTimelineBarState extends State<TwinTimelineBar> {
     final shown = t?.from.add(Duration(minutes: value.round()));
 
     return Surface(
-      padding: const EdgeInsets.fromLTRB(10, 10, 16, 8),
+      padding: const EdgeInsets.fromLTRB(14, 12, 18, 10),
       child: Row(
         children: [
-          IconButton.filledTonal(
-            tooltip: widget.playing ? 'Duraklat' : 'Geçmişi oynat',
-            onPressed: t == null ? null : widget.onPlayPause,
-            icon: Icon(widget.playing ? Icons.pause : Icons.play_arrow),
+          Tooltip(
+            message: widget.playing ? 'Duraklat' : 'Geçmişi oynat',
+            child: InkWell(
+              onTap: t == null ? null : widget.onPlayPause,
+              borderRadius: BorderRadius.circular(Pt.radiusPill),
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: t == null ? Pt.surfaceMuted : Pt.accentSoft,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: t == null ? Pt.border : Pt.accent.withValues(alpha: 0.25)),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  widget.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  color: t == null ? Pt.ink3 : Pt.accent,
+                  size: 22,
+                ),
+              ),
+            ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           SizedBox(
-            width: 132,
+            width: 136,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  live && _drag == null ? 'Canlı' : _label(shown),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                    fontFeatures: Pt.tabular,
-                    color: live && _drag == null ? Pt.success : Pt.accent,
-                  ),
+                Row(
+                  children: [
+                    if (live && _drag == null) ...[
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: Pt.successBright,
+                          shape: BoxShape.circle,
+                          boxShadow: [BoxShadow(color: Pt.successBright.withValues(alpha: 0.5), blurRadius: 6)],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(
+                      live && _drag == null ? 'Canlı' : _label(shown),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        fontFeatures: Pt.tabular,
+                        color: live && _drag == null ? Pt.success : Pt.accent,
+                      ),
+                    ),
+                  ],
                 ),
                 Text(
                   live && _drag == null ? 'Şu anki durum' : 'Geçmiş an gösteriliyor',
@@ -185,8 +218,18 @@ class _ActivityPainter extends CustomPainter {
       final hh = b.needHelp / max * (size.height - 4);
       final x = i * w + w * 0.15;
       final bw = w * 0.7;
-      if (hr > 0) canvas.drawRect(Rect.fromLTWH(x, size.height - hr, bw, hr), gray);
-      if (hh > 0) canvas.drawRect(Rect.fromLTWH(x, size.height - hr - hh, bw, hh), red);
+      if (hr > 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(x, size.height - hr, bw, hr), const Radius.circular(3)),
+          gray,
+        );
+      }
+      if (hh > 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(x, size.height - hr - hh, bw, hh), const Radius.circular(3)),
+          red,
+        );
+      }
     }
     final total = t.to.difference(t.from).inSeconds;
     if (total <= 0) return;

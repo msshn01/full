@@ -91,10 +91,10 @@ class _RoadMarkEditorState extends State<RoadMarkEditor> {
   Widget build(BuildContext context) {
     final m = widget.road.mark;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Pt.surfaceMuted,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Pt.border),
       ),
       child: Column(

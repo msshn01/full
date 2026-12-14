@@ -114,7 +114,7 @@ class OverviewPage extends StatelessWidget {
         title: 'Mahalleye göre',
         subtitle: 'En çok ihbar gelen yerler',
         child: BarList(
-          color: const Color(0xFF5B6B7F),
+          color: Pt.indigo,
           items: data.countBy(open, (r) => r.neighborhood ?? 'Bilinmiyor'),
         ),
       );
@@ -122,7 +122,7 @@ class OverviewPage extends StatelessWidget {
         title: 'Birim iş yükü',
         subtitle: 'Açık ihbarların yönlendirildiği birimler',
         child: BarList(
-          color: const Color(0xFF7A8F6A),
+          color: Pt.teal,
           items: data.countBy(open, (r) => r.department ?? 'Atanmadı'),
         ),
       );
