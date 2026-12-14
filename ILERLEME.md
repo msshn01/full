@@ -31,11 +31,14 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 **Log:**
 - 11:16 — Vite + React + TS + Tailwind iskeleti, React Router (`/` ve `/panel`), klasör yapısı, `.env.example` kuruldu
 - 11:20 — Capacitor ile Android mobil uygulama altyapısı eklendi, ilk debug APK derlendi
+- 11:25 — Mobil ayarlar: konum + kamera izinleri, dikey ekran, çentik/sistem çubuğu güvenli alanı, telefonda canlı yenileme (`npm run android:live`)
 
 **Diğerlerine hazır olanlar:**
 - Proje iskeleti: `npm install` → `npm run dev`. Kısayol: `@/` = `src/` (örnek: `import x from '@/lib/data/weather'`)
 - Router: `src/app/router.tsx`. Panel hazır olunca `PanelPlaceholder` yerine kendi sayfanı bağla (Temel)
-- Android: `npm run android:sync` (telefona kopyala), `npm run android:open` (Android Studio), `npm run android:apk` (APK üret)
+- Android: `npm run android:sync` (telefona kopyala), `npm run android:open` (Android Studio), `npm run android:apk` (APK üret), `npm run android:live` (USB'deki telefonda canlı yenileme, önce `npm run dev`)
+- **İzzet / Musa:** Konum ve kamera izinleri Android'de tanımlı. `navigator.geolocation` ve `<input type="file" accept="image/*" capture>` uygulamada doğrudan çalışır.
+- Güvenli alan sınıfları: `pt-safe`, `pb-safe`, `px-safe` (çentik ve alt gezinme çubuğu için, `src/index.css`)
 
 **Engeller / ihtiyaçlar:**
 -

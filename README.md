@@ -27,6 +27,17 @@ npm run android:apk    # debug APK üretir → android/app/build/outputs/apk/deb
 
 Kodda değişiklik yaptıktan sonra telefonda görmek için `npm run android:sync` yeterli.
 
+**Telefonda canlı yenileme (önerilen geliştirme yolu):** Telefonda Geliştirici seçenekleri → USB hata ayıklama açık olsun, telefonu USB ile bağla.
+
+```bash
+npm run dev            # 1. terminal: geliştirme sunucusu (port 5173)
+npm run android:live   # 2. terminal: uygulamayı telefona kurar, kaydettiğin her değişiklik anında telefonda görünür
+```
+
+**Mobil ayarlar:**
+- Dikey ekran kilitli. Konum ve kamera izinleri tanımlı: `navigator.geolocation` ve `<input type="file" accept="image/*" capture>` uygulamada doğrudan çalışır, Android izni kendisi sorar.
+- Çentik/saat çubuğu/alt gezinme çubuğu için `pt-safe`, `pb-safe`, `px-safe` sınıflarını kullan (bkz. `src/index.css`).
+
 ## Kullanılan Kaynaklar
 
 Hackathon kuralı gereği kullanılan tüm dış kaynaklar burada listelenir.
