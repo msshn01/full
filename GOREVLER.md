@@ -146,7 +146,7 @@ Biten görevi `[x]` ile işaretle. Yeni görev eklemek serbest.
 - [x] P0 — Gemini hata verirse yedek: kriz modunda sabit güvenlik rehberi döner
 - [ ] P1 — Gemini ile yedek sınıflandırma servis metodu (`classifyWithLlm`). İzzet'in triyaj zincirinde ikinci adım olarak kullanılır. Kategori listesi `CLAUDE.md`'deki ile aynı olmalı.
 - [x] P0 — Flutter sohbet ekranı + hazır soru önerileri. Örnek: "Bugün Kemah yoluna çıkılır mı?", "Mahallemde kesinti var mı?"
-- [ ] P1 — RAG 4a: `rag-docs/` dokümanları (AFAD rehberleri, belediye hizmetleri, ihbar birimleri, acil numaralar) → pgvector. Değişiklik takibi: `knowledge_docs` tablosu (hash, kaynak, çekilme tarihi, geçerlilik). Cevaplarda kaynak + tarih.
+- [x] P1 — RAG 4a: `rag-docs/` dokümanları (AFAD rehberleri, belediye hizmetleri, ihbar birimleri, acil numaralar) → pgvector. Değişiklik takibi: `knowledge_docs` tablosu (hash, kaynak, çekilme tarihi, geçerlilik). Cevaplarda kaynak + tarih.
 - [ ] P1 — RAG 4b: Panelden duyuru yayınlanınca anında bilgi tabanına eklenir + panelde "Bilgi tabanını güncelle" butonu (`POST /api/assistant/knowledge/refresh`)
 - [ ] P2 — RAG 4c: Açılışta ve sunucu açıkken günlük otomatik güncelleme: RSS ve resmi web kaynakları, sadece değişen içerik yeniden işlenir
 - [ ] P1 — `GET /api/daily/briefing`: Günaydın özeti
