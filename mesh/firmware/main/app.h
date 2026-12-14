@@ -116,6 +116,7 @@ typedef struct {
     char     name[NAME_MAX + 1];
     char     line[LINE_MAX];
     int      line_len;
+    int64_t  last_rx_ms;                 // son veri ne zaman geldi (satır sonu yoksa bekleme süresi)
 } phone_t;
 
 void     phone_init(void);

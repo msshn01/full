@@ -26,6 +26,10 @@ static const char *TAG = "tel";
 
 static phone_t s_phones[MAX_PHONES];
 
+// PIN tahminine karşı: kart genelinde art arda yanlış deneme sayısı ve kilit
+static int      s_pin_fails;
+static uint32_t s_pin_lock_until_s;
+
 // ===================================================================== NimBLE görevi → ana döngü kuyruğu
 
 enum { EV_CONNECT, EV_DISCONNECT, EV_SUBSCRIBE, EV_DATA, EV_BEACON };
@@ -476,11 +480,22 @@ static void handle_line(phone_t *ph, char *line)
         send_info(ph);
     } else if (strcmp(cmd, "YETKILI") == 0) {
         char *pin = next_tok(&args);
-        if (pin && strcmp(pin, g_cfg.pin) == 0) {
+        uint32_t now = now_s();
+        if (now < s_pin_lock_until_s) {
+            phone_send(ph, "ERR cok fazla yanlis deneme, %" PRIu32 " sn bekle", s_pin_lock_until_s - now);
+        } else if (pin && strcmp(pin, g_cfg.pin) == 0) {
+            s_pin_fails = 0;
             ph->admin = true;
             phone_send(ph, "OK YETKILI");
+        } else if (++s_pin_fails >= PIN_MAX_FAILS) {
+            s_pin_fails = 0;
+            s_pin_lock_until_s = now + PIN_LOCK_S;
+            ESP_LOGW(TAG, "Art arda %d yanlis PIN: %d sn kilit", PIN_MAX_FAILS, PIN_LOCK_S);
+            display_event("PIN kilidi %d dk", PIN_LOCK_S / 60);
+            phone_send(ph, "ERR PIN yanlis, kart %d sn kilitlendi", PIN_LOCK_S);
+            ble_gap_terminate(ph->conn, BLE_ERR_REM_USER_CONN_TERM);
         } else {
-            phone_send(ph, "ERR PIN yanlis");
+            phone_send(ph, "ERR PIN yanlis (%d deneme kaldi)", PIN_MAX_FAILS - s_pin_fails);
         }
     } else if (strcmp(cmd, "KURTARICI") == 0) {
         ph->rescuer = true;
@@ -492,9 +507,11 @@ static void handle_line(phone_t *ph, char *line)
     }
 }
 
-// Gelen baytları satırlara böl ('\n' gelene kadar biriktir)
+// Gelen baytları satırlara böl. Satır '\n' ile biter; '\n' yazmayan uygulamalar (LightBlue,
+// nRF Connect) için veri LINE_IDLE_MS boyunca durursa da satır biter (bkz. phone_poll).
 static void on_data(phone_t *ph, const char *data, int len)
 {
+    ph->last_rx_ms = now_ms();
     for (int i = 0; i < len; i++) {
         char c = data[i];
         if (c == '\n') {
@@ -557,6 +574,17 @@ void phone_poll(void)
             break;
         default:
             break;
+        }
+    }
+
+    // Satır sonu gelmeden veri durduysa satırı yine de çalıştır
+    int64_t now = now_ms();
+    for (int i = 0; i < MAX_PHONES; i++) {
+        phone_t *ph = &s_phones[i];
+        if (ph->used && ph->line_len > 0 && now - ph->last_rx_ms >= LINE_IDLE_MS) {
+            ph->line[ph->line_len] = '\0';
+            ph->line_len = 0;
+            handle_line(ph, ph->line);
         }
     }
 }
