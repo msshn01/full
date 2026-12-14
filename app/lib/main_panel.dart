@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'app/theme.dart';
+import 'features/panel/ui/tokens.dart';
 import 'core/city_mode_service.dart';
 import 'features/panel/panel_page.dart';
 
@@ -15,9 +15,9 @@ void main() {
         ChangeNotifierProvider(create: (_) => CityModeService()..start()),
       ],
       child: MaterialApp(
-        title: 'ŞehirAsistan Panel',
+        title: 'Erzincan · Belediye ve AFAD Paneli',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.normal(),
+        theme: PanelTheme.build(),
         home: const PanelPage(),
       ),
     ),

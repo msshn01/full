@@ -67,7 +67,7 @@ Belediye ve AFAD tarafı için ayrıca bir **web paneli** var: bildirimler, hari
 | İhbar triyaj modeli | **Python + FastAPI** mikroservisi (`triage/`): kendi modelimiz. Kategori, aciliyet ve birim tahmini yapar. Spring bu servisi HTTP ile çağırır. |
 | Harita | `flutter_map` + OpenStreetMap (API anahtarı gerekmez) |
 | Dış veri | Open-Meteo (hava + hava kalitesi, anahtarsız), AFAD/Kandilli (deprem), RSS (haber). Kaynak bulunamayan veriler için seed verisi. |
-| Deploy | Render (ücretsiz) + UptimeRobot ile 5 dakikada bir ping (sunucu uyumasın). **Yedek:** Sunum günü Spring laptopta da çalışır. Telefon laptopun hotspot'una bağlanır ya da ngrok kullanılır. |
+| Çalıştırma ortamı | **Bulut sunucu yok, her şey yerelde (laptop).** Spring (8080) ve Python triyaj (8000) laptopta çalışır, panel laptopta Chrome'da açılır. Telefon, laptopla **aynı ağa** bağlanır (telefonun hotspot'u önerilir, salon Wi-Fi'ı cihazları birbirinden izole edebilir) ve `API_BASE_URL=http://<laptop-IP>:8080` kullanır. Veritabanı Supabase'de (bulutta) durur, ekip aynı veritabanını kullanır. |
 
 ## Klasör yapısı
 
@@ -145,6 +145,29 @@ Ekip birbirine yalnızca bu uçlar ve tablolar üzerinden bağlıdır. **Bunlar�
 | `GET /api/assembly-points?lat=&lng=` | En yakın toplanma alanları (mesafeye göre) | Musa |
 | `GET /api/announcements` · `POST /api/announcements` | Duyurular (POST: panel) | Temel |
 | `POST /api/assistant/chat` | `{ messages: [{role, content}], lat, lng }` → `{ reply, sources[], actions[] }` | Temel |
+
+### Asistan aksiyonları (ekranlara yönlendirme)
+
+Asistan cevabındaki `actions[]` butonlara dönüşür. `{ type, label, payload }`:
+
+| type | payload | Ne yapar |
+|---|---|---|
+| `NAVIGATE` | `screen` + isteğe bağlı `section`, `itemId`, `prefill` | Uygulamada ilgili ekrana gider |
+| `CALL` | `number` | Telefonda aramayı açar (ör. 112) |
+| `OPEN_URL` | `url` (https) | Haberin/duyurunun web sayfasını açar |
+
+**`screen` değerleri ve sahipleri:**
+- `DAILY` (Emircan): `section` ile kart seçilir: `weather`, `air_quality`, `earthquakes`, `outages`, `pharmacies`, `roads`, `news`, `events`, `announcements`. `itemId` varsa ilgili haber/duyuru açılır.
+- `REPORT_FORM` (İzzet): `prefill = { type, category, description }` ile form önceden dolu açılır. Asistan ihbarı **göndermez**, kullanıcı kontrol edip gönderir.
+- `MY_REPORTS` (İzzet): kullanıcının ihbarları.
+- `EMERGENCY`, `ASSEMBLY_POINTS` (Musa): acil durum ekranı, en yakın toplanma alanları.
+
+**Flutter'da nasıl çalışır:** `core/app_navigator.dart`. Asistan butonu `AppNavigator.go(...)` çağırır, kabuk ilgili sekmeye geçer. Hedef ekran isteği kendisi alır:
+```dart
+final req = context.read<AppNavigator>().take({AppScreen.reportForm});
+if (req != null) { /* req.prefill / req.section / req.itemId ile ekranı ayarla */ }
+```
+Ekranını yönlendirmeye hazır hale getirmek her ekran sahibinin işidir (Emircan: bölüme kaydırma, İzzet: formu doldurma, Musa: toplanma alanı haritası).
 
 **Kriz modu nasıl yayılır:**
 1. Uygulama açıkken `GET /api/city-mode` adresini 5 saniyede bir yoklar (polling).
@@ -260,7 +283,10 @@ cd app; flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
 cd app; flutter run -d chrome -t lib/main_panel.dart --dart-define=API_BASE_URL=http://localhost:8080
 ```
 
-**Not:** `10.0.2.2` Android emülatöründen bilgisayara erişim adresidir. Gerçek telefonda laptopun yerel IP'si kullanılır.
+**Notlar:**
+- `10.0.2.2` Android emülatöründen bilgisayara erişim adresidir. Gerçek telefonda laptopun yerel IP'si kullanılır (`ipconfig` → IPv4).
+- Telefon laptopa bağlanamıyorsa Windows Güvenlik Duvarı'nda 8080 ve 8000 portlarına izin verilir.
+- Sunucu sürekli açık olmadığı için zamanlanmış görevler (örn. RAG güncellemesi) **açılışta** ve sunucu açıkken çalışır; panelde ayrıca elle tetikleme butonu olur.
 
 ## Çalışma kuralları (hackathon kuralları dahil)
 

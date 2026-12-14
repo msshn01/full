@@ -73,4 +73,5 @@ _TODO_
 - **Open-Meteo** — hava durumu / hava kalitesi
 - **OpenStreetMap** — harita
 - **Triyaj eğitim verisi** — sentetik; Gemini ve Claude ile üretildi. Üslup için Şikayetvar'daki herkese açık şikayetler incelendi, metinleri eğitimde kullanılmadı. Ayrıntı: `triage/data/README.md`
-- _TODO: AFAD/Kandilli, RSS kaynakları, RAG dokümanları…_
+- **RAG dokümanları** (`server/src/main/resources/rag-docs/`): AFAD deprem bilinçlendirme rehberleri (afad.gov.tr), 112 Acil Çağrı Merkezi (112.gov.tr), AFAD deprem bilgileri (deprem.afad.gov.tr), Karayolları Genel Müdürlüğü kış uyarıları (kgm.gov.tr). Metinler bu kaynaklardan özetlenerek Claude yardımıyla yazıldı; her dosyanın başında kaynağı ve tarihi var.
+- _TODO: AFAD/Kandilli, RSS kaynakları…_
