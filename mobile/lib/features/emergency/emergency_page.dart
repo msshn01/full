@@ -5,12 +5,15 @@ import 'package:flutter/services.dart';
 
 import '../../app/app.dart';
 import '../../app/theme.dart';
+import '../../core/app_navigator.dart';
 import '../../core/services.dart';
 import '../../utils/launch.dart';
 import '../../widgets/ui.dart';
 import 'admin/admin_page.dart';
+import 'assembly/assembly_page.dart';
 import 'chat/chat_pages.dart';
 import 'chat/contact_qr.dart';
+import 'guide/quake_guide_page.dart';
 import 'mesh/mesh_controller.dart';
 import 'mesh/mesh_link.dart';
 import 'mesh/mesh_protocol.dart';
@@ -32,7 +35,15 @@ class EmergencyPage extends StatefulWidget {
 class _EmergencyPageState extends State<EmergencyPage> {
   StreamSubscription<MeshNotice>? _noticeSub;
   MeshController? _mesh;
+  AppNavigator? _navigator;
   bool _autoTried = false;
+
+  /// Asistanın `ASSEMBLY_POINTS` isteği: toplanma alanı haritasını açar.
+  void _onNavigate() {
+    if (!mounted) return;
+    final section = _navigator?.takeSection(AppTab.emergency);
+    if (section == 'assembly_points') _push(const AssemblyPointsPage());
+  }
 
   @override
   void didChangeDependencies() {
@@ -44,6 +55,11 @@ class _EmergencyPageState extends State<EmergencyPage> {
       _noticeSub = mesh.notices.listen(_onNotice);
       mesh.location = ServicesScope.of(context).location;
       unawaited(mesh.init());
+    }
+    if (_navigator == null) {
+      _navigator = ServicesScope.of(context).navigator
+        ..addListener(_onNavigate);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onNavigate());
     }
     final app = AppScope.of(context);
     mesh.setProfileName(app.user?.firstName);
@@ -62,6 +78,7 @@ class _EmergencyPageState extends State<EmergencyPage> {
 
   @override
   void dispose() {
+    _navigator?.removeListener(_onNavigate);
     _noticeSub?.cancel();
     super.dispose();
   }
@@ -169,6 +186,20 @@ class _EmergencyPageState extends State<EmergencyPage> {
           _MySosCard(mesh: mesh),
         ],
         const SizedBox(height: AppSpacing.md),
+        _Tile(
+          icon: Icons.flag_circle_rounded,
+          color: AppColors.success,
+          title: 'En yakın toplanma alanı',
+          subtitle: 'Harita, mesafe ve yol tarifi (internetsiz de açılır)',
+          onTap: () => _push(const AssemblyPointsPage()),
+        ),
+        _Tile(
+          icon: Icons.menu_book_rounded,
+          color: AppColors.warning,
+          title: 'Deprem anı rehberi',
+          subtitle: 'Çök-kapan-tutun, enkaz altında, acil numaralar',
+          onTap: () => _push(const QuakeGuidePage()),
+        ),
         _Tile(
           icon: Icons.forum_rounded,
           color: AppColors.alpineTeal,
