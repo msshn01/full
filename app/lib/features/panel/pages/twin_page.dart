@@ -9,6 +9,7 @@ import '../ui/city_map.dart';
 import '../ui/tokens.dart';
 import '../ui/widgets.dart';
 import 'twin_quake.dart';
+import 'twin_timeline.dart';
 
 /// Yol katmanında ne gösterilsin.
 enum _RoadLayer { condition, traffic }
@@ -46,24 +47,93 @@ class _TwinPageState extends State<TwinPage> {
   /// false: canlı ikiz, true: deprem senaryosu.
   bool _quakeMode = false;
 
+  // ---- geçmişi oynatma
+  /// null: canlı; değilse gösterilen geçmiş an.
+  DateTime? _at;
+  TwinTimeline? _timeline;
+  int _rangeHours = 24;
+  Timer? _playTimer;
+  bool _fetching = false;
+
   @override
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(_refresh, (_) => _load());
+    _loadTimeline();
+    _timer = Timer.periodic(_refresh, (_) {
+      // Geçmiş gösterilirken ekran yerinde kalsın; sadece canlıda yenilenir.
+      if (_at == null) {
+        _load();
+        _loadTimeline();
+      }
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _playTimer?.cancel();
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _loadTimeline() async {
     try {
-      final json = await _client.get('/api/panel/twin') as Map<String, dynamic>;
-      final twin = TwinSnapshot.fromJson(json);
+      final json = await _client.get('/api/panel/twin/timeline', query: {'hours': '$_rangeHours'})
+          as Map<String, dynamic>;
       if (!mounted) return;
+      setState(() => _timeline = TwinTimeline.fromJson(json));
+    } catch (_) {
+      // Zaman çizelgesi yoksa çubuk "yükleniyor" der; ikiz yine çalışır.
+    }
+  }
+
+  /// Geçmiş bir ana git (null: canlı).
+  Future<void> _seek(DateTime? at) async {
+    setState(() => _at = at);
+    await _load();
+  }
+
+  void _togglePlay() {
+    if (_playTimer != null) {
+      _stopPlay();
+      return;
+    }
+    final t = _timeline;
+    if (t == null) return;
+    // Canlıdaysa ya da sona geldiyse baştan başla.
+    if (_at == null || !_at!.isBefore(t.to.subtract(Duration(minutes: t.bucketMinutes)))) {
+      _seek(t.from);
+    }
+    setState(() {
+      _playTimer = Timer.periodic(const Duration(milliseconds: 1200), (_) => _step());
+    });
+  }
+
+  void _stopPlay() {
+    _playTimer?.cancel();
+    setState(() => _playTimer = null);
+  }
+
+  Future<void> _step() async {
+    final t = _timeline;
+    if (t == null || _fetching) return;
+    final next = (_at ?? t.from).add(Duration(minutes: t.bucketMinutes));
+    if (!next.isBefore(t.to)) {
+      _stopPlay();
+      await _seek(null);
+      return;
+    }
+    await _seek(next);
+  }
+
+  Future<void> _load() async {
+    _fetching = true;
+    try {
+      final at = _at;
+      final json = await _client.get('/api/panel/twin',
+          query: at == null ? null : {'at': at.toUtc().toIso8601String()}) as Map<String, dynamic>;
+      final twin = TwinSnapshot.fromJson(json);
+      if (!mounted || at != _at) return; // bu arada başka ana geçildiyse eski cevabı at
       setState(() {
         _twin = twin;
         _error = null;
@@ -79,6 +149,8 @@ class _TwinPageState extends State<TwinPage> {
             ? 'Sunucu dijital ikizi veremedi (${e.statusCode}).'
             : 'Sunucuya ulaşılamadı.';
       });
+    } finally {
+      _fetching = false;
     }
   }
 
@@ -108,7 +180,7 @@ class _TwinPageState extends State<TwinPage> {
           onSelectionChanged: (s) => setState(() => _quakeMode = s.first),
         ),
         const SizedBox(width: 12),
-        if (_updated != null && !_quakeMode)
+        if (_updated != null && !_quakeMode && _at == null)
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Text('Güncellendi ${formatTime(_updated!)}', style: const TextStyle(fontSize: 12, color: Pt.ink3)),
@@ -165,6 +237,28 @@ class _TwinPageState extends State<TwinPage> {
             const SizedBox(height: 10),
             _Notice(text: '$_error Son alınan görüntü gösteriliyor.', color: Pt.warning),
           ],
+          const SizedBox(height: Pt.gap),
+          TwinTimelineBar(
+            timeline: _timeline,
+            at: _at,
+            playing: _playTimer != null,
+            rangeHours: _rangeHours,
+            onSeek: (at) {
+              _stopPlay();
+              _seek(at);
+            },
+            onPlayPause: _togglePlay,
+            onRange: (h) {
+              _stopPlay();
+              setState(() => _rangeHours = h);
+              _loadTimeline();
+              _seek(null);
+            },
+            onLive: () {
+              _stopPlay();
+              _seek(null);
+            },
+          ),
           const SizedBox(height: Pt.gap),
           _kpis(twin),
           const SizedBox(height: Pt.gap),

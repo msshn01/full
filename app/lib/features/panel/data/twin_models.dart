@@ -366,3 +366,56 @@ class QuakePreset {
     QuakePreset('MODERATE_58', 'Batıda M5.8, gündüz', 5.8, 8, 14, LatLng(39.78, 39.30)),
   ];
 }
+
+// ------------------------------------------------------------------ Zaman çizelgesi
+
+/// `GET /api/panel/twin/timeline?hours=` cevabı.
+class TwinTimeline {
+  const TwinTimeline({required this.from, required this.to, required this.bucketMinutes, required this.buckets,
+      required this.events});
+
+  final DateTime from, to;
+  final int bucketMinutes;
+  final List<TimelineBucket> buckets;
+  final List<TimelineEvent> events;
+
+  factory TwinTimeline.fromJson(Map<String, dynamic> j) => TwinTimeline(
+        from: DateTime.tryParse('${j['from']}') ?? DateTime.now(),
+        to: DateTime.tryParse('${j['to']}') ?? DateTime.now(),
+        bucketMinutes: _int(j['bucketMinutes']) == 0 ? 60 : _int(j['bucketMinutes']),
+        buckets: _list(j['buckets']).map((e) {
+          final b = _map(e);
+          return TimelineBucket(
+            start: DateTime.tryParse('${b['start']}') ?? DateTime.now(),
+            newReports: _int(b['newReports']),
+            urgentReports: _int(b['urgentReports']),
+            needHelp: _int(b['needHelp']),
+            safe: _int(b['safe']),
+          );
+        }).toList(),
+        events: _list(j['events']).map((e) {
+          final v = _map(e);
+          return TimelineEvent(
+            at: DateTime.tryParse('${v['at']}') ?? DateTime.now(),
+            category: '${v['category'] ?? ''}',
+            urgency: _int(v['urgency']),
+          );
+        }).toList(),
+      );
+}
+
+class TimelineBucket {
+  const TimelineBucket({required this.start, required this.newReports, required this.urgentReports,
+      required this.needHelp, required this.safe});
+
+  final DateTime start;
+  final int newReports, urgentReports, needHelp, safe;
+}
+
+class TimelineEvent {
+  const TimelineEvent({required this.at, required this.category, required this.urgency});
+
+  final DateTime at;
+  final String category;
+  final int urgency;
+}
