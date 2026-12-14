@@ -18,4 +18,21 @@ void main() {
     expect(b.level, AnnouncementLevel.info);
     expect(b.createdAt, isNull);
   });
+
+  test('Duyuru fotoğrafı: göreli adres sunucu adresiyle birleşir, boş adres yok sayılır', () {
+    final a = Announcement.fromJson({
+      'id': 1,
+      'title': 'Yol çalışması',
+      'body': 'Ana cadde kapalı',
+      'level': 'INFO',
+      'imageUrl': '/api/announcements/images/x.jpg',
+    });
+    expect(a.imageUrl, '/api/announcements/images/x.jpg');
+    expect(a.imageSrc, endsWith('/api/announcements/images/x.jpg'));
+    expect(a.imageSrc, startsWith('http'));
+
+    final b = Announcement.fromJson({'title': 'x', 'body': 'y', 'imageUrl': ''});
+    expect(b.imageUrl, isNull);
+    expect(b.imageSrc, isNull);
+  });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/api_client.dart';
 import '../announcements/announcement.dart';
+import '../ui/picker/image_picker.dart';
 import '../ui/tokens.dart';
 import '../ui/widgets.dart';
 
@@ -21,6 +22,9 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   AnnouncementLevel _level = AnnouncementLevel.info;
+  PickedImage? _image;
+
+  static const _maxImageBytes = 10 * 1024 * 1024;
 
   List<Announcement> _items = const [];
   bool _loading = true;
@@ -87,13 +91,16 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     }
     setState(() => _sending = true);
     try {
-      final saved = await _api.publish(_title.text.trim(), _body.text.trim(), _level);
+      final image = _image;
+      final imageUrl = image == null ? null : await _api.uploadImage(image.bytes, image.name);
+      final saved = await _api.publish(_title.text.trim(), _body.text.trim(), _level, imageUrl: imageUrl);
       if (!mounted) return;
       _title.clear();
       _body.clear();
       setState(() {
         _items = [saved, ..._items];
         _level = AnnouncementLevel.info;
+        _image = null;
       });
       _snack('Duyuru yayınlandı.');
     } on ApiException catch (e) {
@@ -105,6 +112,16 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  Future<void> _pickImage() async {
+    final picked = await pickImage();
+    if (picked == null || !mounted) return;
+    if (picked.bytes.length > _maxImageBytes) {
+      _snack('Fotoğraf çok büyük (en fazla 10 MB).');
+      return;
+    }
+    setState(() => _image = picked);
   }
 
   void _snack(String text) {
@@ -182,7 +199,9 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
               ),
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Metin gerekli' : null,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 4),
+            _imageField(),
+            const SizedBox(height: 16),
             const Text('Önizleme', style: TextStyle(fontSize: 12.5, color: Pt.ink2, fontWeight: FontWeight.w500)),
             const SizedBox(height: 6),
             _preview(),
@@ -230,6 +249,70 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
     );
   }
 
+  /// Fotoğraf ekleme alanı: seçilmediyse kesik çizgili kutu, seçildiyse küçük resim + değiştir / kaldır.
+  Widget _imageField() {
+    final image = _image;
+    if (image == null) {
+      return InkWell(
+        onTap: _sending ? null : _pickImage,
+        borderRadius: BorderRadius.circular(8),
+        child: CustomPaint(
+          painter: _DashedBorder(),
+          child: const SizedBox(
+            height: 64,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.add_photo_alternate_outlined, size: 20, color: Pt.ink2),
+                SizedBox(width: 8),
+                Text('Fotoğraf ekle', style: TextStyle(fontSize: 13.5, color: Pt.ink, fontWeight: FontWeight.w500)),
+                SizedBox(width: 8),
+                Text('isteğe bağlı · JPEG, PNG, WebP · en fazla 10 MB', style: TextStyle(fontSize: 12, color: Pt.ink3)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final kb = image.bytes.length / 1024;
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Pt.surfaceMuted,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Pt.border),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: Image.memory(image.bytes, width: 64, height: 48, fit: BoxFit.cover),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(image.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+                Text(kb >= 1024 ? '${(kb / 1024).toStringAsFixed(1)} MB' : '${kb.round()} KB',
+                    style: const TextStyle(fontSize: 12, color: Pt.ink3)),
+              ],
+            ),
+          ),
+          TextButton(onPressed: _sending ? null : _pickImage, child: const Text('Değiştir')),
+          IconButton(
+            tooltip: 'Fotoğrafı kaldır',
+            onPressed: _sending ? null : () => setState(() => _image = null),
+            icon: const Icon(Icons.close, size: 18, color: Pt.ink3),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Telefondaki bildirimin taslağı.
   Widget _preview() {
     final c = _levelColor(_level);
@@ -270,6 +353,16 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                     style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
                 Text(body,
                     maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: Pt.ink2)),
+                if (_image != null) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: Image.memory(_image!.bytes, fit: BoxFit.cover),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -336,6 +429,10 @@ class _AnnouncementRow extends StatelessWidget {
                 ]),
                 const SizedBox(height: 4),
                 Text(item.body, style: const TextStyle(color: Pt.ink2, fontSize: 13)),
+                if (item.imageSrc != null) ...[
+                  const SizedBox(height: 10),
+                  _AnnouncementImage(src: item.imageSrc!),
+                ],
                 const SizedBox(height: 6),
                 Text(formatDate(item.createdAt), style: const TextStyle(color: Pt.ink3, fontSize: 12)),
               ],
@@ -345,4 +442,83 @@ class _AnnouncementRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Listede duyuru fotoğrafı; tıklayınca büyük açılır.
+class _AnnouncementImage extends StatelessWidget {
+  const _AnnouncementImage({required this.src});
+
+  final String src;
+
+  @override
+  Widget build(BuildContext context) {
+    final broken = Container(
+      height: 48,
+      width: 220,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: Pt.surfaceMuted, borderRadius: BorderRadius.circular(8)),
+      child: const Text('Fotoğraf yüklenemedi', style: TextStyle(color: Pt.ink3, fontSize: 12.5)),
+    );
+    return MouseRegion(
+      cursor: SystemMouseCursors.zoomIn,
+      child: GestureDetector(
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (c) => Dialog(
+            clipBehavior: Clip.antiAlias,
+            insetPadding: const EdgeInsets.all(40),
+            child: Stack(
+              children: [
+                InteractiveViewer(child: Image.network(src, fit: BoxFit.contain, errorBuilder: (_, __, ___) => broken)),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: IconButton.filled(
+                    style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                    onPressed: () => Navigator.pop(c),
+                    icon: const Icon(Icons.close, color: Colors.white, size: 18),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 180, maxWidth: 320),
+            child: Image.network(
+              src,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => broken,
+              loadingBuilder: (_, child, progress) =>
+                  progress == null ? child : Container(width: 320, height: 180, color: Pt.surfaceMuted),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fotoğraf ekleme kutusunun kesik çizgili çerçevesi.
+class _DashedBorder extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Pt.borderStrong
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(8)));
+    for (final metric in path.computeMetrics()) {
+      var d = 0.0;
+      while (d < metric.length) {
+        canvas.drawPath(metric.extractPath(d, d + 5), paint);
+        d += 9;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
