@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_navigator.dart';
 import '../../core/city_mode_service.dart';
+import '../../core/location_service.dart';
 import 'assistant_controller.dart';
 import 'assistant_models.dart';
 
@@ -46,6 +47,13 @@ class _AssistantViewState extends State<_AssistantView> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    // İzin penceresi ilk mesajda değil, ekran açılınca çıksın; konum önbelleğe alınır.
+    LocationService.current();
+  }
+
+  @override
   void dispose() {
     _input.dispose();
     _scroll.dispose();
@@ -53,9 +61,12 @@ class _AssistantViewState extends State<_AssistantView> {
   }
 
   Future<void> _send(String text) async {
+    if (text.trim().isEmpty) return;
     _input.clear();
-    // TODO(Temel): konum servisi core/'a eklenince lat/lng gönder.
-    await context.read<AssistantController>().send(text);
+    final controller = context.read<AssistantController>();
+    // Konum yoksa (izin verilmedi vb.) asistan yine çalışır, sadece mesafe bilgisi olmaz.
+    final location = await LocationService.current();
+    await controller.send(text, lat: location?.lat, lng: location?.lng);
     if (_scroll.hasClients) {
       _scroll.animateTo(_scroll.position.maxScrollExtent + 200,
           duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
