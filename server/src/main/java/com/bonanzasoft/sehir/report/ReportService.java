@@ -2,6 +2,7 @@ package com.bonanzasoft.sehir.report;
 
 import com.bonanzasoft.sehir.common.citymode.CityModeService;
 import com.bonanzasoft.sehir.panel.twin.TwinGeoData;
+import com.bonanzasoft.sehir.report.ReportClusters.Cluster;
 import com.bonanzasoft.sehir.report.ReportRepository.Box;
 import com.bonanzasoft.sehir.report.ReportRepository.Filter;
 import com.bonanzasoft.sehir.report.ReportRepository.Row;
@@ -9,8 +10,10 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,7 +47,9 @@ public class ReportService {
     public record Near(double lat, double lng, int radiusM) {
     }
 
-    public record Query(String deviceId, String type, String status, String category, Near near, int limit) {
+    /** deviceId doluysa yalnızca o cihazın ihbarları. admin: birleşen ihbarların metinleri de eklenir. */
+    public record Query(String deviceId, String type, String status, String category, Near near, int limit,
+                        boolean admin) {
     }
 
     private final ReportRepository repository;
@@ -90,12 +95,19 @@ public class ReportService {
         String photoUrl = photo == null || photo.length == 0 ? null : photos.save(photo);
         Classification c = resolve(text, chosen, in.lat(), in.lng(), isCrisis(type));
         Instant now = Instant.now();
-        ReportDto saved = repository.insert(new ReportDto(0, type, c.category().name(),
+        ReportDto draft = new ReportDto(0, type, c.category().name(),
                 text.isEmpty() ? null : text, photoUrl, lat, lng, located ? neighborhood(lat, lng) : NO_LOCATION,
-                c.urgency(), c.department(), "RECEIVED", 0, c.confidence(), c.source().name(), now, now), deviceId);
+                c.urgency(), c.department(), "RECEIVED", 0, c.confidence(), c.source().name(), now, now);
+        // Ekip zaten ilgileniyorsa yeni bildirim de o işe katılır, panelde ikinci bir iş açılmaz.
+        boolean inProgress = rows(draft.category(), "IN_PROGRESS").stream()
+                .anyMatch(r -> ReportClusters.same(r.report(), draft));
+        ReportDto saved = repository.insert(draft, deviceId);
+        if (inProgress) {
+            repository.updateStatus(saved.id(), "IN_PROGRESS");
+        }
         log.info("Yeni ihbar #{}: {} aciliyet {} ({})", saved.id(), saved.category(), saved.urgency(),
                 saved.classificationSource());
-        return saved;
+        return findById(saved.id(), false).map(Row::report).orElse(saved);
     }
 
     /** Kullanıcı kategori seçtiyse onunki geçerlidir; aciliyeti yine sunucu belirler. */
@@ -125,22 +137,58 @@ public class ReportService {
         List<Row> rows = repository.find(new Filter(q.deviceId(), optional(q.type(), TYPES, "tür"),
                 optional(q.status(), STATUSES, "durum"), category == null ? null : category.name(), box),
                 Math.max(1, Math.min(q.limit(), MAX_LIMIT)));
-        if (near == null) {
+        if (near != null) {
+            // Konumsuz ihbarlar merkezde duruyor: "yakınında" diye gösterilmez.
+            rows = rows.stream().filter(r -> !NO_LOCATION.equals(r.report().neighborhood()))
+                    .filter(r -> distanceM(near.lat(), near.lng(), r.report()) <= near.radiusM())
+                    .sorted(Comparator.comparingDouble(r -> distanceM(near.lat(), near.lng(), r.report()))).toList();
+        }
+        if (rows.isEmpty()) {
             return rows;
         }
-        // Konumsuz ihbarlar merkezde duruyor: "yakınında" diye gösterilmez.
-        return rows.stream().filter(r -> !NO_LOCATION.equals(r.report().neighborhood()))
-                .filter(r -> distanceM(near, r.report()) <= near.radiusM())
-                .sorted(Comparator.comparingDouble(r -> distanceM(near, r.report()))).toList();
+        ReportClusters clusters = new ReportClusters(rows(category == null ? null : category.name(), null));
+        if (q.deviceId() != null) {
+            return rows.stream().map(r -> view(r, clusters.of(r), false)).toList();
+        }
+        Set<Long> shown = new HashSet<>();
+        return rows.stream().map(clusters::of).filter(c -> shown.add(c.head().report().id()))
+                .map(c -> view(c.head(), c, q.admin())).toList();
     }
 
-    public Optional<Row> findById(long id) {
-        return repository.findById(id);
+    public Optional<Row> findById(long id, boolean admin) {
+        return repository.findById(id).map(r -> view(r, cluster(r), admin));
     }
 
+    /** Birleşen ihbarların hepsi birlikte ilerler: sorun çözülünce bildiren herkes "Çözüldü" görür. */
     public Optional<ReportDto> changeStatus(long id, String status) {
         String s = oneOf(status, STATUSES, "durum");
-        return repository.updateStatus(id, s) ? repository.findById(id).map(Row::report) : Optional.empty();
+        Optional<Row> row = repository.findById(id);
+        if (row.isEmpty()) {
+            return Optional.empty();
+        }
+        cluster(row.get()).members().forEach(m -> repository.updateStatus(m.report().id(), s));
+        return findById(id, true).map(Row::report);
+    }
+
+    private List<Row> rows(String category, String status) {
+        return repository.find(new Filter(null, null, status, category, null), MAX_LIMIT);
+    }
+
+    private Cluster cluster(Row row) {
+        return new ReportClusters(rows(row.report().category(), row.report().status())).of(row);
+    }
+
+    /** İhbarın gösterilecek hali: destek sayısına aynı sorunu bildirenler de katılır. */
+    private static Row view(Row row, Cluster cluster, boolean admin) {
+        ReportDto r = row.report();
+        boolean head = cluster.head().report().id() == r.id();
+        ReportDto shown = r.withSupport(cluster.supportersExcept(row),
+                admin && head ? cluster.allTexts() : r.description());
+        if (admin && head && shown.photoUrl() == null) {
+            shown = cluster.members().stream().map(m -> m.report().photoUrl()).filter(Objects::nonNull).findFirst()
+                    .map(shown::withPhotoUrl).orElse(shown);
+        }
+        return new Row(shown, row.deviceId());
     }
 
     /** Aynı cihazın ikinci desteği ve kişinin kendi ihbarı sayılmaz; sayı değişmeden döner. */
@@ -149,10 +197,13 @@ public class ReportService {
         if (row.isEmpty()) {
             return Optional.empty();
         }
-        if (!deviceId.equals(row.get().deviceId()) && supports.add(id + ":" + deviceId)) {
+        Cluster cluster = cluster(row.get());
+        boolean counted = cluster.reportedBy(deviceId) || cluster.members().stream()
+                .anyMatch(m -> supports.contains(m.report().id() + ":" + deviceId));
+        if (!counted && supports.add(id + ":" + deviceId)) {
             repository.incrementSupport(id);
         }
-        return repository.findById(id).map(Row::report);
+        return findById(id, false).map(Row::report);
     }
 
     private boolean isCrisis(String type) {
@@ -198,10 +249,10 @@ public class ReportService {
         }
     }
 
-    private static double distanceM(Near a, ReportDto b) {
-        double dLat = Math.toRadians(b.lat() - a.lat());
-        double dLng = Math.toRadians(b.lng() - a.lng());
-        double h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(Math.toRadians(a.lat()))
+    static double distanceM(double lat, double lng, ReportDto b) {
+        double dLat = Math.toRadians(b.lat() - lat);
+        double dLng = Math.toRadians(b.lng() - lng);
+        double h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(Math.toRadians(lat))
                 * Math.cos(Math.toRadians(b.lat())) * Math.pow(Math.sin(dLng / 2), 2);
         return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
     }

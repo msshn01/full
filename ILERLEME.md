@@ -66,6 +66,7 @@ Durum işaretleri: ⏳ Başlamadı · 🔨 Devam ediyor · ✅ Bitti · 🚧 Eng
 **Şu an:**
 
 **Log:**
+- 19:00 — Aynı ihbarlar birleşiyor (`ReportClusters.java`): aynı kategori, 50 m, 14 gün → panelde tek iş, `supportCount` = bildiren + destekleyen diğer kişiler. Veritabanında hiçbir ihbar silinmez, herkes kendi ihbarını "Bildirimlerim"de görür, durum hepsinde birlikte değişir. Tehlikeli (4-5) ihbar sıradan ihbara karışmaz; kriz, yardım, güvenlik ve konumsuz ihbarlar birleşmez. Temel: panelde değişiklik gerekmez. Emircan: "Ben de yaşıyorum" butonu için sunucu hazır.
 - 18:20 — Kriz modunda sıradan ihbar kendi kategorisinde kalıyor ("yolda çukur var" artık YANGIN olmuyor) ve aciliyeti yükselmiyor. Tehlike olayları eklendi ("teller yerde", "üstüne düştü", "ambulans geçemiyor"...). Yeni 77 mesajlık sınavda tehlike yakalama 26/45 → 45/45, yanlış alarm 14/32 → 2/32 (`triage/data/sinav_oncelik.csv`, mesajlar sentetik). Not: kriz modu artık +1 aciliyet vermiyor, kriz kategorilerinin tabanı zaten 4-5.
 - 18:10 — Triyaj yedeği laptoptaki Gemma oldu (`ollama pull gemma4:e2b`, 4,6 GB; ad `TRIAGE_LLM_MODEL` ile değişir). İhbarlarda Gemini ve Qwen kullanılmaz: ölçümde Qwen sonucu kötüleştirdi. 151 mesajda model tek başına 134, Gemma ile 138 doğru. Asistan etkilenmez.
 - 17:15 — İhbar uçları yazıldı (`server/.../report/`): kaydetme (fotoğraflı), liste, detay, durum, destek, `classify`. Triyaj zinciri bağlı: Python modeli → LLM → anahtar kelime kuralları. 9 yeni test; H2 demo sunucusu ve gerçek triyaj servisiyle uçtan uca denendi. Supabase ve Gemini ile denenmedi.

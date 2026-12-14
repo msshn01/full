@@ -99,7 +99,7 @@ public class ReportController {
 
     /**
      * İhbar listesi, en yeni önce. {@code mine=true}: bu cihazın ihbarları. {@code near=lat,lng}: yakındakiler,
-     * en yakın önce ({@code radius} metre). Açıklama ve fotoğrafı yalnızca panel ve ihbarın sahibi görür.
+     * en yakın önce ({@code radius} metre). Aynı sorunu anlatanlar tek ihbar olarak döner ({@link ReportClusters}). Açıklama ve fotoğrafı yalnızca panel ve ihbarın sahibi görür.
      */
     @GetMapping
     public List<ReportDto> list(@RequestParam(required = false) String mine,
@@ -114,7 +114,7 @@ public class ReportController {
         boolean onlyMine = Boolean.parseBoolean(mine);
         String device = onlyMine ? requiredDevice(deviceId) : device(deviceId);
         Query query = new Query(onlyMine ? device : null, type, status, category, parseNear(near, radius),
-                number(limit, 500));
+                number(limit, 500), adminKey.equals(key));
         return service.find(query).stream().map(row -> visible(row, device, key)).toList();
     }
 
@@ -122,7 +122,7 @@ public class ReportController {
     public ReportDto get(@PathVariable String id,
                          @RequestHeader(value = Headers.DEVICE_ID, required = false) String deviceId,
                          @RequestHeader(value = Headers.ADMIN_KEY, required = false) String key) {
-        return visible(found(service.findById(Long.parseLong(id))), device(deviceId), key);
+        return visible(found(service.findById(Long.parseLong(id), adminKey.equals(key))), device(deviceId), key);
     }
 
     /** "Ben de yaşıyorum". */
