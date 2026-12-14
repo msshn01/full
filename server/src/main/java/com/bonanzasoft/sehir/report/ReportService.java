@@ -105,7 +105,7 @@ public class ReportService {
             return c;
         }
         List<String> reasons = new ArrayList<>();
-        int urgency = TriageRules.urgency(text, chosen, crisis, reasons);
+        int urgency = TriageRules.urgency(text, chosen, reasons);
         if (c != null && (c.source() == Classification.Source.LLM || c.confidence() >= TriageService.MIN_CONFIDENCE)) {
             urgency = Math.max(urgency, c.urgency());
         }

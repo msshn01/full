@@ -58,6 +58,6 @@ DEPARTMENTS = {k: v["birim"] for k, v in KATEGORILER.items()}
 
 
 def moda_uygun(kategori, mod):
-    """mode='NORMAL' ise kriz kategorileri seçilmez, 'CRISIS' ise normal kategoriler seçilmez."""
-    m = KATEGORILER.get(kategori, {}).get("mod", "NORMAL")
-    return m == "HER_IKISI" or (m == "NORMAL") == (mod == "NORMAL")
+    """mode='NORMAL' ise kriz kategorileri seçilmez. 'CRISIS' ise hepsi serbest: deprem günü de "yolda çukur var"
+    yazılabilir; normal kategoriler yasakken bu mesaj YANGIN'a atanıyordu."""
+    return mod == "CRISIS" or KATEGORILER.get(kategori, {}).get("mod", "NORMAL") != "KRIZ"

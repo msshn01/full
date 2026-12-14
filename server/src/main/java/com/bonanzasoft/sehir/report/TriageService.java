@@ -30,7 +30,10 @@ public class TriageService {
         // Can tehlikesini kurallar yakaladıysa LLM'in verdiği aciliyet bunu düşüremez.
         Classification rules = guess.orElseGet(() -> TriageRules.classify(text, crisis));
         // LLM yoksa modelin emin olmadığı tahmini kullanılır; düşük güveni panelde görünür.
-        return llm.classify(text, crisis).map(c -> keepDanger(c, rules)).orElse(rules);
+        return llm.classify(text, crisis)
+                // Krizde "enkaz olabilir" tahmini LLM istedi diye sıradan ihbara dönmez: şüphede kurtarma ekibi bakar.
+                .filter(c -> !(crisis && rules.category().critical() && !c.category().critical()))
+                .map(c -> keepDanger(c, rules)).orElse(rules);
     }
 
     private static Classification keepDanger(Classification c, Classification rules) {

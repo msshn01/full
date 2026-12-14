@@ -97,6 +97,17 @@ class TriageServiceTest {
     }
 
     @Test
+    void llmCannotDemoteCriticalCategoryInCrisis() {
+        modelSays(ReportCategory.ENKAZ, 5, 0.5);
+        llmSays("{\"category\":\"GUVENLIK\",\"urgency\":4}");
+        assertThat(service.classify("Apartman yerle bir oldu", null, null, true).category()).isEqualTo(ReportCategory.ENKAZ);
+        // Tersi serbest: modelin sıradan sandığı mesajı LLM krize yükseltebilir
+        modelSays(ReportCategory.SU_KANALIZASYON, 3, 0.5);
+        llmSays("{\"category\":\"SU_GIDA\",\"urgency\":4}");
+        assertThat(service.classify("su içemedik", null, null, true).category()).isEqualTo(ReportCategory.SU_GIDA);
+    }
+
+    @Test
     void invalidLlmAnswersAreIgnored() {
         modelSays(ReportCategory.TRAFIK, 3, 0.5);
         for (String bad : new String[] {"bilmiyorum", "{\"category\":\"UYDURMA\",\"urgency\":3}",
@@ -131,6 +142,11 @@ class TriageServiceTest {
                 .extracting(Classification::category, Classification::urgency)
                 .containsExactly(ReportCategory.ENKAZ, 5);
         assertThat(service.classify("Parkta BIÇAKLI kavga", null, null, false).urgency()).isEqualTo(5);
+        assertThat(service.classify("Elektrik direği devrildi, teller yerde", null, null, false).urgency()).isEqualTo(5);
+        // Kriz modunda sıradan ihbar kendi kategorisinde kalır, aciliyeti yükselmez
+        assertThat(service.classify("yolda çukur var", null, null, true))
+                .extracting(Classification::category, Classification::urgency)
+                .containsExactly(ReportCategory.ALTYAPI_YOL, 3);
         // "kanalizasyon" içindeki "kan" ve "bakımsız" içindeki "akım" aciliyeti yükseltmez
         assertThat(service.classify("kanalizasyon kokuyor", null, null, false).urgency()).isEqualTo(3);
     }

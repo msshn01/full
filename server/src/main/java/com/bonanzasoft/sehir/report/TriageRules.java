@@ -40,6 +40,43 @@ final class TriageRules {
     private static final Pattern DANGER = pattern("sarkiyor|sarkan|kivilcim|elektrik carp|kablo kop|(?:dogal)?gaz kokusu"
             + "|(?:dogal)?gaz kacagi|yangin|alev|balkon dus|dusmek uzere|cokmek uzere|mahsur|silah|bicak|kursun"
             + "|ates ed|ates acil");
+    /** Olay tarifleri: triage/app/rules.py → TEHLIKE_OLAYLARI ile AYNI (triage testleri karşılaştırır). */
+    private record Danger(String label, int minUrgency, Pattern pattern) {
+    }
+
+    private static final List<Danger> DANGER_EVENTS = List.of(
+            new Danger("elektrik hattı", 5, Pattern.compile(
+                    "\\b(elektrik tel\\w*|teller\\w*|kablo(?!suz)\\w*|elektrik dire[kg]\\w*|gerilim hatti|trafo\\w*)( \\w+){0,3} (yerde|kop(tu|mus|uk)|sark\\w*|devril(di|mis)|patla\\w*|duman\\w*)\\b")),
+            new Danger("elektrik hattı", 5, Pattern.compile(
+                    "\\b(kopan|kopmus|kopuk|sarkan|devrilen) (elektrik|teller|kablo(?!suz))")),
+            new Danger("insan/araç üstüne düşme", 4, Pattern.compile(
+                    "\\b(ustune|uzerine|basina|kafasina|basimiza|kafamiza)( \\w+){0,1} (dus(tu|uyor|ecek|mus)|devril(di|iyor|ecek|mis)|yikil(di|iyor|acak)|coktu|uctu)\\b")),
+            new Danger("suya/boşluğa düşme", 5, Pattern.compile(
+                    "\\b(kuyu(ya|suna)|kanal(a|ina)|rogar\\w*|dere(ye|sine)|gol(e|ete|une)|goletine|bosluga|boslugu?na|menfeze)( \\w+){0,3} (dustu|dusmus)\\b")),
+            new Danger("boğulma", 5, Pattern.compile(
+                    "(?<!kokudan )(?<!tozdan )(?<!dumandan )\\bbogul(uyor|du|mus|mak uzere)\\b")),
+            new Danger("asansörde kalma", 4, Pattern.compile(
+                    "\\basansor(de|un icinde|umuzde)( \\w+){0,2} (kald(i|ik|im|ilar)|mahsur\\w*|sikis\\w*)\\b")),
+            new Danger("içeride/altında kalma", 5, Pattern.compile(
+                    "(?<!karanlik )(?<!koku )(?<!cop )(?<!toz )(?<!toprak )(?<!camur )(?<!pislik )(?<!risk )\\b(iceride|icinde|altinda)( \\w+){0,2} (kald(i|ik|im|ilar)|sikis(ti|tik|tim|mis))\\b")),
+            new Danger("yol çökmesi", 4, Pattern.compile(
+                    "\\b(yol( \\w+)? (coktu|yarildi|goctu)|obruk)\\b")),
+            new Danger("yapı çökmesi", 4, Pattern.compile(
+                    "\\b(bina|duvar|iskele|kopru|apartman|cati|balkon|vinc|tavan|merdiven|minare)\\w*( \\w+){0,1} (coktu|cokuyor|goctu|yikil(di|iyor)|devril(di|iyor)|uctu|yan yatti)\\b")),
+            new Danger("acil araç geçemiyor", 5, Pattern.compile(
+                    "\\b(ambulans|itfaiye|kurtarma ekib\\w*)( \\w+){0,4} (gecemiyor|giremiyor|ulasamiyor|gelemiyor)\\b")),
+            new Danger("trafik kazası", 4, Pattern.compile(
+                    "^(?![\\s\\S]*\\b(bu ay|son \\w+ (ay|hafta|yil)|her gun|surekli))[\\s\\S]*\\b(kaza(si)? (oldu|var|yapti)|takla att?(i|mis)|zincirleme kaza)\\b")),
+            new Danger("yaralı var", 5, Pattern.compile(
+                    "\\byarali(lar|yiz|yim)?\\b(?! (kedi|kopek|kus|hayvan))")),
+            new Danger("hayati sağlık durumu", 5, Pattern.compile(
+                    "\\b(baygin(?! numara)|bayildi|kalp krizi|nefes al(a)?m(iyor|adi)|zehirlen(di|diler|dik)|(basini|kafasini)( \\w+)? (vurdu|yardi|carpti))\\b")),
+            new Danger("hayvan saldırısı", 4, Pattern.compile(
+                    "\\bkope[kg]\\w*( \\w+){0,4} (saldir(di|iyor|dilar|iyorlar)|isir(di|mis|iyor))\\b")),
+            new Danger("su baskını", 4, Pattern.compile(
+                    "\\b(su bas(ti|iyor|mis)|sel (geldi|basti|aldi)|ev\\w*( \\w+)? su (giriyor|doluyor|doldu)|dere( \\w+)? (tasti|tasiyor))\\b")),
+            new Danger("patlama", 5, Pattern.compile(
+                    "\\bpatlama (oldu|sesi)\\b")));
     private static final Pattern RISK = pattern("cocu[kg]|bebek|yasli|kan\\b|kaniyor|kanama|nefes|bilinc|acil\\b"
             + "|catlak|okul|carpti");
 
@@ -67,30 +104,36 @@ final class TriageRules {
         } else {
             reasons.add("Kural: " + String.join(", ", bestHits) + " → " + best);
         }
-        int urgency = urgency(text, best, crisis, reasons);
+        int urgency = urgency(text, best, reasons);
         double confidence = bestHits.isEmpty() ? 0.2 : Math.min(30 + 10 * bestHits.size(), 55) / 100.0;
         return new Classification(best, urgency, best.department(), confidence, Classification.Source.RULES,
                 List.copyOf(reasons));
     }
 
     /** Kategorisi belli bir ihbarın aciliyeti; nedenleri {@code reasons} listesine ekler. */
-    static int urgency(String text, ReportCategory category, boolean crisis, List<String> reasons) {
+    static int urgency(String text, ReportCategory category, List<String> reasons) {
         String t = fold(text);
         int urgency = category.baseUrgency();
         reasons.add("Kategori taban aciliyeti: " + urgency);
-        List<String> danger = hits(DANGER, t);
+        List<String> danger = new ArrayList<>(hits(DANGER, t));
         if (!danger.isEmpty()) {
             urgency = 5;
+        }
+        for (Danger d : DANGER_EVENTS) {
+            if (d.pattern().matcher(t).find()) {
+                urgency = Math.max(urgency, d.minUrgency());
+                if (!danger.contains(d.label())) {
+                    danger.add(d.label());
+                }
+            }
+        }
+        if (!danger.isEmpty()) {
             reasons.add("Hayati tehlike: " + String.join(", ", danger));
         }
         List<String> risk = hits(RISK, t);
         if (!risk.isEmpty()) {
             urgency++;
             reasons.add("Risk kelimeleri: " + String.join(", ", risk) + " (+1)");
-        }
-        if (crisis && urgency < 4) {
-            urgency++;
-            reasons.add("Kriz modu (+1)");
         }
         return Math.min(5, urgency);
     }

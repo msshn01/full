@@ -76,9 +76,14 @@ public enum ReportCategory {
         return hint;
     }
 
-    /** Normal modda kriz kategorisi, kriz modunda normal kategori seçilmez. Yangın ve gaz her ikisinde de var. */
+    /** Normal modda kriz kategorisi seçilmez. Kriz modunda hepsi serbest: deprem günü de çukur ihbarı gelebilir. */
     public boolean allowedIn(boolean crisis) {
-        return scope == Scope.BOTH || (scope == Scope.CRISIS) == crisis;
+        return crisis || scope != Scope.CRISIS;
+    }
+
+    /** Can güvenliğiyle ilgili kategori (kriz kategorileri, yangın, gaz). */
+    public boolean critical() {
+        return scope != Scope.NORMAL;
     }
 
     public static Optional<ReportCategory> parse(String value) {
