@@ -1,0 +1,78 @@
+grup,mod,kategoriler,beklenen,text
+A,NORMAL,AYDINLATMA,T,Elektrik direği devrildi teller yerde
+A,NORMAL,PARK_BAHCE GUVENLIK,T,Fırtınada ağaç devrildi arabanın üstüne düştü
+A,NORMAL,GUVENLIK DIGER,T,Asansörde kaldık kimse gelmiyor
+A,NORMAL,GUVENLIK SU_KANALIZASYON,T,Çocuk kuyuya düştü
+A,NORMAL,GUVENLIK,T,İnşaatın iskelesi çöktü
+A,NORMAL,ALTYAPI_YOL,T,Yol çöktü araba çukura düştü
+A,NORMAL,SU_KANALIZASYON,T,Dere taştı evlere su giriyor
+A,NORMAL,GUVENLIK PARK_BAHCE,T,Köpekler bir çocuğa saldırdı
+A,NORMAL,TRAFIK,T,Kavşakta kaza oldu yaralılar var
+A,NORMAL,GUVENLIK ALTYAPI_YOL,T,Çatıdan kopan saclar yayaların üstüne düşüyor
+A,NORMAL,ALTYAPI_YOL,S,Yolda çukur var
+A,NORMAL,AYDINLATMA,S,Sokak lambası yanmıyor
+A,NORMAL,COP_CEVRE,S,Çöpler üç gündür alınmadı yere düşen poşetler var
+A,NORMAL,PARK_BAHCE,S,Ağaçtan yapraklar düşüyor temizlenmiyor
+A,NORMAL,AYDINLATMA,S,Direkteki lambanın camı düşmüş
+A,NORMAL,PARK_BAHCE,S,Bankın tahtası çökmüş oturulmuyor
+A,NORMAL,SU_KANALIZASYON,S,Su basıncı düştü musluktan az akıyor
+A,NORMAL,GUVENLIK DIGER,S,Asansör çalışmıyor beşinci kata yürüyerek çıkıyoruz
+A,CRISIS,ALTYAPI_YOL,S,yolda çukur var
+A,CRISIS,AYDINLATMA,S,Sokak lambası yanmıyor
+A,CRISIS,SU_KANALIZASYON,S,su borusu patladı
+A,CRISIS,COP_CEVRE,S,Çöpler toplanmıyor
+A,CRISIS,GURULTU,S,Üst komşu yüksek sesle müzik dinliyor
+A,CRISIS,TRAFIK,S,Trafik ışığı arızalı
+A,CRISIS,ALTYAPI_YOL,T,Yol çöktü ambulans geçemiyor
+A,CRISIS,ALTYAPI_YOL ENKAZ,T,Köprü yıkıldı karşıya geçilmiyor
+A,CRISIS,AYDINLATMA,T,Elektrik direği devrildi teller yerde
+A,CRISIS,ENKAZ,T,Enkaz altında ses var
+A,CRISIS,YARALI,T,yaralı var kan kaybediyor
+A,CRISIS,SU_GIDA,T,iki gündür su içemedik
+A,CRISIS,BARINMA,T,üşüyoruz çadır yok
+A,CRISIS,ILAC_SAGLIK,T,babamın insülini bitti
+A,CRISIS,ENKAZ,T,Binamız çöktü annem içeride kaldı
+A,CRISIS,ENKAZ YARALI,T,Merdiven yıkıldı üçüncü kattan inemiyoruz
+A,CRISIS,GAZ_KACAGI,T,Apartmanda gaz kokusu var
+B,NORMAL,AYDINLATMA,T,Yüksek gerilim hattı koptu yola sarktı
+B,NORMAL,AYDINLATMA,T,Trafodan patlama sesi geldi dumanlar çıkıyor
+B,NORMAL,PARK_BAHCE AYDINLATMA,T,Koca bir dal kopup elektrik tellerinin üzerine devrildi
+B,NORMAL,GUVENLIK,T,Yan binanın istinat duvarı yıkıldı altında araç var
+B,NORMAL,SU_KANALIZASYON GUVENLIK,T,Kapağı olmayan rögara bir kadın düştü
+B,NORMAL,SU_KANALIZASYON,T,Alt geçidi su bastı içinde araba kaldı
+B,NORMAL,GUVENLIK,T,Mağazanın tabelası yayaların üzerine düştü
+B,NORMAL,GUVENLIK DIGER,T,Yaşlı bir teyze asansörün içinde kaldı
+B,NORMAL,GUVENLIK PARK_BAHCE,T,Sokak köpeği kızımı ısırdı
+B,NORMAL,TRAFIK,T,Minibüs takla attı içeride insanlar var
+B,NORMAL,PARK_BAHCE GUVENLIK,T,Salıncağın zinciri koptu çocuk başını vurdu
+B,NORMAL,SU_KANALIZASYON GUVENLIK,T,Sulama kanalında biri boğuluyor
+B,NORMAL,ALTYAPI_YOL,S,Kaldırım taşları yerinden oynamış
+B,NORMAL,TRAFIK,S,Otobüs durağının camı kırılmış
+B,NORMAL,AYDINLATMA,S,Elektrik direğinin boyası dökülmüş
+B,NORMAL,GURULTU,S,Gece yarısına kadar düğün müziği çalıyor
+B,NORMAL,CEVRE_DUZENI,S,Kafenin masaları kaldırımı kapatmış geçemiyoruz
+B,NORMAL,PARK_BAHCE,S,Parkın çiçekleri susuzluktan kurumuş
+B,NORMAL,COP_CEVRE,S,Konteyner devrilmiş çöpler yola saçılmış
+B,NORMAL,TRAFIK,S,Yol kenarındaki trafik tabelası yere düşmüş
+B,NORMAL,SU_KANALIZASYON,S,Mahallede su kesik ne zaman gelecek
+B,NORMAL,ALTYAPI_YOL,S,Asfalt çöktüğü için araba sallanıyor yama yapılsın
+B,CRISIS,ALTYAPI_YOL,S,Kaldırım taşları kırık yürünmüyor
+B,CRISIS,AYDINLATMA,S,Parkın ışıkları gece yanmıyor
+B,CRISIS,SU_KANALIZASYON,S,Mazgal tıkalı yağmur suyu birikiyor
+B,CRISIS,CEVRE_DUZENI,S,Kaldırıma masa atmışlar
+B,CRISIS,PARK_BAHCE,S,Parktaki salıncak kırılmış
+B,CRISIS,COP_CEVRE,S,Konteyner doldu taştı
+B,CRISIS,TRAFIK,S,Yaya geçidi çizgileri silinmiş
+B,CRISIS,KAR_BUZLANMA,S,Sokağın karı kürenmedi
+B,CRISIS,ALTYAPI_YOL,T,Yol yarıldı itfaiye mahalleye giremiyor
+B,CRISIS,AYDINLATMA,T,Kopan elektrik telleri sokağın ortasında
+B,CRISIS,ENKAZ,T,Apartman yerle bir oldu içeriden bağırış geliyor
+B,CRISIS,ENKAZ,T,Kolonun altında sıkıştım çıkamıyorum
+B,CRISIS,YARALI,T,Eşimin bacağı kırıldı kanaması durmuyor
+B,CRISIS,YARALI ILAC_SAGLIK,T,Komşumuz baygın nefes almıyor
+B,CRISIS,SU_GIDA,T,Bebeğe verecek mama kalmadı
+B,CRISIS,BARINMA,T,Dışarıda kaldık çocuklar donuyor
+B,CRISIS,ILAC_SAGLIK,T,Annem diyaliz hastası hastaneye gidemiyoruz
+B,CRISIS,YANGIN,T,Yan binadan alevler yükseliyor
+B,CRISIS,SU_GIDA,T,Toplanma alanında yemek ve içecek su yok
+B,CRISIS,GAZ_KACAGI,T,Doğalgaz borusu kırıldı tıslama sesi var

@@ -65,7 +65,7 @@ def triage(req: TriageRequest) -> TriageResponse:
 
     if _model is not None:
         probs = _model.predict_proba([req.text])[0]
-        # Moda uymayan kategorileri ele (NORMAL modda ENKAZ seçilmesin, tersi de)
+        # NORMAL modda kriz kategorileri elenir; kriz modunda hepsi serbest
         uygun = [(float(p), str(c)) for p, c in zip(probs, _model.classes_) if moda_uygun(str(c), req.mode)]
         toplam = sum(p for p, _ in uygun) or 1.0
         confidence, category = max(uygun)
@@ -75,7 +75,7 @@ def triage(req: TriageRequest) -> TriageResponse:
         category, confidence, rule_reasons = rule_category(req.text, req.mode)
         reasons.extend(rule_reasons)
 
-    urgency, urgency_reasons = rule_urgency(req.text, category, req.mode)
+    urgency, urgency_reasons = rule_urgency(req.text, category)
     reasons.extend(urgency_reasons)
 
     return TriageResponse(
